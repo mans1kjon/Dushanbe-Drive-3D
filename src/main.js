@@ -141,8 +141,9 @@ for(const side of [-1,1]) {
   mesh(new THREE.BoxGeometry(.18,.12,.08),chrome,car,side*.7,.7,-2.2);
 }
 // wheels with alloy hubs and tyres
+const wheels=[];
 for(const side of [-1,1]) for(const z of [-1.38,1.38]) {
-  const wheel=new THREE.Group(); car.add(wheel); wheel.position.set(side*1.02,.48,z);
+  const wheel=new THREE.Group(); car.add(wheel); wheels.push(wheel); wheel.position.set(side*1.02,.48,z);
   const tyre=mesh(new THREE.CylinderGeometry(.43,.43,.27,24),rubber,wheel,0,0,0); tyre.rotation.z=Math.PI/2;
   const rim=mesh(new THREE.CylinderGeometry(.25,.25,.29,16),chrome,wheel,0,0,0); rim.rotation.z=Math.PI/2;
   const hub=mesh(new THREE.CylinderGeometry(.09,.09,.3,12),paintDark,wheel,0,0,0); hub.rotation.z=Math.PI/2;
