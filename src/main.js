@@ -94,6 +94,31 @@ for (const side of [-1,1]) {
   }
 }
 
+
+// A visible city landmark at the end of the boulevard: illuminated civic arch and clock tower.
+const landmark=new THREE.Group(); scene.add(landmark); landmark.position.set(0,0,-265);
+const stone=material(0xd6c5a4), warmStone=material(0xb69a72), gold=material(0xe0b75e,.3,.55);
+block(19,1.2,3,0x8b806e,0,.6,0,landmark);
+block(2.2,18,2.6,0xd2c1a1,-7,9,0,landmark);
+block(2.2,18,2.6,0xd2c1a1,7,9,0,landmark);
+block(16,2.1,3,0xd2c1a1,0,18,0,landmark);
+block(9,2,2.5,0xb79b72,0,20,0,landmark);
+block(5.4,7,2.1,0x263e4b,0,10.5,-.1,landmark);
+block(4.6,.22,.12,0xe5c783,0,14,-1.2,landmark);
+const tower=mesh(new THREE.CylinderGeometry(1.15,1.5,27,12),stone,landmark,0,14,0);
+block(3.4,1.2,3.4,0xb99a69,0,28,0,landmark);
+const spire=mesh(new THREE.ConeGeometry(1.8,5,8),gold,landmark,0,31,0);
+const clockFace=mesh(new THREE.CircleGeometry(.78,32),material(0xf1dfad),landmark,0,24,-1.36);
+block(.08,.55,.06,0x303030,0,24,-1.44,landmark);
+block(.4,.07,.06,0x303030,.17,24.12,-1.44,landmark);
+// Boulevard entrance signs on both sides
+for(const side of [-1,1]){
+ const sign=new THREE.Group();scene.add(sign);sign.position.set(side*12,0,-28);
+ block(.22,5,.22,0x343a3d,0,2.5,0,sign);
+ block(5.5,1.35,.2,0x173c39,0,5.2,0,sign);
+ block(5.25,.08,.08,0xd6b66d,0,5.85,-.13,sign);
+}
+
 // Sidewalks and repeating street lamps.
 block(2,.24,1000,0xb8b4a8,-10.5,.02,-350);
 block(2,.24,1000,0xb8b4a8,10.5,.02,-350);
