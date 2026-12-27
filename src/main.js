@@ -4,15 +4,15 @@ import './style.css';
 const app = document.querySelector('#app');
 app.innerHTML = `
 <div id="game"></div>
-<div class="topbar"><div class="brand">DUSHANBE <b>DRIVE</b><small>OPEN CITY · TAJIKISTAN</small></div><div class="stats"><span id="speed">000</span><small>KM/H</small><span class="gear">D</span></div></div>
+<div class="topbar"><div class="brand">DUSHANBE <b>DRIVE</b><small>OPEN CITY · TAJIKISTAN</small></div><div class="stats"><span id="speed">000</span><small>KM/H</small><span class="gear" id="gear">D</span></div><div class="extra-stats"><span>ДИСТАНЦИЯ <b id="distance">0.00</b> KM</span><span>СЧЁТ <b id="score">0</b></span></div></div>
 <div class="mission">ДУШАНБЕ · СВОБОДНАЯ ПОЕЗДКА <span>● LIVE</span></div>
 <div class="controls"><div class="steer"><button id="left">◀</button><button id="right">▶</button></div><div class="pedals"><button id="brake">ТОРМОЗ</button><button id="gas">ГАЗ</button></div></div>
-<div class="hint">WASD / стрелки · На телефоне — кнопки управления</div><button class="reset" id="reset">↻</button>`;
+<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="lightsBtn">ФАРЫ</button><button id="qualityBtn">4K / HQ</button><button id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91b7ce);
 scene.fog = new THREE.Fog(0x91b7ce, 105, 430);
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 900);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 1400);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -162,13 +162,30 @@ for(let i=0;i<10;i++) {
  v.position.set(i%2?5.1:-5.1,0,-42-i*62); traffic.push(v);
 }
 
+
+// Headlamps and rear lamps
+const headLights=[];
+for(const side of [-1,1]) {
+ const lamp=new THREE.SpotLight(0xfff1cf,0,95,Math.PI/7,.45,1.2);
+ lamp.position.set(side*.68,.98,-2.15); lamp.target.position.set(side*.68,.3,-22);
+ car.add(lamp); car.add(lamp.target); headLights.push(lamp);
+}
+let lightsOn=false, paused=false, reverse=false, cameraMode=0, highQuality=true, distance=0, score=0;
 let gas=0,brake=0,steer=0,speed=0,heading=0;
-const keyMap={w:'gas',arrowup:'gas',s:'brake',arrowdown:'brake',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
+const toastEl=document.querySelector('#toast');
+let toastTimer;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);}
+document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%3;toast(['Камера: сзади','Камера: капот','Камера: дальняя'][cameraMode]);};
+document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?4.5:0);toast(lightsOn?'Фары включены':'Фары выключены');};
+document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));renderer.shadowMap.enabled=highQuality;sun.shadow.mapSize.set(highQuality?2048:1024,highQuality?2048:1024);toast(highQuality?'Высокое качество':'Производительный режим');};
+document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
+
+const keyMap={w:'gas',arrowup:'gas',s:'brake',arrowdown:'brake',a:'left',arrowleft:'left',d:'right',arrowright:'right'};\naddEventListener('keydown',e=>{if(e.key.toLowerCase()==='c')document.querySelector('#cameraBtn').click();if(e.key.toLowerCase()==='l')document.querySelector('#lightsBtn').click();if(e.key.toLowerCase()==='r')reverse=!reverse;if(e.key==='Escape')document.querySelector('#pauseBtn').click();});
 addEventListener('keydown',e=>{const a=keyMap[e.key.toLowerCase()];if(a==='gas')gas=1;if(a==='brake')brake=1;if(a==='left')steer=-1;if(a==='right')steer=1;});
 addEventListener('keyup',e=>{const a=keyMap[e.key.toLowerCase()];if(a==='gas')gas=0;if(a==='brake')brake=0;if((a==='left'&&steer===-1)||(a==='right'&&steer===1))steer=0;});
 function hold(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>fn(false)));}
 hold('gas',v=>gas=v?1:0); hold('brake',v=>brake=v?1:0); hold('left',v=>steer=v?-1:0); hold('right',v=>steer=v?1:0);
-document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;car.rotation.y=0;};
+document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;distance=0;score=0;car.rotation.y=0;toast('Автомобиль возвращён на дорогу');};
 
 let last=performance.now();
 function animate(now){
