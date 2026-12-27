@@ -191,16 +191,34 @@ let last=performance.now();
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min((now-last)/16.67,2); last=now;
- speed=THREE.MathUtils.clamp(speed+gas*.010*dt-brake*.026*dt-speed*.004*dt,0,1.25);
- heading+=steer*speed*.018*dt;
- car.rotation.y=heading;
- car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(heading)*speed*1.55*dt,-6.1,6.1);
- car.position.z-=Math.cos(heading)*speed*1.55*dt;
- camera.position.lerp(new THREE.Vector3(car.position.x+Math.sin(heading)*2.2,5.7,car.position.z+12+Math.cos(heading)*2),.085);
- camera.lookAt(car.position.x,1.15,car.position.z-6);
- traffic.forEach(t=>{if(t.position.z>car.position.z+30)t.position.z=car.position.z-500;});
+ if(!paused){
+  const direction=reverse?-1:1;
+  speed=THREE.MathUtils.clamp(speed+gas*.010*dt-brake*.026*dt-speed*.004*dt,0,1.25);
+  heading+=steer*speed*.018*dt*direction;
+  car.rotation.y=heading;
+  car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(heading)*speed*1.55*dt*direction,-6.1,6.1);
+  car.position.z-=Math.cos(heading)*speed*1.55*dt*direction;
+  distance+=speed*1.55*dt*.001;
+  wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*direction;});
+  const offsets=[
+   new THREE.Vector3(car.position.x+Math.sin(heading)*2.2,5.7,car.position.z+12+Math.cos(heading)*2),
+   new THREE.Vector3(car.position.x,2.25,car.position.z-1.1),
+   new THREE.Vector3(car.position.x+Math.sin(heading)*5,10,car.position.z+19+Math.cos(heading)*4)
+  ];
+  camera.position.lerp(offsets[cameraMode],.12);
+  camera.lookAt(car.position.x,cameraMode===1?1.15:1.25,car.position.z-(cameraMode===1?12:6));
+  traffic.forEach((t,i)=>{
+   t.position.z-=((.12+(i%3)*.035)*dt);
+   if(t.position.z>car.position.z+35)t.position.z=car.position.z-480-i*18;
+   const dx=Math.abs(t.position.x-car.position.x),dz=Math.abs(t.position.z-car.position.z);
+   if(dx<1.75&&dz<2.8&&speed>.18){speed*=.91;score=Math.max(0,score-1);}
+  });
+  score+=Math.floor(speed*dt*.04);
+ }
  document.querySelector('#speed').textContent=String(Math.round(speed*190)).padStart(3,'0');
+ document.querySelector('#gear').textContent=reverse?'R':'D';
+ document.querySelector('#distance').textContent=distance.toFixed(2);
+ document.querySelector('#score').textContent=String(score);
  renderer.render(scene,camera);
 }
-requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));});
