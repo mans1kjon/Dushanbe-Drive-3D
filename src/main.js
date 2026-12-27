@@ -7,7 +7,7 @@ app.innerHTML = `
 <div class="topbar"><div class="brand">DUSHANBE <b>DRIVE</b><small>OPEN CITY · TAJIKISTAN</small></div><div class="stats"><span id="speed">000</span><small>KM/H</small><span class="gear" id="gear">D</span></div><div class="extra-stats"><span>ДИСТАНЦИЯ <b id="distance">0.00</b> KM</span><span>СЧЁТ <b id="score">0</b></span></div></div>
 <div class="mission">ДУШАНБЕ · СВОБОДНАЯ ПОЕЗДКА <span>● LIVE</span></div>
 <div class="controls"><div class="steer"><button id="left">◀</button><button id="right">▶</button></div><div class="pedals"><button id="brake">ТОРМОЗ</button><button id="gas">ГАЗ</button></div></div>
-<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="lightsBtn">ФАРЫ</button><button id="qualityBtn">4K / HQ</button><button id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
+<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="lightsBtn">ФАРЫ</button><button id="qualityBtn">HQ / FPS</button><button id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91b7ce);
