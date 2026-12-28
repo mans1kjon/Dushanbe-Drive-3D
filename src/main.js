@@ -211,7 +211,7 @@ let gas=0,brake=0,steer=0,speed=0,heading=0,gear='D';
 const toastEl=document.querySelector('#toast');
 let toastTimer;
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);}
-const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=value;reverse=value==='R';if(value==='P'||value==='N'){speed=0;gas=0;}},getState:()=>({speed,gear}),toast});
+const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=value;if(value!=='N')reverse=value==='R';if(value==='P')speed=0;},getState:()=>({speed,gear}),toast});
 document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%3;toast(['Камера: сзади','Камера: капот','Камера: дальняя'][cameraMode]);};
 document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
@@ -231,9 +231,9 @@ function animate(now){
  requestAnimationFrame(animate);
  const dt=THREE.MathUtils.clamp((now-last)/16.67,0,2); last=now;
  if(!paused){
-  const direction=gear==='R'?-1:1;
+  const direction=reverse?-1:1;
   const driveInput=(gear==='D'||gear==='R')?gas:0;
-  speed=gear==='P'||gear==='N'?0:THREE.MathUtils.clamp(speed+driveInput*.010*dt-brake*.026*dt-speed*.004*dt,0,1.25);
+  speed=gear==='P'?0:THREE.MathUtils.clamp(speed+driveInput*.010*dt-brake*.026*dt-speed*.004*dt,0,1.25);
   heading+=steer*speed*.018*dt*direction;
   car.rotation.y=-heading;
   car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(heading)*speed*1.55*dt*direction,-6.1,6.1);
