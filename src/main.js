@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import './style.css';
+import { initDash } from './dash.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
@@ -206,15 +207,16 @@ for(const side of [-1,1]) {
  car.add(lamp); car.add(lamp.target); headLights.push(lamp);
 }
 let lightsOn=false, paused=false, reverse=false, cameraMode=0, highQuality=true, distance=0, score=0;
-let gas=0,brake=0,steer=0,speed=0,heading=0;
+let gas=0,brake=0,steer=0,speed=0,heading=0,gear='D';
 const toastEl=document.querySelector('#toast');
 let toastTimer;
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);}
+const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=value;reverse=value==='R';if(value==='P'||value==='N'){speed=0;gas=0;}},getState:()=>({speed,gear}),toast});
 document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%3;toast(['Камера: сзади','Камера: капот','Камера: дальняя'][cameraMode]);};
 document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
 document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
-function toggleReverse(){reverse=!reverse;speed=0;toast(reverse?'Задний ход':'Движение вперёд');}
+function toggleReverse(){dash.setGear(gear==='R'?'D':'R');speed=0;}
 document.querySelector('#reverseBtn').onclick=toggleReverse;
 const keyMap={w:'gas',arrowup:'gas',s:'brake',arrowdown:'brake',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='c')document.querySelector('#cameraBtn').click();if(e.key.toLowerCase()==='l')document.querySelector('#lightsBtn').click();if(e.key.toLowerCase()==='r'&&!e.repeat)toggleReverse();if(e.key==='Escape')document.querySelector('#pauseBtn').click();});
@@ -222,15 +224,16 @@ addEventListener('keydown',e=>{const a=keyMap[e.key.toLowerCase()];if(a==='gas')
 addEventListener('keyup',e=>{const a=keyMap[e.key.toLowerCase()];if(a==='gas')gas=0;if(a==='brake')brake=0;if((a==='left'&&steer===-1)||(a==='right'&&steer===1))steer=0;});
 function hold(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>fn(false)));}
 hold('gas',v=>gas=v?1:0); hold('brake',v=>brake=v?1:0); hold('left',v=>{if(v)steer=-1;else if(steer===-1)steer=0;}); hold('right',v=>{if(v)steer=1;else if(steer===1)steer=0;});
-document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;distance=0;score=0;car.rotation.y=0;reverse=false;camera.position.set(2.2,5.7,20);toast('Автомобиль возвращён на дорогу');};
+document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;distance=0;score=0;car.rotation.y=0;dash.setGear('D');camera.position.set(2.2,5.7,20);toast('Автомобиль возвращён на дорогу');};
 
 let last=performance.now();
 function animate(now){
  requestAnimationFrame(animate);
  const dt=THREE.MathUtils.clamp((now-last)/16.67,0,2); last=now;
  if(!paused){
-  const direction=reverse?-1:1;
-  speed=THREE.MathUtils.clamp(speed+gas*.010*dt-brake*.026*dt-speed*.004*dt,0,1.25);
+  const direction=gear==='R'?-1:1;
+  const driveInput=(gear==='D'||gear==='R')?gas:0;
+  speed=gear==='P'||gear==='N'?0:THREE.MathUtils.clamp(speed+driveInput*.010*dt-brake*.026*dt-speed*.004*dt,0,1.25);
   heading+=steer*speed*.018*dt*direction;
   car.rotation.y=-heading;
   car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(heading)*speed*1.55*dt*direction,-6.1,6.1);
@@ -257,7 +260,8 @@ function animate(now){
   score+=speed*dt*.4;
  }
  document.querySelector('#speed').textContent=String(Math.round(speed*190)).padStart(3,'0');
- document.querySelector('#gear').textContent=reverse?'R':'D';
+ document.querySelector('#gear').textContent=gear;
+ dash.update(now);
  document.querySelector('#distance').textContent=distance.toFixed(2);
  document.querySelector('#score').textContent=String(Math.floor(score));
  renderer.render(scene,camera);
