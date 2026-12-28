@@ -51,5 +51,5 @@ export function initMediaCenter({ toast }) {
   root.querySelectorAll('[data-phone]').forEach(b=>b.onclick=()=>toast(b.dataset.phone+': демо-режим'));
   function updateClock(){root.querySelector('#mediaClock').textContent=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit'}).format(new Date());}
   updateClock();setInterval(updateClock,30000);
-  return {open(tab='map'){show(tab);root.classList.add('open');},close};
+  return {open(tab='map'){show(tab);root.classList.add('open');},close,isOpen(){return root.classList.contains('open');}};
 }
