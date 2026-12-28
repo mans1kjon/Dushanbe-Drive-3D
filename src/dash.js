@@ -58,6 +58,10 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
   const gearButtons = [...root.querySelectorAll('.gears button')];
   function chooseGear(next) {
     if (next === gear) return;
+    if (next !== 'N' && getState().speed > 0.03) {
+      toast('Сначала остановитесь');
+      return;
+    }
     gear = next;
     setGear(next);
     gearButtons.forEach(button => button.classList.toggle('on', button.dataset.gear === gear));
