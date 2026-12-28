@@ -216,7 +216,7 @@ document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%3;to
 document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
 document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
-function toggleReverse(){dash.setGear(gear==='R'?'D':'R');speed=0;}
+function toggleReverse(){dash.setGear(gear==='R'?'D':'R');}
 document.querySelector('#reverseBtn').onclick=toggleReverse;
 const keyMap={w:'gas',arrowup:'gas',s:'brake',arrowdown:'brake',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='c')document.querySelector('#cameraBtn').click();if(e.key.toLowerCase()==='l')document.querySelector('#lightsBtn').click();if(e.key.toLowerCase()==='r'&&!e.repeat)toggleReverse();if(e.key==='Escape')document.querySelector('#pauseBtn').click();});
