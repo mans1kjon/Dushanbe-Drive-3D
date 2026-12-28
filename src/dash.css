@@ -1,1 +1,23 @@
-.dash-panel{position:absolute;right:14px;bottom:112px;z-index:4;display:grid;grid-template-columns:1fr 1fr;gap:7px;width:164px;padding:9px;border:1px solid #ffffff35;border-radius:14px;background:#081522c9;backdrop-filter:blur(10px);box-shadow:0 8px 24px #0005}.dash-gauge{display:flex;align-items:baseline;gap:5px;grid-column:1/-1}.dash-gauge strong{font-size:27px;font-variant-numeric:tabular-nums}.dash-gauge span,.dash-wheel-wrap small{font-size:8px;color:#c5d0d7;letter-spacing:1px}.dash-signals{display:flex;gap:4px;grid-column:1/-1}.dash-panel button{border:1px solid #ffffff40;background:#17283a;color:#fff;border-radius:7px;font-weight:800;touch-action:none}.dash-signals button{flex:1;height:29px}.dash-panel button.active{background:#b87924;border-color:#f5c16e;color:#fff}.dash-gear{display:flex;gap:3px;grid-column:1/-1}.dash-gear button{flex:1;height:28px}.dash-wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}.dash-wheel{width:54px;height:54px;border:5px solid #aab8c2;border-radius:50%;background:radial-gradient(circle,#526575 0 15%,#152331 17% 100%);display:grid;place-items:center;font-size:24px;color:#e8eef2;touch-action:none;user-select:none}.dash-horn{align-self:center;height:35px;font-size:9px}.dash-horn.active{background:#b87924}@media(max-width:430px){.dash-panel{right:12px;bottom:112px;width:142px;padding:7px;gap:5px}.dash-wheel{width:46px;height:46px}.dash-gauge strong{font-size:23px}}@media(min-width:800px){.dash-panel{right:max(20px,calc((100vw - 900px)/2));bottom:120px}}
+#wheel,.signals,.gears,.gauge{position:absolute;z-index:4;user-select:none;touch-action:none}
+#wheel{left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:140px;height:140px}
+#wheel svg{width:100%;height:100%;fill:none;stroke:#e8eef2;stroke-width:7;stroke-linecap:round;filter:drop-shadow(0 2px 4px #0009);transition:transform .06s linear}
+#wheel .hub{fill:#101c2a;stroke-width:4}
+.controls .steer{visibility:hidden}
+.arrows .controls .steer{visibility:visible}
+.arrows #wheel{display:none}
+.hint{display:none}
+.signals,.gears{display:flex;gap:5px;bottom:calc(172px + env(safe-area-inset-bottom,0px))}
+.signals{left:12px}
+.gears{right:12px}
+.signals button,.gears button{height:40px;min-width:34px;border:1px solid #ffffff55;border-radius:9px;background:#101c2add;color:#fff;font-weight:800;font-size:14px;touch-action:none}
+.signals #horn{font-size:9px;padding:0 7px}
+.gears button.on{background:#e3a347;color:#101923}
+.signals button.on{background:#ffa319;color:#101923}
+.gauge{left:14px;bottom:calc(222px + env(safe-area-inset-bottom,0px));width:70px;height:70px;border-radius:50%;background:#101c2acc;border:3px solid #e3a347;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.gauge b{font-size:22px}.gauge small{font-size:8px;opacity:.7}
+@media(max-height:500px){
+  #wheel{width:120px;height:120px}
+  .signals{left:148px;bottom:14px}
+  .gears{right:12px;bottom:110px}
+  .gauge{left:148px;bottom:66px}
+}
