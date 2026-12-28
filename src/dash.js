@@ -6,20 +6,23 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
   if (!root) return { update() {} };
 
   root.insertAdjacentHTML('beforeend', `
-    <section class="dash-panel" aria-label="Панель управления">
-      <div class="dash-gauge"><strong id="gaugeSpeed">0</strong><span>KM/H</span></div>
-      <div class="dash-signals">
-        <button id="sigL" aria-label="Левый поворотник">◀</button>
-        <button id="hazard" aria-label="Аварийная сигнализация">!</button>
-        <button id="sigR" aria-label="Правый поворотник">▶</button>
-      </div>
-      <div class="dash-gear" aria-label="Передача">
-        <button data-gear="P">P</button><button data-gear="R">R</button>
-        <button data-gear="N">N</button><button data-gear="D" class="active">D</button>
-      </div>
-      <div class="dash-wheel-wrap"><div id="dashWheel" class="dash-wheel"><span>✣</span></div><small>РУЛЬ</small></div>
-      <button id="horn" class="dash-horn">СИГНАЛ</button>
-    </section>`);
+    <div class="gauge"><b id="gaugeSpeed">0</b><small>KM/H</small></div>
+    <div class="signals">
+      <button id="sigL" aria-label="Левый поворотник">◀</button>
+      <button id="hazard" aria-label="Аварийная сигнализация">!</button>
+      <button id="horn" aria-label="Звуковой сигнал">HORN</button>
+      <button id="sigR" aria-label="Правый поворотник">▶</button>
+    </div>
+    <div class="gears" aria-label="Передача">
+      <button data-gear="P">P</button><button data-gear="R">R</button>
+      <button data-gear="N">N</button><button data-gear="D" class="on">D</button>
+    </div>
+    <div id="wheel" aria-label="Рулевое колесо">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="42"/><path d="M12 39 Q50 8 88 39 M50 50 L50 90 M18 42 L36 58 M82 42 L64 58"/>
+        <circle class="hub" cx="50" cy="50" r="12"/>
+      </svg>
+    </div>`);
 
   let gear = 'D', signal = 0, hazard = false, blink = true, blinkAt = 0;
   const indicators = [];
@@ -39,9 +42,9 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
   const rightButton = document.querySelector('#sigR');
   const hazardButton = document.querySelector('#hazard');
   function renderSignals() {
-    signalButton.classList.toggle('active', signal === -1 && !hazard);
-    rightButton.classList.toggle('active', signal === 1 && !hazard);
-    hazardButton.classList.toggle('active', hazard);
+    signalButton.classList.toggle('on', signal === -1 && !hazard);
+    rightButton.classList.toggle('on', signal === 1 && !hazard);
+    hazardButton.classList.toggle('on', hazard);
   }
   function setSignal(value) {
     signal = signal === value ? 0 : value;
@@ -52,24 +55,24 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
   rightButton.addEventListener('click', () => setSignal(1));
   hazardButton.addEventListener('click', () => { hazard = !hazard; signal = 0; renderSignals(); });
 
-  const gearButtons = [...root.querySelectorAll('.dash-gear button')];
+  const gearButtons = [...root.querySelectorAll('.gears button')];
   function chooseGear(next) {
     if (next === gear) return;
     gear = next;
     setGear(next);
-    gearButtons.forEach(button => button.classList.toggle('active', button.dataset.gear === gear));
+    gearButtons.forEach(button => button.classList.toggle('on', button.dataset.gear === gear));
     toast(({P:'Парковка',R:'Задний ход',N:'Нейтральная передача',D:'Движение вперёд'})[gear]);
   }
   gearButtons.forEach(button => button.addEventListener('click', () => chooseGear(button.dataset.gear)));
 
-  const wheel = document.querySelector('#dashWheel');
+  const wheel = document.querySelector('#wheel');
   let dragging = false, pointerId = null, steerValue = 0;
   function steerFromPointer(event) {
     const rect = wheel.getBoundingClientRect();
     const dx = event.clientX - (rect.left + rect.width / 2);
     steerValue = THREE.MathUtils.clamp(dx / (rect.width * 0.48), -1, 1);
     setSteer(steerValue);
-    wheel.style.transform = `rotate(${steerValue * 120}deg)`;
+    wheel.querySelector('svg').style.transform = `rotate(${steerValue * 120}deg)`;
   }
   wheel.addEventListener('pointerdown', event => {
     event.preventDefault(); dragging = true; pointerId = event.pointerId;
@@ -78,7 +81,7 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
   wheel.addEventListener('pointermove', event => { if (dragging && event.pointerId === pointerId) steerFromPointer(event); });
   function releaseWheel() {
     dragging = false; pointerId = null; steerValue = 0; setSteer(0);
-    wheel.style.transform = 'rotate(0deg)';
+    wheel.querySelector('svg').style.transform = 'rotate(0deg)';
   }
   wheel.addEventListener('pointerup', releaseWheel);
   wheel.addEventListener('pointercancel', releaseWheel);
@@ -111,9 +114,9 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
     oscillators = [];
   }
   const horn = document.querySelector('#horn');
-  horn.addEventListener('pointerdown', event => { event.preventDefault(); startHorn(); horn.classList.add('active'); });
+  horn.addEventListener('pointerdown', event => { event.preventDefault(); startHorn(); horn.classList.add('on'); });
   ['pointerup','pointercancel','pointerleave'].forEach(type => horn.addEventListener(type, () => {
-    stopHorn(); horn.classList.remove('active');
+    stopHorn(); horn.classList.remove('on');
   }));
 
   return {
