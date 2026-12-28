@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import './style.css';
 import { initDash } from './dash.js';
+import { createInterior } from './interior.js';
+import { initMiniMap } from './minimap.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
-<div id="game"></div>
+<div id="game"></div><div id="miniMap" aria-label="Мини-карта"><canvas id="miniMapCanvas"></canvas><span>КАРТА</span></div>
 <div class="topbar"><div class="brand">DUSHANBE <b>DRIVE</b><small>OPEN CITY · TAJIKISTAN</small></div><div class="stats"><span id="speed">000</span><small>KM/H</small><span class="gear" id="gear">D</span></div><div class="extra-stats"><span>ДИСТАНЦИЯ <b id="distance">0.00</b> KM</span><span>СЧЁТ <b id="score">0</b></span></div></div>
 <div class="mission">ДУШАНБЕ · СВОБОДНАЯ ПОЕЗДКА <span>● LIVE</span></div>
 <div class="controls"><div class="steer"><button id="left">◀</button><button id="right">▶</button></div><div class="pedals"><button id="brake">ТОРМОЗ</button><button id="gas">ГАЗ</button></div></div>
@@ -170,7 +172,7 @@ for(const side of [-1,1]) {
   mesh(new THREE.BoxGeometry(.035,.08,2.5),chrome,car,side*1.02,.63,0);
 }
 mesh(new THREE.BoxGeometry(1.55,.08,1.82),paintDark,cabin,0,1.91,.08);
-mesh(new THREE.BoxGeometry(1.55,.56,.06),windowMat,cabin,0,1.47,-.99).rotation.x=-.18;
+const windshield=mesh(new THREE.BoxGeometry(1.55,.56,.06),windowMat.clone(),cabin,0,1.47,-.99); windshield.rotation.x=-.18;
 mesh(new THREE.BoxGeometry(1.55,.56,.06),windowMat,cabin,0,1.47,1.14).rotation.x=.18;
 mesh(new THREE.BoxGeometry(.88,.24,.07),material(0x171b1d,.5),car,0,.76,-2.2);
 mesh(new THREE.BoxGeometry(2.02,.2,.16),paintDark,car,0,.54,-2.18);
@@ -187,6 +189,7 @@ for(const side of [-1,1]) for(const z of [-1.38,1.38]) {
   const hub=mesh(new THREE.CylinderGeometry(.09,.09,.3,12),paintDark,wheel,0,0,0); hub.rotation.z=Math.PI/2;
 }
 car.position.set(0,0,8);
+const interior=createInterior(car);
 
 const traffic=[];
 for(let i=0;i<10;i++) {
@@ -208,11 +211,12 @@ for(const side of [-1,1]) {
 }
 let lightsOn=false, paused=false, reverse=false, cameraMode=0, highQuality=true, distance=0, score=0;
 let gas=0,brake=0,steer=0,speed=0,heading=0,gear='D';
+let miniMap;
 const toastEl=document.querySelector('#toast');
 let toastTimer;
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);}
 const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=value;if(value!=='N')reverse=value==='R';if(value==='P')speed=0;},getState:()=>({speed,gear}),toast});
-document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%3;toast(['Камера: сзади','Камера: капот','Камера: дальняя'][cameraMode]);};
+document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%4;toast(['Камера: сзади','Камера: капот','Камера: дальняя','Вид из салона'][cameraMode]);};
 document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
 document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
@@ -226,6 +230,7 @@ function hold(id,fn){const el=document.getElementById(id);el.addEventListener('p
 hold('gas',v=>gas=v?1:0); hold('brake',v=>brake=v?1:0); hold('left',v=>{if(v)steer=-1;else if(steer===-1)steer=0;}); hold('right',v=>{if(v)steer=1;else if(steer===1)steer=0;});
 document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;distance=0;score=0;car.rotation.y=0;dash.setGear('D');dash.reset();camera.position.set(2.2,5.7,20);toast('Автомобиль возвращён на дорогу');};
 
+miniMap=initMiniMap(traffic,()=>({x:car.position.x,z:car.position.z,heading}));
 let last=performance.now();
 function animate(now){
  requestAnimationFrame(animate);
@@ -243,14 +248,23 @@ function animate(now){
   if (loop) { car.position.z += loop; camera.position.z += loop; traffic.forEach(t => t.position.z += loop); }
   sun.position.z = car.position.z + 22; sun.target.position.z = car.position.z - 8; sun.target.updateMatrixWorld();
   wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*direction;});
-  const offsets=[
-   new THREE.Vector3(car.position.x+Math.sin(heading)*2.2,5.7,car.position.z+12+Math.cos(heading)*2),
-   new THREE.Vector3(car.position.x,2.25,car.position.z-1.1),
-   new THREE.Vector3(car.position.x+Math.sin(heading)*5,10,car.position.z+19+Math.cos(heading)*4)
-  ];
-  camera.position.lerp(offsets[cameraMode],.12);
-  camera.position.z=offsets[cameraMode].z;
-  camera.lookAt(car.position.x,cameraMode===1?1.15:1.25,car.position.z-(cameraMode===1?12:6));
+  if(cameraMode===3){
+   interior.setVisible(true);
+   windshield.material.opacity=.2;
+   camera.position.copy(car.localToWorld(new THREE.Vector3(0,1.52,.48)));
+   camera.lookAt(car.localToWorld(new THREE.Vector3(0,1.48,-18)));
+  } else {
+   interior.setVisible(false);
+   windshield.material.opacity=.94;
+   const offsets=[
+    new THREE.Vector3(car.position.x+Math.sin(heading)*2.2,5.7,car.position.z+12+Math.cos(heading)*2),
+    new THREE.Vector3(car.position.x,2.25,car.position.z-1.1),
+    new THREE.Vector3(car.position.x+Math.sin(heading)*5,10,car.position.z+19+Math.cos(heading)*4)
+   ];
+   camera.position.lerp(offsets[cameraMode],.12);
+   camera.position.z=offsets[cameraMode].z;
+   camera.lookAt(car.position.x,cameraMode===1?1.15:1.25,car.position.z-(cameraMode===1?12:6));
+  }
   traffic.forEach((t,i)=>{
    t.position.z-=((.12+(i%3)*.035)*dt);
    if(t.position.z>car.position.z+35)t.position.z=car.position.z-480-i*18;
@@ -262,6 +276,7 @@ function animate(now){
  document.querySelector('#speed').textContent=String(Math.round(speed*190)).padStart(3,'0');
  document.querySelector('#gear').textContent=gear;
  dash.update(now);
+ miniMap.update();
  document.querySelector('#distance').textContent=distance.toFixed(2);
  document.querySelector('#score').textContent=String(Math.floor(score));
  renderer.render(scene,camera);
