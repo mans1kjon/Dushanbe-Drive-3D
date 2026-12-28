@@ -16,3 +16,10 @@ button{touch-action:none;user-select:none;-webkit-user-select:none}
 #miniMap canvas{width:100%;height:100%;display:block}
 #miniMap span{position:absolute;top:6px;left:7px;font-size:8px;font-weight:800;letter-spacing:1px;color:#f1c477;text-shadow:0 1px 3px #000}
 @media(max-width:430px){#miniMap{top:222px;right:12px;width:88px;height:116px}}
+
+/* Build 2.1.1: make the stage-2 map unambiguously visible above the game canvas. */
+#miniMap{display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;z-index:50!important;top:220px!important;right:12px!important;width:92px!important;height:122px!important}
+#miniMap canvas{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:0}
+#miniMap span{z-index:1}
+.build-tag{display:inline-block;margin-left:5px;padding:2px 4px;border:1px solid #f0b75e88;border-radius:3px;color:#f0c16e;font-size:7px;font-style:normal;letter-spacing:1px;vertical-align:middle}
+@media(min-width:800px){#miniMap{top:180px!important;right:18px!important;width:120px!important;height:156px!important}}
