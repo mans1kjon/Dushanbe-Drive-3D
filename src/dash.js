@@ -117,6 +117,7 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
   }));
 
   return {
+    setGear(next) { chooseGear(next); },
     update(time) {
       const state = getState();
       document.querySelector('#gaugeSpeed').textContent = String(Math.round(state.speed * 190));
