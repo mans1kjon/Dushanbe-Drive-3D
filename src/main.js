@@ -4,6 +4,7 @@ import './style.css';
 import { initDash } from './dash.js';
 import { createInterior } from './interior.js';
 import { initMiniMap } from './minimap.js';
+import { initMediaCenter } from './media-center.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
@@ -11,7 +12,7 @@ app.innerHTML = `
 <div class="topbar"><div class="brand">DUSHANBE <b>DRIVE</b><small>OPEN CITY · TAJIKISTAN <i class="build-tag">BUILD 2.1.1</i></small></div><div class="stats"><span id="speed">000</span><small>KM/H</small><span class="gear" id="gear">D</span></div><div class="extra-stats"><span>ДИСТАНЦИЯ <b id="distance">0.00</b> KM</span><span>СЧЁТ <b id="score">0</b></span></div></div>
 <div class="mission">ДУШАНБЕ · СВОБОДНАЯ ПОЕЗДКА <span>● LIVE</span></div>
 <div class="controls"><div class="steer"><button id="left">◀</button><button id="right">▶</button></div><div class="pedals"><button id="brake">ТОРМОЗ</button><button id="gas">ГАЗ</button></div></div>
-<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="lightsBtn">ФАРЫ</button><button id="qualityBtn">HQ / FPS</button><button id="reverseBtn">D / R</button><button id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
+<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="mediaBtn">ЭКРАН</button><button id="lightsBtn">ФАРЫ</button><button id="qualityBtn">HQ / FPS</button><button id="reverseBtn">D / R</button><button id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91b7ce);
@@ -216,7 +217,9 @@ const toastEl=document.querySelector('#toast');
 let toastTimer;
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);}
 const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=value;if(value!=='N')reverse=value==='R';if(value==='P')speed=0;},getState:()=>({speed,gear}),toast});
-document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%4;toast(['Камера: сзади','Камера: капот','Камера: дальняя','Вид из салона'][cameraMode]);};
+const media=initMediaCenter({toast});
+document.querySelector('#mediaBtn').onclick=()=>media.open('map');
+document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%5;toast(['Камера: сзади','Камера: капот','Камера: дальняя','Вид из салона','Камера: боковая'][cameraMode]);};
 document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
 document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
@@ -235,7 +238,7 @@ let last=performance.now();
 function animate(now){
  requestAnimationFrame(animate);
  const dt=THREE.MathUtils.clamp((now-last)/16.67,0,2); last=now;
- if(!paused){
+ if(!paused&&!media.isOpen()){
   const direction=reverse?-1:1;
   const driveInput=(gear==='D'||gear==='R')?gas:0;
   speed=gear==='P'?0:THREE.MathUtils.clamp(speed+driveInput*.010*dt-brake*.026*dt-speed*.004*dt,0,1.25);
@@ -259,7 +262,8 @@ function animate(now){
    const offsets=[
     new THREE.Vector3(car.position.x+Math.sin(heading)*2.2,5.7,car.position.z+12+Math.cos(heading)*2),
     new THREE.Vector3(car.position.x,2.25,car.position.z-1.1),
-    new THREE.Vector3(car.position.x+Math.sin(heading)*5,10,car.position.z+19+Math.cos(heading)*4)
+    new THREE.Vector3(car.position.x+Math.sin(heading)*5,10,car.position.z+19+Math.cos(heading)*4),
+    new THREE.Vector3(car.position.x+4.8,2.8,car.position.z+5.5)
    ];
    camera.position.lerp(offsets[cameraMode],.12);
    camera.position.z=offsets[cameraMode].z;
