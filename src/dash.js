@@ -24,12 +24,12 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
       </svg>
     </div>`);
 
-  let gear = 'D', signal = 0, hazard = false, blink = true, blinkAt = 0;
+  let gear = 'D', signal = 0, hazard = false, turned = false;
   const indicators = [];
   const indicatorMat = new THREE.MeshStandardMaterial({
     color: 0xffa51c, emissive: 0x000000, emissiveIntensity: 2
   });
-  for (const x of [-0.72, 0.72]) {
+  for (const x of [-0.96, 0.96]) {
     for (const z of [-2.24, 2.24]) {
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.13, 0.07), indicatorMat.clone());
       lamp.position.set(x, z < 0 ? 0.96 : 0.91, z);
@@ -48,6 +48,7 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
   }
   function setSignal(value) {
     signal = signal === value ? 0 : value;
+    turned = false;
     hazard = false;
     renderSignals();
   }
@@ -76,6 +77,7 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
     const dx = event.clientX - (rect.left + rect.width / 2);
     steerValue = THREE.MathUtils.clamp(dx / (rect.width * 0.48), -1, 1);
     setSteer(steerValue);
+    if (steerValue * signal > 0.5) turned = true;
     wheel.querySelector('svg').style.transform = `rotate(${steerValue * 120}deg)`;
   }
   wheel.addEventListener('pointerdown', event => {
@@ -86,6 +88,7 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
   function releaseWheel() {
     dragging = false; pointerId = null; steerValue = 0; setSteer(0);
     wheel.querySelector('svg').style.transform = 'rotate(0deg)';
+    if (turned) { signal = 0; turned = false; renderSignals(); }
   }
   wheel.addEventListener('pointerup', releaseWheel);
   wheel.addEventListener('pointercancel', releaseWheel);
@@ -123,21 +126,33 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
     stopHorn(); horn.classList.remove('on');
   }));
 
+  document.querySelector('.utility').insertAdjacentHTML('beforeend', '<button id="arrowsBtn">СТРЕЛКИ</button>');
+  const arrowsButton = document.querySelector('#arrowsBtn');
+  arrowsButton.addEventListener('click', () => {
+    releaseWheel();
+    arrowsButton.textContent = root.classList.toggle('arrows') ? 'РУЛЬ' : 'СТРЕЛКИ';
+  });
+
   return {
     setGear(next) { chooseGear(next); },
+    reset() {
+      gear = 'D';
+      gearButtons.forEach(button => button.classList.toggle('on', button.dataset.gear === gear));
+      signal = 0; hazard = false; turned = false; renderSignals();
+      releaseWheel();
+    },
     update(time) {
       const state = getState();
       document.querySelector('#gaugeSpeed').textContent = String(Math.round(state.speed * 190));
-      blinkAt += 16;
-      if (blinkAt >= 430) { blinkAt = 0; blink = !blink; }
+      const blink = Math.floor(time / 430) % 2 === 0;
       const leftOn = hazard || signal === -1;
       const rightOn = hazard || signal === 1;
       for (const item of indicators) {
         const on = (item.side < 0 ? leftOn : rightOn) && blink;
+        item.lamp.visible = on;
         item.lamp.material.emissive.setHex(on ? 0xff8a00 : 0x000000);
         item.lamp.material.color.setHex(on ? 0xffb12b : 0x4a3518);
       }
-      if (state.turnComplete && signal && !hazard) { signal = 0; renderSignals(); }
     }
   };
 }
