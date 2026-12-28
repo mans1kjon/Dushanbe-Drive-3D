@@ -46,6 +46,7 @@ export function initDash({ car, setSteer, setGear, getState, toast }) {
     rightButton.classList.toggle('on', signal === 1 && !hazard);
     hazardButton.classList.toggle('on', hazard);
   }
+  // A completed steering turn cancels the active directional signal on release.
   function setSignal(value) {
     signal = signal === value ? 0 : value;
     turned = false;
