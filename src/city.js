@@ -270,6 +270,47 @@ export function initCity({ scene, car, camera, sun, toast }) {
   }
   add(geometry(dashes), flat(0xf0e6c9));
 
+  // Dedicated curbside bus-priority lanes on the mapped Ismoili Somoni Avenue corridor.
+  // The lanes stay inside the existing 11 m carriageway, matching the ADB pilot concept.
+  const busLaneSurface = [], busLaneEdges = [], busLaneArrows = [];
+  for (const road of roads) if (road.n.includes('Исмоили Сомонӣ') && road.w >= 10) {
+    for (let i = 1; i < road.p.length; i++) {
+      const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i];
+      const dx0 = bx - ax, dz0 = bz - az, len = Math.hypot(dx0, dz0);
+      if (len < 12) continue;
+      const dx = dx0 / len, dz = dz0 / len, nx = -dz, nz = dx;
+      const start = 3.5, end = len - 3.5;
+      for (const side of [-1, 1]) {
+        const center = side * (road.w / 2 - 1.45);
+        const outer = center + side * 1.3, inner = center - side * 1.3;
+        const point = (distance, offset) => [ax + dx * distance + nx * offset, az + dz * distance + nz * offset];
+        const a = point(start, outer), b = point(end, outer), c = point(end, inner), d = point(start, inner);
+        busLaneSurface.push(a[0],.095,a[1],b[0],.095,b[1],c[0],.095,c[1],
+          a[0],.095,a[1],c[0],.095,c[1],d[0],.095,d[1]);
+        // Dashed inner boundary separates buses from general traffic.
+        const boundary = side * (road.w / 2 - 2.75);
+        for (let distance = start + 2; distance + 4 < end; distance += 10) {
+          const p1 = point(distance, boundary), p2 = point(distance + 4, boundary);
+          const half = .075;
+          busLaneEdges.push(p1[0]-nx*half,.11,p1[1]-nz*half,p2[0]-nx*half,.11,p2[1]-nz*half,p2[0]+nx*half,.11,p2[1]+nz*half,
+            p1[0]-nx*half,.11,p1[1]-nz*half,p2[0]+nx*half,.11,p2[1]+nz*half,p1[0]+nx*half,.11,p1[1]+nz*half);
+        }
+        // Directional arrows repeat along the bus lane; opposing lanes point opposite ways.
+        for (let distance = 28; distance < end - start - 8; distance += 52) {
+          const centerPoint = point(start + distance, center);
+          const forward = side < 0 ? 1 : -1, fx = dx * forward, fz = dz * forward;
+          const tip = [centerPoint[0] + fx * 1.55, centerPoint[1] + fz * 1.55];
+          const base = [centerPoint[0] - fx * .95, centerPoint[1] - fz * .95];
+          const left = [base[0] - nx * .85, base[1] - nz * .85], right = [base[0] + nx * .85, base[1] + nz * .85];
+          busLaneArrows.push(tip[0],.12,tip[1],left[0],.12,left[1],right[0],.12,right[1]);
+        }
+      }
+    }
+  }
+  add(geometry(busLaneSurface), flat(0x37634f));
+  add(geometry(busLaneEdges), flat(0xe8e6d9));
+  add(geometry(busLaneArrows), flat(0xf3f0df));
+
   // Zebra crossings and stop bars at mapped major-road junctions.
   // Geometry is batched into two meshes to keep draw calls low on mobile.
   const keyPoint = p => Math.round(p[0]) + ':' + Math.round(p[1]);
