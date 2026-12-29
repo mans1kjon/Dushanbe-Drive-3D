@@ -75,14 +75,17 @@ export function initCity({ scene, car, camera, sun, toast }) {
       if(Math.abs(den)<1e-7) continue;
       const qx=a[0]-ra[0], qz=a[1]-ra[1];
       const t=(qx*sz-qz*sx)/den, u=(qx*rz-qz*rx)/den;
-      if(t<.02||t>.98||u<.02||u>.98||Math.abs((rx*sx+rz*sz)/(rlen*slen))>.62) continue;
+      const dot=(rx*sx+rz*sz)/(rlen*slen);
+      if(t<.02||t>.98||u<.02||u>.98||Math.abs(dot)>.94) continue;
       const x=ra[0]+t*rx, z=ra[1]+t*rz;
       if(crossings.some(c=>Math.hypot(c.x-x,c.z-z)<12)) continue;
-      crossings.push({x,z,road,yaw:Math.atan2(sx,sz)});
+      const sinCross=Math.sqrt(Math.max(.12,1-dot*dot));
+      const span=Math.min(260,98/sinCross+12);
+      crossings.push({x,z,road,yaw:Math.atan2(sx,sz),span});
     }
   }
   for(const crossing of crossings){
-    const {x,z,road,yaw}=crossing, w=road.w, span=104;
+    const {x,z,road,yaw,span}=crossing, w=road.w;
     const bridge=new THREE.Group();
     bridge.position.set(x,0,z); bridge.rotation.y=yaw; city.add(bridge);
     const slab=new THREE.Mesh(new THREE.BoxGeometry(w+6,.42,span),bridgeConcrete);
@@ -97,19 +100,19 @@ export function initCity({ scene, car, camera, sun, toast }) {
         const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,span),bridgeRail);
         rail.position.set(railX,y,0); bridge.add(rail);
       }
-      const count=14, posts=new THREE.InstancedMesh(bridgePostGeo,bridgePostMat,count);
+      const count=Math.ceil(span/8)+1, posts=new THREE.InstancedMesh(bridgePostGeo,bridgePostMat,count);
       const dummy=new THREE.Object3D();
       for(let i=0;i<count;i++){
-        dummy.position.set(railX,.72,-48+i*(96/(count-1)));
+        dummy.position.set(railX,.72,-span/2+i*(span/(count-1)));
         dummy.updateMatrix(); posts.setMatrixAt(i,dummy.matrix);
       }
       posts.instanceMatrix.needsUpdate=true; bridge.add(posts);
       const pier=new THREE.Mesh(new THREE.BoxGeometry(1.1,.9,1.1),bridgeConcrete);
-      pier.position.set(side*(w/2+1.2),-.34,side*0+42); pier.castShadow=true; bridge.add(pier);
-      const pier2=pier.clone(); pier2.position.z=-42; bridge.add(pier2);
+      pier.position.set(side*(w/2+1.2),-.34,span/2-5); pier.castShadow=true; bridge.add(pier);
+      const pier2=pier.clone(); pier2.position.z=-span/2+5; bridge.add(pier2);
     }
     for(const side of [-1,1]){
-      const girder=new THREE.Mesh(new THREE.BoxGeometry(.45,.5,100),bridgeConcrete);
+      const girder=new THREE.Mesh(new THREE.BoxGeometry(.45,.5,span-4),bridgeConcrete);
       girder.position.set(side*(w/2-.6),-.37,0); bridge.add(girder);
     }
   }
