@@ -245,6 +245,36 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const bulb = new THREE.MeshBasicMaterial({ color: 0x9a9890 });
   instanced(new THREE.SphereGeometry(.35, 8, 6), bulb, 6.2);
 
+  // Speed-limit signs on the principal avenues (40 km/h urban limit).
+  const speedSignTexture = (() => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(64,64,57,0,Math.PI*2); ctx.fill();
+    ctx.lineWidth = 10; ctx.strokeStyle = '#d3262e'; ctx.stroke();
+    ctx.fillStyle = '#20252a'; ctx.font = 'bold 46px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('40',64,65);
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; return map;
+  })();
+  const speedSignMat = new THREE.MeshBasicMaterial({ map: speedSignTexture, transparent: true, side: THREE.DoubleSide });
+  const speedSignGeo = new THREE.PlaneGeometry(1.25,1.25);
+  const speedSignPoleGeo = new THREE.CylinderGeometry(.055,.07,2.7,6);
+  const speedSignPoleMat = flat(0x62676b);
+  const speedSigns = [];
+  for (const road of roads) if (road.w >= 11) {
+    let distance = 0;
+    for (let i = 1; i < road.p.length; i++) {
+      const [ax,az] = road.p[i-1], [bx,bz] = road.p[i], len = Math.hypot(bx-ax,bz-az);
+      distance += len;
+      if (distance < 75 || distance % 150 > len) continue;
+      const dx=(bx-ax)/(len||1), dz=(bz-az)/(len||1), side=1;
+      const px=(ax+bx)/2-dz*(road.w/2+2.2)*side, pz=(az+bz)/2+dx*(road.w/2+2.2)*side;
+      speedSigns.push([px,pz,Math.atan2(dx,-dz)]);
+    }
+  }
+  for (const [sx,sz,rot] of speedSigns) {
+    const pole = new THREE.Mesh(speedSignPoleGeo,speedSignPoleMat); pole.position.set(sx,1.35,sz); city.add(pole);
+    const sign = new THREE.Mesh(speedSignGeo,speedSignMat); sign.position.set(sx,2.85,sz); sign.rotation.y=rot; city.add(sign);
+  }
+
   // Dushanbe civic landmarks: a landscaped plaza, national-flag mast and civic/library frontage.
   // Kept as low-poly meshes and grouped separately so the mobile renderer can cull them together.
   const civic = new THREE.Group(); civic.position.set(-112, 0, 118); city.add(civic);
