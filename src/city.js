@@ -70,12 +70,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
       for (let stripe = -2; stripe <= 2; stripe++) {
         const along = stripe * 1.25, half = width * .39;
         const x = cx + dx * along, z = cz + dz * along;
-        zebra.push(x - nx * half, .085, z - nz * half, x + nx * half, .085, z + nz * half,
-          x + nx * half, .085, z + nz * half, x - nx * half, .085, z - nz * half);
+        const lx = x - nx * half, lz = z - nz * half, rx = x + nx * half, rz = z + nz * half;
+        zebra.push(lx, .085, lz, rx, .085, rz, rx + dx * .42, .085, rz + dz * .42,
+          lx, .085, lz, rx + dx * .42, .085, rz + dz * .42, lx + dx * .42, .085, lz + dz * .42);
       }
       const sx = p[0] - dx * 2.1, sz = p[1] - dz * 2.1, half = width * .43;
-      stopBars.push(sx - nx * half, .09, sz - nz * half, sx + nx * half, .09, sz + nz * half,
-        sx + nx * half, .09, sz + nz * half, sx - nx * half, .09, sz - nz * half);
+      const lx = sx - nx * half, lz = sz - nz * half, rx = sx + nx * half, rz = sz + nz * half;
+      stopBars.push(lx, .09, lz, rx, .09, rz, rx + dx * .22, .09, rz + dz * .22,
+        lx, .09, lz, rx + dx * .22, .09, rz + dz * .22, lx + dx * .22, .09, lz + dz * .22);
     }
   }
   const crossingMat = new THREE.MeshStandardMaterial({ color: 0xf4f0df, roughness: .9, side: THREE.DoubleSide });
