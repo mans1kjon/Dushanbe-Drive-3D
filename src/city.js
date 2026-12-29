@@ -336,6 +336,39 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(busLaneEdges), flat(0xe8e6d9));
   add(geometry(busLaneArrows), flat(0xf3f0df));
 
+  // Updated EcoMobility bus stops along the Ismoili Somoni corridor.
+  // Each shelter sits beyond the curb, with a roof, glass screen, bench and route marker.
+  const stopMetal = flat(0x34434a), stopGlass = new THREE.MeshStandardMaterial({color:0x8fb7bd,roughness:.28,metalness:.12,transparent:true,opacity:.48});
+  const stopRoof = flat(0x28794b), stopBench = flat(0x806b50), busStopPoints = [];
+  const stopBox = (parent,w,h,d,mat,x,y,z) => { const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);parent.add(o);return o; };
+  const stopPole = new THREE.CylinderGeometry(.055,.07,2.5,6);
+  for (const road of roads) if (road.n.includes('Исмоили Сомонӣ') && road.w >= 10) {
+    let travelled = 85, segmentStart = 0;
+    for (let i=1;i<road.p.length;i++) {
+      const [ax,az]=road.p[i-1], [bx,bz]=road.p[i], dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+      if(len<1) continue;
+      while(segmentStart+len>=travelled) {
+        const t=(travelled-segmentStart)/len, px=ax+dx*t, pz=az+dz*t;
+        const nx=-dz/len,nz=dx/len;
+        for(const side of [-1,1]) {
+          const x=px+nx*side*(road.w/2+3.0), z=pz+nz*side*(road.w/2+3.0);
+          const shelter=new THREE.Group(); shelter.position.set(x,0,z); shelter.rotation.y=Math.atan2(dx,-dz); city.add(shelter);
+          for(const sx of [-1.8,1.8]) {
+            const post=new THREE.Mesh(stopPole,stopMetal);post.position.set(sx,1.25,0);shelter.add(post);
+          }
+          stopBox(shelter,4.2,.16,1.45,stopRoof,0,2.55,0);
+          stopBox(shelter,3.65,1.45,.07,stopGlass,0,1.25,.62);
+          stopBox(shelter,2.5,.12,.48,stopBench,0,.58,-.18);
+          stopBox(shelter,.55,.8,.12,stopMetal,-2.15,1.45,-.2);
+          stopBox(shelter,.38,.42,.04,stopRoof,-2.15,1.72,-.275);
+          busStopPoints.push({x,z,road});
+        }
+        travelled += 170;
+      }
+      segmentStart += len;
+    }
+  }
+
   // Zebra crossings and stop bars at mapped major-road junctions.
   // Geometry is batched into two meshes to keep draw calls low on mobile.
   const keyPoint = p => Math.round(p[0]) + ':' + Math.round(p[1]);
@@ -372,12 +405,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(stopBars), flat(0xe0d8c4));
 
   // Compact animated traffic signals at major mapped junctions.
-  const signalHeads = [];
-  const signalMaterials = [
-    new THREE.MeshStandardMaterial({ color: 0x551411, emissive: 0x000000, roughness: .45 }),
-    new THREE.MeshStandardMaterial({ color: 0x55400d, emissive: 0x000000, roughness: .45 }),
-    new THREE.MeshStandardMaterial({ color: 0x12451f, emissive: 0x000000, roughness: .45 })
-  ];
+  const signalHeads = [], signalJunctions = [];
+  const signalColors = [0xff5148,0xffd45b,0x53ed83], signalDark = [0x551411,0x55400d,0x12451f], signalGlow = [0xff2118,0xffb51b,0x20e65b];
   const signalPoleMat = flat(0x343a40), signalCaseMat = flat(0x171b20);
   for (const { p, arms } of junctions.values()) if (arms.length >= 3) {
     const arm = arms[0], nx = -arm.dz, nz = arm.dx;
@@ -387,11 +416,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
     pole.position.set(sx, 2.6, sz); city.add(pole);
     const housing = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.9, .48), signalCaseMat);
     housing.position.set(sx, 5.35, sz); city.add(housing);
-    const lamps = signalMaterials.map((mat, i) => {
+    const lamps = signalColors.map((color, i) => {
+      const mat = new THREE.MeshStandardMaterial({color:signalDark[i],emissive:0x000000,roughness:.45});
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), mat);
       lamp.position.set(sx, 5.95 - i * .6, sz + .255); city.add(lamp); return lamp;
     });
-    signalHeads.push(lamps);
+    signalHeads.push(lamps); signalJunctions.push({p,arms,lamps});
   }
   // Blue pedestrian-crossing signs on the approaches to marked junctions.
   // Instanced meshes keep the additional street furniture inexpensive on mobile.
@@ -423,11 +453,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
   city.add(signPoleMesh, signBoardMesh, signIcons);
 
   let signalClock = 0;
-  const setSignalPhase = phase => signalMaterials.forEach((mat, i) => {
-    const on = i === phase;
-    mat.emissive.setHex(on ? [0xff2118, 0xffb51b, 0x20e65b][i] : 0x000000);
-    mat.color.setHex(on ? [0xff5148, 0xffd45b, 0x53ed83][i] : [0x551411, 0x55400d, 0x12451f][i]);
+  const setSignalHeadPhase = (head, phase) => head.forEach((lamp,i) => {
+    const mat=lamp.material, on=i===phase;
+    mat.emissive.setHex(on?signalGlow[i]:0x000000);
+    mat.color.setHex(on?signalColors[i]:signalDark[i]);
   });
+  const setSignalPhase = phase => signalHeads.forEach(head=>setSignalHeadPhase(head,phase));
   setSignalPhase(0);
 
   // Buildings from their real outlines, one mesh for walls and one for roofs
@@ -910,14 +941,17 @@ export function initCity({ scene, car, camera, sun, toast }) {
   });
   function place_(c) {
     const a = c.road.p[c.i], b = c.road.p[c.i + c.dir], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01;
-    const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, lane = c.road.w / 4;
+    const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
+    const lane = c.isBus && c.road.n.includes('Исмоили Сомонӣ') ? c.road.w / 2 - 1.45 : c.road.w / 4;
     c.x = a[0] + dx * c.t - dz * lane; c.z = a[1] + dz * c.t + dx * lane; c.h = Math.atan2(dx, -dz);
     c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = -c.h;
     return len;
   }
   function spawn(c) {
     for (let tries = 0; tries < 40; tries++) {
-      c.road = roads[Math.floor(Math.random() * roads.length)];
+      const busRoads = roads.filter(r=>r.n.includes('Исмоили Сомонӣ') && r.w>=10);
+      const pool = c.isBus && busRoads.length ? busRoads : roads;
+      c.road = pool[Math.floor(Math.random() * pool.length)];
       c.dir = Math.random() < .5 ? 1 : -1;
       c.i = c.dir === 1 ? Math.floor(Math.random() * (c.road.p.length - 1)) : 1 + Math.floor(Math.random() * (c.road.p.length - 1));
       c.t = 0; place_(c);
@@ -937,9 +971,15 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const segmentLength = place_(c);
       const nextPoint = c.road.p[c.i + c.dir];
       const junction = junctions.get(key(nextPoint));
-      const phase = signalClock % 18;
-      // AI traffic stops before mapped three-way and four-way junctions while the shared signal is red or yellow.
-      if (junction && junction.arms.length >= 3 && phase < 10 && c.t < segmentLength - 7 && segmentLength - c.t < 18) {
+      let phase = signalClock % 18;
+      // A bus approaching a junction on the EcoMobility corridor requests an early green.
+      if (junction && junction.arms.length >= 3) {
+        const busApproaching = cars.some(bus=>bus.isBus && bus.road?.n.includes('Исмоили Сомонӣ') &&
+          Math.hypot(bus.x-nextPoint[0],bus.z-nextPoint[1])<58);
+        if(busApproaching) phase=12;
+      }
+      // Ordinary traffic yields during red/yellow; corridor buses receive signal priority.
+      if (!c.isBus && junction && junction.arms.length >= 3 && phase < 10 && c.t < segmentLength - 7 && segmentLength - c.t < 18) {
         c.t = Math.min(c.t + .15 * dt, Math.max(0, segmentLength - 7));
         place_(c);
         continue;
@@ -1039,7 +1079,11 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const front = 2.2 * direction;
       drive(dt);
       signalClock += dt / 60;
-      setSignalPhase(signalClock % 18 < 8 ? 0 : signalClock % 18 < 10 ? 1 : 2);
+      const basePhase = signalClock % 18 < 8 ? 0 : signalClock % 18 < 10 ? 1 : 2;
+      signalJunctions.forEach(({p,arms,lamps})=>{
+        const busApproaching = cars.some(bus=>bus.isBus && bus.road?.n.includes('Исмоили Сомонӣ') && Math.hypot(bus.x-p[0],bus.z-p[1])<58);
+        setSignalHeadPhase(lamps,busApproaching?2:basePhase);
+      });
       flagClock += dt / 60;
       const flagAttr=flagGeometry.attributes.position;
       for(let row=0;row<=flagRows;row++) for(let col=0;col<=flagCols;col++){
