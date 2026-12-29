@@ -550,10 +550,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   });
   const palette = [0xd9c7a8, 0xd8b7a0, 0xe4dccb, 0xc4cccc, 0xd2bd8f].map(c => new THREE.Color(c));
   const wall = [], uv = [], colors = [], roof = [];
-  // Polygon 21 is the mapped National Library footprint (42 vertices, ~155 x 77 m).
-  // Replace its generic extruded block with the detailed landmark model below.
-  const cityBuildings = buildings.filter((_, index) => index !== 21);
-  const solids = cityBuildings.map(({ h, p }, n) => {
+  const solids = buildings.map(({ h, p }, n) => {
     const c = palette[n % palette.length];
     p.forEach(([x, z], i) => {
       const [a, b] = p[(i + 1) % p.length], u = Math.hypot(a - x, b - z) / 12.8, v = h / 12.8;
@@ -570,7 +567,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(wall, uv, colors), walls);
   // Shop fronts on the ground floor and a cornice under each roof
   const shops = [], cornice = [];
-  for (const { h, p } of cityBuildings) p.forEach(([x, z], i) => {
+  for (const { h, p } of buildings) p.forEach(([x, z], i) => {
     const [a, b] = p[(i + 1) % p.length];
     shops.push(x, 0, z, a, 0, b, a, 2.8, b, x, 0, z, a, 2.8, b, x, 2.8, z);
     cornice.push(x, h - .5, z, a, h - .5, b, a, h + .25, b, x, h - .5, z, a, h + .25, b, x, h + .25, z);
@@ -1067,14 +1064,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
     rpBox(3.2,.55,.16,rpDark,x,1.15,z-.25);
   }
 
-  // National Library of Tajikistan: aligned to its 42-node building polygon in city-data.js.
-  // The footprint polygon centre is approximately (-291.74, 197.85); its long axis follows X.
-  // Tehran Street lies to the south, so the ceremonial facade faces -Z.
+  // National Library of Tajikistan: positioned from its OSM location relative to the Dusti Square anchor.
+  // The local map uses +X east and +Z north; the main entrance faces south toward Tehran Street.
   const nationalLibrary = createNationalLibrary();
-  nationalLibrary.name = 'National Library of Tajikistan — footprint-aligned landmark';
-  nationalLibrary.position.set(-291.74, 0, 197.85);
+  nationalLibrary.name = 'National Library of Tajikistan — mapped landmark';
+  nationalLibrary.position.set(-218.1, 0, 95.4);
   nationalLibrary.rotation.y = Math.PI;
-  nationalLibrary.scale.set(.93, 1, .93);
   city.add(nationalLibrary);
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
