@@ -1,0 +1,28 @@
+name: Apply stage 3
+on:
+  push:
+    branches: [main]
+    paths: [stage3.patch]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: git apply --index stage3.patch
+      - run: npm install
+      - run: npm run build
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm stage3.patch
+          git commit -m "Add Dushanbe city from OpenStreetMap"
+          git push
+      - run: gh workflow run build.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
