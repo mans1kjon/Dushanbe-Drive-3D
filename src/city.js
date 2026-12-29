@@ -761,16 +761,16 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const finial = new THREE.Mesh(new THREE.ConeGeometry(.2,.55,8),gold);
     finial.position.set(lx,7.32,lz); civic.add(finial);
   }
-  const benchWood = civicMat(0x76533b,.72,.08);
+  const plazaBenchWood = civicMat(0x76533b,.72,.08);
   const benchMetal = civicMat(0x393b3b,.58,.35);
   const plazaBenches = [
     [-25,0,0],[25,0,Math.PI],[0,-24,Math.PI/2],[0,26,-Math.PI/2]
   ];
   for(const [bx,bz,angle] of plazaBenches){
     const bench = new THREE.Group();
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(5.2,.22,1.05),benchWood);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(5.2,.22,1.05),plazaBenchWood);
     seat.position.y=1.05; bench.add(seat);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(5.2,1.15,.2),benchWood);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(5.2,1.15,.2),plazaBenchWood);
     back.position.set(0,1.68,-.43); bench.add(back);
     for(const sx of [-2.05,2.05]){
       const leg = new THREE.Mesh(new THREE.BoxGeometry(.22,1,.72),benchMetal);
