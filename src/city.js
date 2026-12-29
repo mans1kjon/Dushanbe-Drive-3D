@@ -407,7 +407,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const nz = THREE.MathUtils.clamp(z - Math.cos(heading) * step, -2550, 1150);
       const front = 2.2 * direction;
       drive(dt);
-      signalClock += dt;
+      signalClock += dt / 60;
       setSignalPhase(signalClock % 18 < 8 ? 0 : signalClock % 18 < 10 ? 1 : 2);
       const fx = nx + Math.sin(heading) * front, fz = nz - Math.cos(heading) * front;
       const hit = cars.some(c => Math.hypot(c.x - fx, c.z - fz) < 2.4 && Math.hypot(c.x - fx, c.z - fz) < Math.hypot(c.x - x, c.z - z) + 2);
