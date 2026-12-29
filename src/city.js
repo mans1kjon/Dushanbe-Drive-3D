@@ -273,17 +273,30 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], len = Math.hypot(bx - ax, bz - az);
     for (let d = 15; d < len; d += 32) {
       const off = (road.w / 2 + 1.2) / len;
-      posts.push([ax + (bx - ax) * d / len - (bz - az) * off, az + (bz - az) * d / len + (bx - ax) * off]);
+      posts.push([
+        ax + (bx - ax) * d / len - (bz - az) * off,
+        az + (bz - az) * d / len + (bx - ax) * off,
+        Math.atan2(bx - ax, bz - az)
+      ]);
     }
   }
-  const instanced = (g, m, y) => {
+  const lampTransform = new THREE.Object3D();
+  const instanced = (g, m, y, along = 0) => {
     const o = new THREE.InstancedMesh(g, m, posts.length);
-    posts.forEach(([px, pz], i) => o.setMatrixAt(i, place.makeTranslation(px, y, pz)));
+    posts.forEach(([px, pz, yaw], i) => {
+      lampTransform.position.set(px + Math.cos(yaw) * along, y, pz - Math.sin(yaw) * along);
+      lampTransform.rotation.set(0, yaw, 0);
+      lampTransform.updateMatrix();
+      o.setMatrixAt(i, lampTransform.matrix);
+    });
+    o.instanceMatrix.needsUpdate = true;
     o.frustumCulled = false; city.add(o); return o;
   };
   instanced(new THREE.CylinderGeometry(.1, .14, 6, 6), flat(0x3a4045), 3);
+  const lampMetal = flat(0x3a4045);
+  instanced(new THREE.BoxGeometry(1.35, .12, .12), lampMetal, 5.85, .68);
   const bulb = new THREE.MeshBasicMaterial({ color: 0x9a9890 });
-  instanced(new THREE.SphereGeometry(.35, 8, 6), bulb, 6.2);
+  instanced(new THREE.SphereGeometry(.24, 8, 6), bulb, 5.78, 1.28);
 
   // Speed-limit signs on the principal avenues (40 km/h urban limit).
   const speedSignTexture = (() => {
