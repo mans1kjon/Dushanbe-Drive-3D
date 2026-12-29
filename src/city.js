@@ -107,6 +107,35 @@ export function initCity({ scene, car, camera, sun, toast }) {
     });
     signalHeads.push(lamps);
   }
+  // Blue pedestrian-crossing signs on the approaches to marked junctions.
+  // Instanced meshes keep the additional street furniture inexpensive on mobile.
+  const signPosts = [], signBoards = [];
+  for (const { p, arms } of junctions.values()) if (arms.length >= 2) {
+    const arm = arms[0], nx = -arm.dz, nz = arm.dx;
+    const sx = p[0] - arm.dx * 8 + nx * (arm.width / 2 + 2.1);
+    const sz = p[1] - arm.dz * 8 + nz * (arm.width / 2 + 2.1);
+    signPosts.push([sx, sz, Math.atan2(arm.dx, -arm.dz)]);
+    signBoards.push([sx, sz, Math.atan2(arm.dx, -arm.dz)]);
+  }
+  const signPoleMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(.055, .075, 2.8, 6), flat(0x62676b), signPosts.length);
+  const signBoardMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.95, .95, .09), flat(0x1768a5), signBoards.length);
+  const signIconMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const signIconGeo = new THREE.BufferGeometry();
+  signIconGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    -.22,-.22,.052, .22,-.22,.052, .08,.08,.052,
+    -.22,-.22,.052, .08,.08,.052, -.08,.08,.052,
+    -.12,.16,.052, .12,.16,.052, 0,.32,.052
+  ],3));
+  signIconGeo.computeVertexNormals();
+  const signIcons = new THREE.InstancedMesh(signIconGeo, signIconMat, signBoards.length);
+  signBoards.forEach(([sx, sz, rot], i) => {
+    const matrix = new THREE.Matrix4();
+    matrix.makeTranslation(sx, 1.4, sz); signPoleMesh.setMatrixAt(i, matrix);
+    matrix.makeRotationY(rot); matrix.setPosition(sx, 2.65, sz); signBoardMesh.setMatrixAt(i, matrix);
+    matrix.makeRotationY(rot); matrix.setPosition(sx, 2.65, sz + .055); signIcons.setMatrixAt(i, matrix);
+  });
+  city.add(signPoleMesh, signBoardMesh, signIcons);
+
   let signalClock = 0;
   const setSignalPhase = phase => signalMaterials.forEach((mat, i) => {
     const on = i === phase;
