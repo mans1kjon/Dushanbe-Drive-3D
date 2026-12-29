@@ -423,9 +423,29 @@ export function initCity({ scene, car, camera, sun, toast }) {
   civicCylinder(.28,.28,2.4,water,0,3.75,0,16);
   // national flag mast and a compact tricolour panel
   civicCylinder(.13,.2,25,civicMat(0xd8dce0,.45,.55),-17,12.9,-10,10);
-  civicBox(5.2,1.05,.08,civicMat(0xf3f0e8),-14.35,23.2,-10);
-  civicBox(5.2,.35,.09,civicMat(0xffffff),-14.35,23.9,-10.01);
-  civicBox(5.2,.35,.09,civicMat(0x168b55),-14.35,22.85,-10.01);
+  // Animated Tajik tricolour: a subdivided cloth mesh with lightweight wind deformation.
+  const flagCols = 12, flagRows = 6, flagWidth = 5.2, flagHeight = 1.05;
+  const flagPositions = [], flagColors = [], flagIndices = [];
+  for(let row=0;row<=flagRows;row++){
+    const v=row/flagRows;
+    for(let col=0;col<=flagCols;col++){
+      const u=col/flagCols;
+      flagPositions.push(-17+u*flagWidth,22.72+v*flagHeight,-10.02);
+      const color = v > .66 ? new THREE.Color(0xd52b35) : v > .33 ? new THREE.Color(0xf4f0e8) : new THREE.Color(0x168b55);
+      flagColors.push(color.r,color.g,color.b);
+      if(row<flagRows&&col<flagCols){
+        const a=row*(flagCols+1)+col,b=a+1,c=a+flagCols+1,d=c+1;
+        flagIndices.push(a,b,d,a,d,c);
+      }
+    }
+  }
+  const flagGeometry=new THREE.BufferGeometry();
+  flagGeometry.setAttribute('position',new THREE.Float32BufferAttribute(flagPositions,3));
+  flagGeometry.setAttribute('color',new THREE.Float32BufferAttribute(flagColors,3));
+  flagGeometry.setIndex(flagIndices);
+  const flagCloth=new THREE.Mesh(flagGeometry,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.82}));
+  flagCloth.castShadow=true; civic.add(flagCloth);
+  let flagClock=0;
   civicBox(5.2,.35,.09,civicMat(0xd52b35),-14.35,23.55,-10.01);
   // civic/library building with broad steps, colonnade and a shallow central dome
   civicBox(23,8,11,paleStone,9,4.4,-10);
@@ -751,6 +771,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
       drive(dt);
       signalClock += dt / 60;
       setSignalPhase(signalClock % 18 < 8 ? 0 : signalClock % 18 < 10 ? 1 : 2);
+      flagClock += dt / 60;
+      const flagAttr=flagGeometry.attributes.position;
+      for(let row=0;row<=flagRows;row++) for(let col=0;col<=flagCols;col++){
+        const u=col/flagCols, v=row/flagRows, idx=row*(flagCols+1)+col;
+        const wave=u*(Math.sin(flagClock*2.1+u*5.2)*.42+Math.sin(flagClock*1.35+u*3.1)*.16);
+        flagAttr.setZ(idx,-10.02+wave+v*u*.035);
+      }
+      flagAttr.needsUpdate=true; flagGeometry.computeVertexNormals();
       const fx = nx + Math.sin(heading) * front, fz = nz - Math.cos(heading) * front;
       const hit = cars.some(c => Math.hypot(c.x - fx, c.z - fz) < 2.4 && Math.hypot(c.x - fx, c.z - fz) < Math.hypot(c.x - x, c.z - z) + 2);
       if (hit && speed > .02) toast('Столкновение');
