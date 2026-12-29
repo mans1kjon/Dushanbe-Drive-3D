@@ -449,8 +449,19 @@ export function initCity({ scene, car, camera, sun, toast }) {
     for (const c of cars) {
       if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) spawn(c);
       if (ahead(c, x, z, 9) || cars.some(o => o !== c && ahead(c, o.x, o.z, 8))) { c.wait = (c.wait || 0) + dt; if (c.wait > 150) { c.wait = 0; spawn(c); } continue; }
-      c.wait = 0; c.t += .15 * dt;
-      if (c.t >= place_(c)) {
+      c.wait = 0;
+      const segmentLength = place_(c);
+      const nextPoint = c.road.p[c.i + c.dir];
+      const junction = junctions.get(key(nextPoint));
+      const phase = signalClock % 18;
+      // AI traffic stops before mapped three-way and four-way junctions while the shared signal is red or yellow.
+      if (junction && junction.arms.length >= 3 && phase < 10 && c.t < segmentLength - 7 && segmentLength - c.t < 18) {
+        c.t = Math.min(c.t + .15 * dt, Math.max(0, segmentLength - 7));
+        place_(c);
+        continue;
+      }
+      c.t += .15 * dt;
+      if (c.t >= segmentLength) {
         c.t = 0; c.i += c.dir;
         if (c.i + c.dir < 0 || c.i + c.dir >= c.road.p.length) {
           const options = ends.get(key(c.road.p[c.i])).filter(o => o.road !== c.road);
