@@ -52,7 +52,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Zebra crossings and stop bars at mapped major-road junctions.
   // Geometry is batched into two meshes to keep draw calls low on mobile.
-  const keyPoint = p => Math.round(p[0]) + ':' + Math.round(p[1]);\n  const junctions = new Map();
+  const keyPoint = p => Math.round(p[0]) + ':' + Math.round(p[1]);
+  const junctions = new Map();
   for (const road of roads) if (road.w >= 8) {
     for (const end of [0, road.p.length - 1]) {
       const p = road.p[end], k = keyPoint(p);
