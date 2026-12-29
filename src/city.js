@@ -354,7 +354,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Dushanbe civic landmarks: a landscaped plaza, national-flag mast and civic/library frontage.
   // Kept as low-poly meshes and grouped separately so the mobile renderer can cull them together.
-  const civic = new THREE.Group(); civic.position.set(-112, 0, 118); city.add(civic);
+  const civic = new THREE.Group(); civic.position.set(-76.6, 0, 179.9); city.add(civic);
   const civicMat = (color, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const plazaStone = civicMat(0xc9bda8), paleStone = civicMat(0xe0d4bd), darkStone = civicMat(0x5b5145);
   const green = civicMat(0x315f3c), water = new THREE.MeshStandardMaterial({ color: 0x4c9aa6, roughness: .2, metalness: .35 });
@@ -379,6 +379,18 @@ export function initCity({ scene, car, camera, sun, toast }) {
   civicBox(25,.65,12,darkStone,9,8.65,-10);
   civicBox(21,.35,10,civicMat(0xf1e6d2),9,9.12,-10);
   civicBox(18,4.7,.55,civicMat(0x526f7b),9,4.1,-4.25);
+  // Parliament-like civic frontage opposite the memorial: central pediment and broad stairs.
+  civicBox(28,.55,5,paleStone,9,1.05,-17);
+  civicBox(24,1.1,3.5,monumentShadow,9,1.85,-17.2);
+  civicBox(24,1.0,2.8,paleStone,9,2.75,-17.2);
+  civicBox(25,1.0,3.2,paleStone,9,8.2,-10);
+  const pediment=new THREE.Mesh(new THREE.ConeGeometry(14,4,3),paleStone);
+  pediment.rotation.y=Math.PI/2; pediment.scale.set(1,.7,.22); pediment.position.set(9,10.2,-10); pediment.castShadow=true; civic.add(pediment);
+  for(let i=0;i<5;i++){
+    const px=2+i*3.5;
+    civicCylinder(.3,.38,6.1,paleStone,px,3.35,-4.9,12);
+    civicCylinder(.48,.48,.28,gold,px,6.45,-4.9,12);
+  }
   for(let i=0;i<7;i++){
     const px=1.7+i*2.45;
     civicCylinder(.22,.28,5.6,paleStone,px,3.2,-4.9,10);
@@ -415,6 +427,25 @@ export function initCity({ scene, car, camera, sun, toast }) {
     tip.position.set(Math.cos(a)*1.55,40.7,14+Math.sin(a)*1.55);
     tip.castShadow=true; civic.add(tip);
   }
+  // Paired reclining guardian lions beside the memorial arch.
+  const lionMat = civicMat(0x76583b,.58,.24);
+  for(const side of [-1,1]){
+    const lx=side*14.2, lz=14;
+    civicBox(4.4,.85,2.4,monumentShadow,lx,.95,lz);
+    const body=new THREE.Mesh(new THREE.SphereGeometry(1.35,10,8),lionMat);
+    body.position.set(lx,.2+1.25,lz); body.scale.set(1.65,.78,.82); body.castShadow=true; civic.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.72,10,8),lionMat);
+    head.position.set(lx+side*1.65,2.05,lz); head.castShadow=true; civic.add(head);
+    const mane=new THREE.Mesh(new THREE.IcosahedronGeometry(.78,1),gold);
+    mane.position.set(lx+side*1.55,2.08,lz-.12); mane.scale.set(.8,1,.9); mane.castShadow=true; civic.add(mane);
+    for(let leg=0;leg<4;leg++){
+      const px=lx+(leg<2?-1.15:1.0), pz=lz+(leg%2?-.62:.62);
+      civicBox(.48,1.05,.5,lionMat,px,.9,pz);
+    }
+    const tail=new THREE.Mesh(new THREE.TorusGeometry(.55,.16,6,10,Math.PI),lionMat);
+    tail.position.set(lx-side*1.5,1.5,lz+.65); tail.rotation.z=side*.7; civic.add(tail);
+  }
+
   // Ismoil Somoni figure: 13 m stylised bronze statue with raised sceptre.
   civicCylinder(2.2,2.5,1.2,monumentShadow,0,1.95,14,12);
   civicCylinder(1.7,1.9,.65,gold,0,2.85,14,12);
