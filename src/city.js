@@ -912,22 +912,39 @@ export function initCity({ scene, car, camera, sun, toast }) {
   };
   const glass = flat(0x172a38), tyre = flat(0x111214), tail = new THREE.MeshBasicMaterial({ color: 0xd8281e }), head = new THREE.MeshBasicMaterial({ color: 0xfff2c8 });
   const busBody = flat(0xe3e0d4), busGreen = flat(0x28794b), busGlass = flat(0x203c4b);
+  // Destination boards use a small shared canvas texture to keep the fleet legible at distance.
+  const routeCanvas = document.createElement('canvas'); routeCanvas.width = 512; routeCanvas.height = 128;
+  const routeCtx = routeCanvas.getContext('2d');
+  routeCtx.fillStyle = '#123c2a'; routeCtx.fillRect(0,0,512,128);
+  routeCtx.fillStyle = '#f4f3df'; routeCtx.font = 'bold 58px sans-serif'; routeCtx.textAlign = 'center';
+  routeCtx.fillText('ДУШАНБЕ',256,82);
+  const routeTexture = new THREE.CanvasTexture(routeCanvas);
+  routeTexture.colorSpace = THREE.SRGBColorSpace;
+  const routeMaterial = new THREE.MeshBasicMaterial({map:routeTexture});
   const cars = Array.from({ length: 24 }, (_, n) => {
     const mesh = new THREE.Group(); city.add(mesh);
     const isBus = n % 8 === 0;
     if (isBus) {
-      // Compact city buses add public transport between the mapped stop shelters.
+      // Refined city bus: destination display, passenger doors, mirrors and lower lighting.
       box(2.45, 1.65, 8.2, busBody, 0, 1.15, 0, mesh);
       box(2.47, .42, 8.18, busGreen, 0, .57, 0, mesh);
       box(2.25, .78, .12, busGlass, 0, 1.65, -4.12, mesh);
       box(2.25, .78, .12, busGlass, 0, 1.65, 4.12, mesh);
+      box(1.12, .32, .035, routeMaterial, 0, 2.03, -4.19, mesh);
+      box(.42, .32, .08, busGlass, 1.24, 1.12, .05, mesh);
+      box(.42, .32, .08, busGlass, -1.24, 1.12, .05, mesh);
+      // Passenger entry doors and their contrasting frame.
       for (const side of [-1, 1]) {
         for (const pz of [-2.75, -1.0, .8, 2.55]) box(.08, .78, 1.35, busGlass, side * 1.235, 1.65, pz, mesh);
+        box(.045, 1.35, .06, busGreen, 1.245, 1.25, 1.55, mesh);
+        box(.045, 1.35, .06, busGreen, 1.245, 1.25, 2.55, mesh);
         for (const pz of [-2.65, 2.65]) {
           box(.38, .55, .68, tyre, side * 1.05, .38, pz, mesh);
           box(.18, .18, .08, side < 0 ? tail : head, side * .72, .85, pz, mesh);
         }
+        box(.34,.16,.07,head,side*.73,.68,-4.14,mesh);
       }
+      box(2.0,.12,.12,busGreen,0,.34,-4.16,mesh);
     } else {
       box(1.9, .65, 4, flat([0xb03a2e, 0xe8e6df, 0x2c4a6e, 0xc99a3c, 0x55705c, 0x2b2b2e][n % 6]), 0, .8, 0, mesh);
       box(1.7, .55, 2, glass, 0, 1.38, .2, mesh);
