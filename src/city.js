@@ -425,8 +425,10 @@ export function initCity({ scene, car, camera, sun, toast }) {
       box(2.25, .78, .12, busGlass, 0, 1.65, 4.12, mesh);
       for (const side of [-1, 1]) {
         for (const pz of [-2.75, -1.0, .8, 2.55]) box(.08, .78, 1.35, busGlass, side * 1.235, 1.65, pz, mesh);
-        box(.42, .72, 6.9, tyre, side * 1.05, .36, 0, mesh);
-        for (const pz of [-2.65, 2.65]) box(.18, .18, .08, side < 0 ? tail : head, side * .72, .85, pz, mesh);
+        for (const pz of [-2.65, 2.65]) {
+          box(.38, .55, .68, tyre, side * 1.05, .38, pz, mesh);
+          box(.18, .18, .08, side < 0 ? tail : head, side * .72, .85, pz, mesh);
+        }
       }
     } else {
       box(1.9, .65, 4, flat([0xb03a2e, 0xe8e6df, 0x2c4a6e, 0xc99a3c, 0x55705c, 0x2b2b2e][n % 6]), 0, .8, 0, mesh);
