@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { roads, buildings } from './city-data.js';
+import { createNationalLibrary } from './landmarks/national-library.js';
 import './city.css';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
@@ -1062,6 +1063,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
     rpBox(3.2,.18,.7,rpDark,x,.85,z);
     rpBox(3.2,.55,.16,rpDark,x,1.15,z-.25);
   }
+
+  // National Library of Tajikistan: georeferenced from its OSM location relative to the Dusti Square anchor.
+  // The local map uses +X east and +Z north; the main entrance faces south toward Tehran Street.
+  const nationalLibrary = createNationalLibrary();
+  nationalLibrary.name = 'National Library of Tajikistan — placed landmark';
+  nationalLibrary.position.set(-218.1, 0, 95.4);
+  nationalLibrary.rotation.y = Math.PI;
+  city.add(nationalLibrary);
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
