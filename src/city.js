@@ -63,7 +63,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Instanced street furniture keeps the long river corridor inexpensive on mobile.
   const riverWalkMat=flat(0xb8b5aa), riverRailMat=flat(0x59615f);
   const riverWalks=[], riverRailPaths=[];
-  const riverTreeSpots=[], riverLampSpots=[];
+  const riverTreeSpots=[], riverLampSpots=[], riverBenchSpots=[], riverBinSpots=[];
   for(const side of [-1,1]){
     const cyclePath=offsetRiverPath(riverGeo,side*43);
     riverPathMesh(cyclePath,3.4,.085,flat(0x66865c));
@@ -96,6 +96,16 @@ export function initCity({ scene, car, camera, sun, toast }) {
       for(let j=0;j<lampCount;j++){
         const t=(j+.5)/lampCount;
         riverLampSpots.push([a[0]+(b[0]-a[0])*t+side*5,a[1]+(b[1]-a[1])*t]);
+      }
+      const benchCount=Math.floor(len/82);
+      for(let j=1;j<=benchCount;j++){
+        const t=j/(benchCount+1);
+        riverBenchSpots.push([a[0]+(b[0]-a[0])*t+side*2,a[1]+(b[1]-a[1])*t,Math.atan2(b[0]-a[0],b[1]-a[1])]);
+      }
+      const binCount=Math.floor(len/125);
+      for(let j=1;j<=binCount;j++){
+        const t=j/(binCount+1);
+        riverBinSpots.push([a[0]+(b[0]-a[0])*t-side*2,a[1]+(b[1]-a[1])*t]);
       }
     }
   }
@@ -130,6 +140,25 @@ export function initCity({ scene, car, camera, sun, toast }) {
   });
   riverLampPoles.instanceMatrix.needsUpdate=true;riverLampHeads.instanceMatrix.needsUpdate=true;
   city.add(riverLampPoles,riverLampHeads);
+  const benchWood=flat(0x76563b), benchMetal=flat(0x444b4b);
+  const benchSeats=new THREE.InstancedMesh(new THREE.BoxGeometry(1.65,.13,.48),benchWood,riverBenchSpots.length);
+  const benchBacks=new THREE.InstancedMesh(new THREE.BoxGeometry(1.65,.62,.12),benchWood,riverBenchSpots.length);
+  const benchLegs=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.48,.42),benchMetal,riverBenchSpots.length*2);
+  const benchDummy=new THREE.Object3D();
+  riverBenchSpots.forEach(([x,z,yaw],i)=>{
+    benchDummy.position.set(x,.58,z);benchDummy.rotation.y=yaw;benchDummy.updateMatrix();benchSeats.setMatrixAt(i,benchDummy.matrix);
+    benchDummy.position.set(x,.91,z-.22);benchDummy.rotation.y=yaw;benchDummy.updateMatrix();benchBacks.setMatrixAt(i,benchDummy.matrix);
+    for(const side of [-1,1]){
+      benchDummy.position.set(x+Math.cos(yaw)*.55*side,.29,z-Math.sin(yaw)*.55*side);
+      benchDummy.rotation.y=yaw;benchDummy.updateMatrix();benchLegs.setMatrixAt(i*2+(side>0?1:0),benchDummy.matrix);
+    }
+  });
+  benchSeats.instanceMatrix.needsUpdate=true;benchBacks.instanceMatrix.needsUpdate=true;benchLegs.instanceMatrix.needsUpdate=true;
+  city.add(benchSeats,benchBacks,benchLegs);
+  const binMat=flat(0x4d6256);
+  const riverBins=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.32,.85,8),binMat,riverBinSpots.length);
+  riverBinSpots.forEach(([x,z],i)=>riverBins.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,.43,z)));
+  riverBins.instanceMatrix.needsUpdate=true;city.add(riverBins);
 
   // Road bridges are generated where mapped road centerlines cross the aligned river.
   // This keeps each deck oriented to its real road segment rather than placing bridges by eye.
