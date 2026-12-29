@@ -20,12 +20,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Central Varzob–Dushanbinka channel. OSM lon/lat is projected locally around Dusti Square.
   // The centerline follows the mapped river through the northern and central city.
+  // Local alignment is anchored to the documented Ismoili Somoni Avenue bridge:
+  // shifting the OSM-derived river trace 600 m east makes it meet that mapped road crossing.
   const riverGeo = [
-    [-822.3,1167.0],[-820.6,1110.6],[-811.4,1082.3],[-821.7,1020.5],
-    [-848.9,935.4],[-840.8,869.3],[-806.7,801.3],[-771.4,718.0],
-    [-772.7,646.4],[-789.1,560.1],[-835.2,440.9],[-847.9,372.6],
-    [-894.3,259.0],[-943.1,168.0],[-975.3,73.8],[-1013.0,4.6],
-    [-1053.8,-109.4],[-1071.7,-204.4],[-1139.0,-361.2]
+    [-222.3,1167.0],[-220.6,1110.6],[-211.4,1082.3],[-221.7,1020.5],
+    [-248.9,935.4],[-240.8,869.3],[-206.7,801.3],[-171.4,718.0],
+    [-172.7,646.4],[-189.1,560.1],[-235.2,440.9],[-247.9,372.6],
+    [-294.3,259.0],[-343.1,168.0],[-375.3,73.8],[-413.0,4.6],
+    [-453.8,-109.4],[-471.7,-204.4],[-539.0,-361.2]
   ];
   const riverPathMesh = (path, width, y, material) => {
     const pos = [], half = width / 2;
@@ -56,6 +58,60 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const bank=offsetRiverPath(riverGeo,side*35);
     riverPathMesh(bank,12,.012,flat(0xb8b3a7));
     riverPathMesh(offsetRiverPath(riverGeo,side*25),1.2,.06,flat(0xddd4c3));
+  }
+  // Road bridges are generated where mapped road centerlines cross the aligned river.
+  // This keeps each deck oriented to its real road segment rather than placing bridges by eye.
+  const bridgeConcrete=flat(0x777a78), bridgeAsphalt=flat(0x303438), bridgeWalk=flat(0xb9b5aa);
+  const bridgeRail=new THREE.MeshStandardMaterial({color:0x68716f,roughness:.72,metalness:.28});
+  const bridgePostGeo=new THREE.BoxGeometry(.16,1.15,.16);
+  const bridgePostMat=bridgeRail;
+  const crossings=[];
+  for(let ri=1;ri<riverGeo.length;ri++){
+    const ra=riverGeo[ri-1], rb=riverGeo[ri], rx=rb[0]-ra[0], rz=rb[1]-ra[1];
+    const rlen=Math.hypot(rx,rz)||1;
+    for(const road of roads) for(let si=1;si<road.p.length;si++){
+      const a=road.p[si-1], b=road.p[si], sx=b[0]-a[0], sz=b[1]-a[1];
+      const slen=Math.hypot(sx,sz)||1, den=rx*sz-rz*sx;
+      if(Math.abs(den)<1e-7) continue;
+      const qx=a[0]-ra[0], qz=a[1]-ra[1];
+      const t=(qx*sz-qz*sx)/den, u=(qx*rz-qz*rx)/den;
+      if(t<.02||t>.98||u<.02||u>.98||Math.abs((rx*sx+rz*sz)/(rlen*slen))>.62) continue;
+      const x=ra[0]+t*rx, z=ra[1]+t*rz;
+      if(crossings.some(c=>Math.hypot(c.x-x,c.z-z)<12)) continue;
+      crossings.push({x,z,road,yaw:Math.atan2(sx,sz)});
+    }
+  }
+  for(const crossing of crossings){
+    const {x,z,road,yaw}=crossing, w=road.w, span=104;
+    const bridge=new THREE.Group();
+    bridge.position.set(x,0,z); bridge.rotation.y=yaw; city.add(bridge);
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(w+6,.42,span),bridgeConcrete);
+    slab.position.y=-.16; slab.castShadow=true; slab.receiveShadow=true; bridge.add(slab);
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(w,.12,span),bridgeAsphalt);
+    deck.position.y=.11; deck.receiveShadow=true; bridge.add(deck);
+    for(const side of [-1,1]){
+      const walk=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,span),bridgeWalk);
+      walk.position.set(side*(w/2+1.4),.11,0); walk.receiveShadow=true; bridge.add(walk);
+      const railX=side*(w/2+2.35);
+      for(const y of [.72,1.22]){
+        const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,span),bridgeRail);
+        rail.position.set(railX,y,0); bridge.add(rail);
+      }
+      const count=14, posts=new THREE.InstancedMesh(bridgePostGeo,bridgePostMat,count);
+      const dummy=new THREE.Object3D();
+      for(let i=0;i<count;i++){
+        dummy.position.set(railX,.72,-48+i*(96/(count-1)));
+        dummy.updateMatrix(); posts.setMatrixAt(i,dummy.matrix);
+      }
+      posts.instanceMatrix.needsUpdate=true; bridge.add(posts);
+      const pier=new THREE.Mesh(new THREE.BoxGeometry(1.1,.9,1.1),bridgeConcrete);
+      pier.position.set(side*(w/2+1.2),-.34,side*0+42); pier.castShadow=true; bridge.add(pier);
+      const pier2=pier.clone(); pier2.position.z=-42; bridge.add(pier2);
+    }
+    for(const side of [-1,1]){
+      const girder=new THREE.Mesh(new THREE.BoxGeometry(.45,.5,100),bridgeConcrete);
+      girder.position.set(side*(w/2-.6),-.37,0); bridge.add(girder);
+    }
   }
 
   // Roads: a quad per segment plus a disc at every node so that bends and crossings close up
