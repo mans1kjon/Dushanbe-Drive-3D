@@ -522,6 +522,56 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,1),civicMat(0x477b4b));
     crown.position.set(px,3.35,pz); crown.castShadow=true; civic.add(crown);
   }
+  // Ornamental lighting and seating complete the pedestrian forecourt.
+  const plazaLampMetal = civicMat(0x51483d,.42,.62);
+  const plazaLampGlow = new THREE.MeshStandardMaterial({
+    color: 0xffe6ad, emissive: 0xffb94f, emissiveIntensity: .72, roughness: .35
+  });
+  for(const [lx,lz] of [[-27,-19],[27,-19],[-27,24],[27,24]]){
+    civicCylinder(.52,.68,.42,darkStone,lx,.55,lz,10);
+    civicCylinder(.13,.2,5.4,plazaLampMetal,lx,3.35,lz,10);
+    civicCylinder(.24,.28,.28,gold,lx,5.95,lz,10);
+    civicCylinder(.42,.48,.22,plazaLampMetal,lx,6.18,lz,10);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),plazaLampGlow);
+    lantern.position.set(lx,6.55,lz); civic.add(lantern);
+    civicCylinder(.5,.16,.16,plazaLampMetal,lx,6.98,lz,8);
+    const finial = new THREE.Mesh(new THREE.ConeGeometry(.2,.55,8),gold);
+    finial.position.set(lx,7.32,lz); civic.add(finial);
+  }
+  const benchWood = civicMat(0x76533b,.72,.08);
+  const benchMetal = civicMat(0x393b3b,.58,.35);
+  const plazaBenches = [
+    [-25,0,0],[25,0,Math.PI],[0,-24,Math.PI/2],[0,26,-Math.PI/2]
+  ];
+  for(const [bx,bz,angle] of plazaBenches){
+    const bench = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(5.2,.22,1.05),benchWood);
+    seat.position.y=1.05; bench.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(5.2,1.15,.2),benchWood);
+    back.position.set(0,1.68,-.43); bench.add(back);
+    for(const sx of [-2.05,2.05]){
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(.22,1,.72),benchMetal);
+      leg.position.set(sx,.53,0); bench.add(leg);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.18,.72,.85),benchMetal);
+      arm.position.set(sx,1.45,0); bench.add(arm);
+    }
+    bench.position.set(bx,0,bz); bench.rotation.y=angle;
+    bench.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    civic.add(bench);
+  }
+  // Low stone planters and clipped greenery frame the main pedestrian axis.
+  for(const [px,pz,pw,pd] of [
+    [-31,-5,2.2,13],[31,-5,2.2,13],[-12,29,13,2.2],[12,29,13,2.2]
+  ]){
+    civicBox(pw,.55,pd,darkStone,px,.72,pz);
+    civicBox(pw-.45,.28,pd-.45,green,px,1.12,pz);
+    for(let i=0;i<3;i++){
+      const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,1),civicMat(0x477b4b));
+      shrub.position.set(px+(pw>pd?(i-1)*3.6:0),1.9,pz+(pd>pw?(i-1)*3.6:0));
+      shrub.scale.set(1,.72,1); shrub.castShadow=true; civic.add(shrub);
+    }
+  }
+
   // Dushanbe-style gateway pylons facing the avenue
   for(const px of [-27,27]){
     civicBox(1.3,7,1.3,paleStone,px,3.9,0);
