@@ -310,6 +310,48 @@ export function initCity({ scene, car, camera, sun, toast }) {
     city.add(board);
   }
 
+  // Compact public-transport shelters beside major mapped avenues.
+  const stopNames = new Set();
+  const shelterMetal = flat(0x39434b);
+  const shelterGlass = new THREE.MeshStandardMaterial({ color: 0x9bc6d2, transparent: true, opacity: .38, roughness: .22, metalness: .12 });
+  const shelterRoof = flat(0x263b48);
+  const shelterBench = flat(0x76583e);
+  for (const road of roads) {
+    if (!road.n || road.w < 10 || stopNames.has(road.n)) continue;
+    let segment = null;
+    for (let i = 1; i < road.p.length; i++) {
+      const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len > 95) { segment = { ax, az, bx, bz, len }; break; }
+    }
+    if (!segment) continue;
+    stopNames.add(road.n);
+    const { ax, az, bx, bz, len } = segment;
+    const dx = (bx - ax) / len, dz = (bz - az) / len;
+    const x = (ax + bx) / 2 - dz * (road.w / 2 + 5.2);
+    const z = (az + bz) / 2 + dx * (road.w / 2 + 5.2);
+    const shelter = new THREE.Group();
+    shelter.position.set(x, 0, z);
+    shelter.rotation.y = Math.atan2(dx, -dz);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(5.4, .22, 2.25), shelterRoof);
+    roof.position.set(0, 3.05, 0); shelter.add(roof);
+    for (const px of [-2.45, 2.45]) for (const pz of [-.92, .92]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.12, 2.95, .12), shelterMetal);
+      post.position.set(px, 1.48, pz); shelter.add(post);
+    }
+    const back = new THREE.Mesh(new THREE.BoxGeometry(4.7, 1.75, .07), shelterGlass);
+    back.position.set(0, 1.95, .86); shelter.add(back);
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(3.5, .16, .48), shelterBench);
+    bench.position.set(0, .72, .43); shelter.add(bench);
+    const benchLegs = new THREE.Mesh(new THREE.BoxGeometry(3.2, .58, .09), shelterMetal);
+    benchLegs.position.set(0, .38, .43); shelter.add(benchLegs);
+    const stopPole = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, 2.4, 6), shelterMetal);
+    stopPole.position.set(-2.9, 1.2, -.55); shelter.add(stopPole);
+    const stopBoard = new THREE.Mesh(new THREE.BoxGeometry(.72, .9, .1), flat(0x17633d));
+    stopBoard.position.set(-2.9, 2.35, -.55); shelter.add(stopBoard);
+    city.add(shelter);
+  }
+
   // Dushanbe civic landmarks: a landscaped plaza, national-flag mast and civic/library frontage.
   // Kept as low-poly meshes and grouped separately so the mobile renderer can cull them together.
   const civic = new THREE.Group(); civic.position.set(-112, 0, 118); city.add(civic);
