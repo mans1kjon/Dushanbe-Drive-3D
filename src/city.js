@@ -962,6 +962,87 @@ export function initCity({ scene, car, camera, sun, toast }) {
     civicBox(1.5,.35,1.5,civicMat(0xb99860,.4,.45),px,8.1,0);
   }
 
+  // Rudaki Park landmark court: a compact, mapped-city feature north of the Ismoili Somoni memorial.
+  // The real park's signature composition is the poet's statue, ornamental mosaic arch and fountain.
+  // Keep this feature group light and separate from the road/building meshes for mobile performance.
+  const rudakiPark = new THREE.Group();
+  rudakiPark.position.set(-76, 0, 350);
+  city.add(rudakiPark);
+  const rpMat = color => new THREE.MeshStandardMaterial({ color, roughness: .82, side: THREE.DoubleSide });
+  const rpStone = rpMat(0xc9b99d), rpPaving = rpMat(0xb5a78f), rpDark = rpMat(0x695a48);
+  const rpGreen = rpMat(0x397448), rpWater = new THREE.MeshStandardMaterial({color:0x4b9baa,roughness:.2,metalness:.25});
+  const rpGold = new THREE.MeshStandardMaterial({color:0xd7ad49,roughness:.38,metalness:.42});
+  const rpBox = (w,h,d,mat,x,y,z) => {
+    const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;rudakiPark.add(o);return o;
+  };
+  // Paved forecourt and garden beds.
+  rpBox(76,.22,82,rpPaving,0,.02,0);
+  rpBox(62,.08,68,rpMat(0x8b9a69),0,.17,0);
+  rpBox(48,.09,54,rpPaving,0,.23,0);
+  for(const [x,z] of [[-27,-29],[27,-29],[-27,29],[27,29]]){
+    rpBox(15,.12,12,rpGreen,x,.29,z);
+  }
+  // A shallow circular fountain on the approach to the monument.
+  const rpFountainBase=new THREE.Mesh(new THREE.CylinderGeometry(8.5,8.8,.55,32),rpDark);
+  rpFountainBase.position.set(0,.48,-22);rudakiPark.add(rpFountainBase);
+  const rpFountainWater=new THREE.Mesh(new THREE.CylinderGeometry(7.8,7.8,.12,32),rpWater);
+  rpFountainWater.position.set(0,.8,-22);rudakiPark.add(rpFountainWater);
+  const rpFountainStem=new THREE.Mesh(new THREE.CylinderGeometry(.32,.55,1.8,12),rpStone);
+  rpFountainStem.position.set(0,1.65,-22);rudakiPark.add(rpFountainStem);
+  const rpJet=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,2.5,8),rpWater);
+  rpJet.position.set(0,3.65,-22);rudakiPark.add(rpJet);
+  // Rudaki's characteristic ornamental arch: curved crown, mosaic panels and a sun motif.
+  for(const side of [-1,1]){
+    rpBox(2.1,10.5,1.35,rpStone,side*8.2,5.25,8);
+    rpBox(2.55,.65,1.7,rpDark,side*8.2,10.25,8);
+    rpBox(2.25,.22,1.5,rpGold,side*8.2,10.72,8);
+  }
+  const rpArch=new THREE.Mesh(new THREE.TorusGeometry(8.2,.82,10,40,Math.PI),rpStone);
+  rpArch.position.set(0,10.7,8);rpArch.castShadow=true;rudakiPark.add(rpArch);
+  const rpArchInner=new THREE.Mesh(new THREE.TorusGeometry(7.15,.16,6,40,Math.PI),rpGold);
+  rpArchInner.position.set(0,10.7,7.72);rudakiPark.add(rpArchInner);
+  const rpMosaicPalette=[0x1d6580,0x287c8c,0xc18a42,0x9c493b,0x315d48,0xe0c27c];
+  for(let i=0;i<30;i++){
+    const a=Math.PI-i*Math.PI/29;
+    const tile=new THREE.Mesh(new THREE.BoxGeometry(.72,.42,.18),rpMat(rpMosaicPalette[i%rpMosaicPalette.length]));
+    tile.position.set(Math.cos(a)*8.18,10.7+Math.sin(a)*8.18,7.08);
+    tile.rotation.z=a-Math.PI/2;tile.castShadow=true;rudakiPark.add(tile);
+  }
+  const rpSun=new THREE.Mesh(new THREE.CircleGeometry(1.15,24),rpGold);
+  rpSun.position.set(0,18.2,7.05);rudakiPark.add(rpSun);
+  for(let i=0;i<7;i++){
+    const a=i*Math.PI*2/7-Math.PI/2;
+    const star=new THREE.Mesh(new THREE.CircleGeometry(.22,5),rpGold);
+    star.position.set(Math.cos(a)*1.65,18.2+Math.sin(a)*1.65,7.02);rudakiPark.add(star);
+  }
+  // Poet statue on a stepped pedestal, facing the park's central path.
+  rpBox(5.8,.75,4.2,rpDark,0,.68,17);
+  rpBox(4.7,.7,3.5,rpStone,0,1.38,17);
+  const rpBronze=new THREE.MeshStandardMaterial({color:0x806044,roughness:.58,metalness:.25});
+  const rpBody=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.25,3.8,10),rpBronze);
+  rpBody.position.set(0,3.62,17);rpBody.castShadow=true;rudakiPark.add(rpBody);
+  const rpHead=new THREE.Mesh(new THREE.SphereGeometry(.62,12,10),rpBronze);
+  rpHead.position.set(0,5.95,17);rpHead.castShadow=true;rudakiPark.add(rpHead);
+  const rpCloak=new THREE.Mesh(new THREE.ConeGeometry(1.55,2.3,10),rpBronze);
+  rpCloak.position.set(0,2.55,17);rpCloak.castShadow=true;rudakiPark.add(rpCloak);
+  for(const side of [-1,1]){
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,2.0,8),rpBronze);
+    arm.position.set(side*.92,4.25,17);arm.rotation.z=side*.38;rudakiPark.add(arm);
+  }
+  // Plane trees, clipped shrubs and benches along the walkways.
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,x=Math.cos(a)*34,z=Math.sin(a)*36;
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.28,3.4,7),rpMat(0x6b5038));
+    trunk.position.set(x,1.7,z);rudakiPark.add(trunk);
+    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.5,1),rpMat(i%3===0?0x56834a:0x3f7444));
+    crown.position.set(x,4.3,z);crown.castShadow=true;rudakiPark.add(crown);
+  }
+  for(const z of [-10,30]) for(const x of [-19,19]){
+    rpBox(3.2,.18,.7,rpDark,x,.85,z);
+    rpBox(3.2,.55,.16,rpDark,x,1.15,z-.25);
+  }
+
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
   const ends = new Map();
