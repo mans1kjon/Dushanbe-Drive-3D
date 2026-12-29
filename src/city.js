@@ -50,6 +50,38 @@ export function initCity({ scene, car, camera, sun, toast }) {
   }
   add(geometry(dashes), flat(0xf0e6c9));
 
+  // Zebra crossings and stop bars at mapped major-road junctions.
+  // Geometry is batched into two meshes to keep draw calls low on mobile.
+  const keyPoint = p => Math.round(p[0]) + ':' + Math.round(p[1]);\n  const junctions = new Map();
+  for (const road of roads) if (road.w >= 8) {
+    for (const end of [0, road.p.length - 1]) {
+      const p = road.p[end], k = keyPoint(p);
+      if (!junctions.has(k)) junctions.set(k, { p, arms: [] });
+      const other = road.p[end === 0 ? 1 : end - 1];
+      const dx = p[0] - other[0], dz = p[1] - other[1], len = Math.hypot(dx, dz) || 1;
+      junctions.get(k).arms.push({ dx: dx / len, dz: dz / len, width: road.w });
+    }
+  }
+  const zebra = [], stopBars = [];
+  for (const { p, arms } of junctions.values()) if (arms.length >= 2) {
+    for (const arm of arms) {
+      const { dx, dz, width } = arm, nx = -dz, nz = dx;
+      const cx = p[0] - dx * 5.2, cz = p[1] - dz * 5.2;
+      for (let stripe = -2; stripe <= 2; stripe++) {
+        const along = stripe * 1.25, half = width * .39;
+        const x = cx + dx * along, z = cz + dz * along;
+        zebra.push(x - nx * half, .085, z - nz * half, x + nx * half, .085, z + nz * half,
+          x + nx * half, .085, z + nz * half, x - nx * half, .085, z - nz * half);
+      }
+      const sx = p[0] - dx * 2.1, sz = p[1] - dz * 2.1, half = width * .43;
+      stopBars.push(sx - nx * half, .09, sz - nz * half, sx + nx * half, .09, sz + nz * half,
+        sx + nx * half, .09, sz + nz * half, sx - nx * half, .09, sz - nz * half);
+    }
+  }
+  const crossingMat = new THREE.MeshStandardMaterial({ color: 0xf4f0df, roughness: .9, side: THREE.DoubleSide });
+  add(geometry(zebra), crossingMat);
+  add(geometry(stopBars), flat(0xe0d8c4));
+
   // Buildings from their real outlines, one mesh for walls and one for roofs
   const texture = paint => {
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
