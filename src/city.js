@@ -149,6 +149,55 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const bulb = new THREE.MeshBasicMaterial({ color: 0x9a9890 });
   instanced(new THREE.SphereGeometry(.35, 8, 6), bulb, 6.2);
 
+  // Dushanbe civic landmarks: a landscaped plaza, national-flag mast and civic/library frontage.
+  // Kept as low-poly meshes and grouped separately so the mobile renderer can cull them together.
+  const civic = new THREE.Group(); civic.position.set(-112, 0, 118); city.add(civic);
+  const civicMat = (color, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const plazaStone = civicMat(0xc9bda8), paleStone = civicMat(0xe0d4bd), darkStone = civicMat(0x5b5145);
+  const green = civicMat(0x315f3c), water = new THREE.MeshStandardMaterial({ color: 0x4c9aa6, roughness: .2, metalness: .35 });
+  const civicBox = (w,h,d,mat,x,y,z) => { const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; civic.add(o); return o; };
+  const civicCylinder = (rt,rb,h,mat,x,y,z,segments=12) => { const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),mat); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; civic.add(o); return o; };
+  civicBox(48,.35,34,plazaStone,0,.12,0);
+  civicBox(43,.08,29,darkStone,0,.34,0);
+  civicBox(41,.08,27,plazaStone,0,.4,0);
+  // central reflecting fountain
+  civicCylinder(7.2,7.2,.42,darkStone,0,.64,0,32);
+  civicCylinder(6.5,6.5,.16,water,0,.91,0,32);
+  civicCylinder(.55,.8,1.8,paleStone,0,1.75,0,16);
+  civicCylinder(.28,.28,2.4,water,0,3.75,0,16);
+  // national flag mast and a compact tricolour panel
+  civicCylinder(.13,.2,25,civicMat(0xd8dce0,.45,.55),-17,12.9,-10,10);
+  civicBox(5.2,1.05,.08,civicMat(0xf3f0e8),-14.35,23.2,-10);
+  civicBox(5.2,.35,.09,civicMat(0xffffff),-14.35,23.9,-10.01);
+  civicBox(5.2,.35,.09,civicMat(0x168b55),-14.35,22.85,-10.01);
+  civicBox(5.2,.35,.09,civicMat(0xd52b35),-14.35,23.55,-10.01);
+  // civic/library building with broad steps, colonnade and a shallow central dome
+  civicBox(23,8,11,paleStone,9,4.4,-10);
+  civicBox(25,.65,12,darkStone,9,8.65,-10);
+  civicBox(21,.35,10,civicMat(0xf1e6d2),9,9.12,-10);
+  civicBox(18,4.7,.55,civicMat(0x526f7b),9,4.1,-4.25);
+  for(let i=0;i<7;i++){
+    const px=1.7+i*2.45;
+    civicCylinder(.22,.28,5.6,paleStone,px,3.2,-4.9,10);
+    civicCylinder(.3,.3,.22,darkStone,px,6.1,-4.9,10);
+  }
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(5.1,20,10,0,Math.PI*2,0,Math.PI/2),civicMat(0xb7a17d));
+  dome.position.set(9,9.2,-10); dome.scale.y=.72; dome.castShadow=true; civic.add(dome);
+  civicCylinder(.18,.22,2.2,civicMat(0xb89555,.35,.6),9,13,-10,10);
+  // landscaped beds and low-poly plane trees around the forecourt
+  for(const [px,pz] of [[-20,11],[-20,-12],[20,11],[20,-12]]){
+    civicBox(5,.22,4,green,px,.62,pz);
+    civicCylinder(.18,.25,2.7,civicMat(0x6a5039),px,.62+1.35,pz,7);
+    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,1),civicMat(0x477b4b));
+    crown.position.set(px,3.35,pz); crown.castShadow=true; civic.add(crown);
+  }
+  // Dushanbe-style gateway pylons facing the avenue
+  for(const px of [-27,27]){
+    civicBox(1.3,7,1.3,paleStone,px,3.9,0);
+    civicBox(2.1,.7,2.1,darkStone,px,7.6,0);
+    civicBox(1.5,.35,1.5,civicMat(0xb99860,.4,.45),px,8.1,0);
+  }
+
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
   const ends = new Map();
