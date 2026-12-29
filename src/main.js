@@ -5,6 +5,7 @@ import { initDash } from './dash.js';
 import { createInterior } from './interior.js';
 import { initMiniMap } from './minimap.js';
 import { initMediaCenter } from './media-center.js';
+import { initCity } from './city.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
@@ -218,6 +219,7 @@ let toastTimer;
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);}
 const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=value;if(value!=='N')reverse=value==='R';if(value==='P')speed=0;},getState:()=>({speed,gear}),toast});
 const media=initMediaCenter({toast});
+const city=initCity({scene,car,camera,sun,toast});
 document.querySelector('#mediaBtn').onclick=()=>media.open('map');
 document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%5;toast(['Камера: сзади','Камера: капот','Камера: дальняя','Вид из салона','Камера: боковая'][cameraMode]);};
 document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
@@ -283,6 +285,8 @@ function animate(now){
  document.querySelector('#gear').textContent=gear;
  dash.update(now);
  miniMap.update();
+ const drive=city.update({dt:paused||media.isOpen()?0:dt,speed,steer,reverse,cameraMode});
+ if(drive)({speed,heading}=drive);
  document.querySelector('#distance').textContent=distance.toFixed(2);
  document.querySelector('#score').textContent=String(Math.floor(score));
  renderer.render(scene,camera);
