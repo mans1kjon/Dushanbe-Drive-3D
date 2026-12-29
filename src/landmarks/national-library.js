@@ -5,15 +5,15 @@ import * as THREE from 'three';
  *
  * Dimensions follow published architectural references:
  * overall frontage ≈167 m, maximum height ≈52 m, four building sections.
- * The footprint and world placement are deliberately not encoded here:
- * those must be supplied from verified OSM geometry and the game's map
- * transform before this landmark is added to the live city scene.
+ * The model is placed in the live city scene using the mapped OSM location
+ * relative to the Dusti Square local-map anchor. Its footprint remains an
+ * architectural approximation, not a traced copy of the OSM building polygon.
  *
  * Local axes: X = frontage, Y = up, +Z = principal entrance facade.
  */
 export function createNationalLibrary() {
   const root = new THREE.Group();
-  root.name = 'National Library of Tajikistan — unplaced landmark model';
+  root.name = 'National Library of Tajikistan — mapped landmark model';
 
   const stone = new THREE.MeshStandardMaterial({ color: 0xe7dfc9, roughness: 0.82 });
   const paleStone = new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.78 });
