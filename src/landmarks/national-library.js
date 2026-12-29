@@ -123,15 +123,17 @@ export function createNationalLibrary() {
   // Twenty-two sculptural busts on individual facade brackets.
   for (let i = 0; i < 22; i++) {
     const x = -73.5 + i * 7.0;
-    box(root, 1.25, 0.9, 0.55, bronze, x, 38.0, 24.6);
+    const section = sections.find(s => x >= s.x - s.width / 2 && x <= s.x + s.width / 2);
+    const bustY = (section?.floors ?? 6) * floorHeight - 9.0;
+    box(root, 1.25, 0.9, 0.55, bronze, x, bustY, 24.6);
     const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.72, 12, 8), bronze);
     shoulders.scale.set(1.0, 0.62, 0.55);
-    shoulders.position.set(x, 39.0, 24.8);
+    shoulders.position.set(x, bustY + 1.0, 24.8);
     shoulders.castShadow = true;
     root.add(shoulders);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), bronze);
     head.scale.set(0.78, 1.12, 0.72);
-    head.position.set(x, 40.05, 24.85);
+    head.position.set(x, bustY + 2.05, 24.85);
     head.castShadow = true;
     root.add(head);
   }
