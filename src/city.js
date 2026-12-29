@@ -65,9 +65,24 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const riverWalks=[], riverRailPaths=[];
   const riverTreeSpots=[], riverLampSpots=[];
   for(const side of [-1,1]){
-    const walkPath=offsetRiverPath(riverGeo,side*50);
-    riverPathMesh(walkPath,7,.075,riverWalkMat);
-    const railPath=offsetRiverPath(riverGeo,side*56);
+    const cyclePath=offsetRiverPath(riverGeo,side*43);
+    riverPathMesh(cyclePath,3.4,.085,flat(0x66865c));
+    const cycleDashGeo=new THREE.BoxGeometry(.13,.025,1.8);
+    const cycleDashes=[];
+    for(let i=1;i<cyclePath.length;i++){
+      const a=cyclePath[i-1],b=cyclePath[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
+      for(let d=5;d<len-1;d+=16) cycleDashes.push([a[0]+dx*d/len,a[1]+dz*d/len,Math.atan2(dx,dz)]);
+    }
+    const cycleDashMesh=new THREE.InstancedMesh(cycleDashGeo,flat(0xe7e7d8),cycleDashes.length);
+    const cycleDashDummy=new THREE.Object3D();
+    cycleDashes.forEach(([x,z,yaw],i)=>{
+      cycleDashDummy.position.set(x,.115,z);cycleDashDummy.rotation.y=yaw;
+      cycleDashDummy.updateMatrix();cycleDashMesh.setMatrixAt(i,cycleDashDummy.matrix);
+    });
+    cycleDashMesh.instanceMatrix.needsUpdate=true;city.add(cycleDashMesh);
+    const walkPath=offsetRiverPath(riverGeo,side*51);
+    riverPathMesh(walkPath,5.2,.075,riverWalkMat);
+    const railPath=offsetRiverPath(riverGeo,side*58);
     riverRailPaths.push(railPath);
     riverPathMesh(railPath, .22,.62,riverRailMat);
     for(let i=1;i<walkPath.length;i++){
