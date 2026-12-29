@@ -15,7 +15,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     g.computeVertexNormals(); return g;
   };
   const add = (g, m) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; city.add(o); return o; };
-  const ground = add(new THREE.PlaneGeometry(1900, 1900), flat(0x7d8a68));
+  const ground = add(new THREE.PlaneGeometry(2400, 5200), flat(0x7d8a68));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.1;
 
   // Roads: a quad per segment plus a disc at every node so that bends and crossings close up
@@ -336,8 +336,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const direction = reverse ? -1 : 1;
       heading += steer * Math.min(speed, .22) * .12 * dt * direction;
       const step = speed * .88 * dt * direction; // matches the speedometer in metres
-      const nx = THREE.MathUtils.clamp(x + Math.sin(heading) * step, -690, 690);
-      const nz = THREE.MathUtils.clamp(z - Math.cos(heading) * step, -770, 770);
+      const nx = THREE.MathUtils.clamp(x + Math.sin(heading) * step, -1100, 1100);
+      const nz = THREE.MathUtils.clamp(z - Math.cos(heading) * step, -2550, 1150);
       const front = 2.2 * direction;
       drive(dt);
       const fx = nx + Math.sin(heading) * front, fz = nz - Math.cos(heading) * front;
