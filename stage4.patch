@@ -1,0 +1,190 @@
+diff --git a/src/city.js b/src/city.js
+index 0e978e3..02caadb 100644
+--- a/src/city.js
++++ b/src/city.js
+@@ -49,17 +49,34 @@ export function initCity({ scene, car, camera, sun, toast }) {
+   add(geometry(dashes), flat(0xf0e6c9));
+ 
+   // Buildings from their real outlines, one mesh for walls and one for roofs
+-  const tile = document.createElement('canvas'); tile.width = tile.height = 64;
+-  const t = tile.getContext('2d');
+-  t.fillStyle = '#fff'; t.fillRect(0, 0, 64, 64); t.fillStyle = '#46667a'; t.fillRect(16, 14, 30, 38);
+-  const windows = new THREE.CanvasTexture(tile);
+-  windows.wrapS = windows.wrapT = THREE.RepeatWrapping; windows.colorSpace = THREE.SRGBColorSpace;
++  const texture = paint => {
++    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
++    paint(canvas.getContext('2d'));
++    const map = new THREE.CanvasTexture(canvas);
++    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
++    return map;
++  };
++  const cells = draw => { for (let i = 0; i < 16; i++) draw((i % 4) * 64, Math.floor(i / 4) * 64, (i * 7) % 16); };
++  const windows = texture(g => {
++    g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
++    cells((x, y, n) => {
++      g.fillStyle = '#cfc8bb'; g.fillRect(x, y + 58, 64, 6);
++      g.fillStyle = '#6d6a66'; g.fillRect(x + 13, y + 11, 38, 42);
++      g.fillStyle = n % 3 ? '#4b6f86' : '#6f94a8'; g.fillRect(x + 16, y + 14, 32, 36);
++      g.fillStyle = '#e8e2d6'; g.fillRect(x + 31, y + 14, 3, 36);
++      if (n % 5 === 0) { g.fillStyle = '#8a7f70'; g.fillRect(x + 9, y + 46, 46, 9); }
++    });
++  });
++  const lit = texture(g => {
++    g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
++    cells((x, y, n) => { if (n % 3 === 0 || n % 7 === 0) { g.fillStyle = n % 2 ? '#ffd58a' : '#ffefc4'; g.fillRect(x + 16, y + 14, 32, 36); } });
++  });
+   const palette = [0xd9c7a8, 0xd8b7a0, 0xe4dccb, 0xc4cccc, 0xd2bd8f].map(c => new THREE.Color(c));
+   const wall = [], uv = [], colors = [], roof = [];
+   const solids = buildings.map(({ h, p }, n) => {
+     const c = palette[n % palette.length];
+     p.forEach(([x, z], i) => {
+-      const [a, b] = p[(i + 1) % p.length], u = Math.hypot(a - x, b - z) / 3.2, v = h / 3.2;
++      const [a, b] = p[(i + 1) % p.length], u = Math.hypot(a - x, b - z) / 12.8, v = h / 12.8;
+       wall.push(x, 0, z, a, 0, b, a, h, b, x, 0, z, a, h, b, x, h, z);
+       uv.push(0, 0, u, 0, u, v, 0, 0, u, v, 0, v);
+       for (let k = 0; k < 6; k++) colors.push(c.r, c.g, c.b);
+@@ -69,7 +86,18 @@ export function initCity({ scene, car, camera, sun, toast }) {
+     const xs = p.map(q => q[0]), zs = p.map(q => q[1]);
+     return { p, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] };
+   });
+-  add(geometry(wall, uv, colors), new THREE.MeshStandardMaterial({ map: windows, vertexColors: true, side: THREE.DoubleSide }));
++  const walls = new THREE.MeshStandardMaterial({ map: windows, emissiveMap: lit, emissive: 0x000000, vertexColors: true, side: THREE.DoubleSide });
++  add(geometry(wall, uv, colors), walls);
++  // Shop fronts on the ground floor and a cornice under each roof
++  const shops = [], cornice = [];
++  for (const { h, p } of buildings) p.forEach(([x, z], i) => {
++    const [a, b] = p[(i + 1) % p.length];
++    shops.push(x, 0, z, a, 0, b, a, 2.8, b, x, 0, z, a, 2.8, b, x, 2.8, z);
++    cornice.push(x, h - .5, z, a, h - .5, b, a, h + .25, b, x, h - .5, z, a, h + .25, b, x, h + .25, z);
++  });
++  const shopMat = flat(0x2f4a57), corniceMat = flat(0xeee3cc);
++  for (const m of [shopMat, corniceMat]) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
++  add(geometry(shops), shopMat); add(geometry(cornice), corniceMat);
+   add(geometry(roof), flat(0x8d8478));
+ 
+   const blocked = (x, z) => solids.some(({ p, box }) => {
+@@ -103,6 +131,102 @@ export function initCity({ scene, car, camera, sun, toast }) {
+     trees.frustumCulled = false; city.add(trees);
+   }
+ 
++  // Street lamps: poles all day, glowing heads at night
++  const posts = [];
++  for (const road of roads) if (road.w > 9) for (let i = 1; i < road.p.length; i++) {
++    const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], len = Math.hypot(bx - ax, bz - az);
++    for (let d = 15; d < len; d += 32) {
++      const off = (road.w / 2 + 1.2) / len;
++      posts.push([ax + (bx - ax) * d / len - (bz - az) * off, az + (bz - az) * d / len + (bx - ax) * off]);
++    }
++  }
++  const instanced = (g, m, y) => {
++    const o = new THREE.InstancedMesh(g, m, posts.length);
++    posts.forEach(([px, pz], i) => o.setMatrixAt(i, place.makeTranslation(px, y, pz)));
++    o.frustumCulled = false; city.add(o); return o;
++  };
++  instanced(new THREE.CylinderGeometry(.1, .14, 6, 6), flat(0x3a4045), 3);
++  const bulb = new THREE.MeshBasicMaterial({ color: 0x9a9890 });
++  instanced(new THREE.SphereGeometry(.35, 8, 6), bulb, 6.2);
++
++  // Traffic drives along the streets, keeps to the right and turns at road ends
++  const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
++  const ends = new Map();
++  for (const road of roads) for (const first of [true, false]) {
++    const k = key(road.p[first ? 0 : road.p.length - 1]);
++    if (!ends.has(k)) ends.set(k, []);
++    ends.get(k).push({ road, dir: first ? 1 : -1 });
++  }
++  const box = (w, h, d, m, px, py, pz, parent) => {
++    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); parent.add(o); return o;
++  };
++  const glass = flat(0x172a38), tyre = flat(0x111214), tail = new THREE.MeshBasicMaterial({ color: 0xd8281e }), head = new THREE.MeshBasicMaterial({ color: 0xfff2c8 });
++  const cars = Array.from({ length: 24 }, (_, n) => {
++    const mesh = new THREE.Group(); city.add(mesh);
++    box(1.9, .65, 4, flat([0xb03a2e, 0xe8e6df, 0x2c4a6e, 0xc99a3c, 0x55705c, 0x2b2b2e][n % 6]), 0, .8, 0, mesh);
++    box(1.7, .55, 2, glass, 0, 1.38, .2, mesh);
++    for (const side of [-1, 1]) {
++      box(.3, .65, 3.2, tyre, side * .86, .34, 0, mesh);
++      box(.4, .18, .06, tail, side * .65, .88, 2.02, mesh);
++      box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
++    }
++    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0 };
++  });
++  function place_(c) {
++    const a = c.road.p[c.i], b = c.road.p[c.i + c.dir], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01;
++    const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, lane = c.road.w / 4;
++    c.x = a[0] + dx * c.t - dz * lane; c.z = a[1] + dz * c.t + dx * lane; c.h = Math.atan2(dx, -dz);
++    c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = -c.h;
++    return len;
++  }
++  function spawn(c) {
++    for (let tries = 0; tries < 40; tries++) {
++      c.road = roads[Math.floor(Math.random() * roads.length)];
++      c.dir = Math.random() < .5 ? 1 : -1;
++      c.i = c.dir === 1 ? Math.floor(Math.random() * (c.road.p.length - 1)) : 1 + Math.floor(Math.random() * (c.road.p.length - 1));
++      c.t = 0; place_(c);
++      const d = Math.hypot(c.x - x, c.z - z);
++      if (d > 30 && d < 250 && cars.every(o => o === c || Math.hypot(o.x - c.x, o.z - c.z) > 10)) return;
++    }
++  }
++  const ahead = (c, px, pz, range) => {
++    const dx = px - c.x, dz = pz - c.z, f = dx * Math.sin(c.h) - dz * Math.cos(c.h);
++    return f > 0 && f < range && Math.abs(dx * Math.cos(c.h) + dz * Math.sin(c.h)) < 2;
++  };
++  function drive(dt) {
++    for (const c of cars) {
++      if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) spawn(c);
++      if (ahead(c, x, z, 9) || cars.some(o => o !== c && ahead(c, o.x, o.z, 8))) { c.wait = (c.wait || 0) + dt; if (c.wait > 150) { c.wait = 0; spawn(c); } continue; }
++      c.wait = 0; c.t += .15 * dt;
++      if (c.t >= place_(c)) {
++        c.t = 0; c.i += c.dir;
++        if (c.i + c.dir < 0 || c.i + c.dir >= c.road.p.length) {
++          const options = ends.get(key(c.road.p[c.i])).filter(o => o.road !== c.road);
++          if (options.length) { const next = options[Math.floor(Math.random() * options.length)]; c.road = next.road; c.dir = next.dir; c.i = next.dir === 1 ? 0 : next.road.p.length - 1; }
++          else c.dir = -c.dir;
++        }
++      }
++    }
++  }
++
++  // Night mode
++  const hemi = scene.children.find(o => o.isHemisphereLight);
++  const day = { sun: sun.intensity, hemi: hemi.intensity, sky: scene.background.getHex() };
++  let night = false;
++  document.querySelector('.utility').insertAdjacentHTML('beforeend', '<button id="nightBtn">НОЧЬ</button>');
++  const nightButton = document.querySelector('#nightBtn');
++  nightButton.addEventListener('click', () => {
++    night = !night; nightButton.textContent = night ? 'ДЕНЬ' : 'НОЧЬ';
++    const sky = night ? 0x0b1426 : day.sky;
++    scene.background.setHex(sky); scene.fog.color.setHex(sky);
++    sun.intensity = night ? .55 : day.sun; hemi.intensity = night ? 1 : day.hemi;
++    walls.emissive.setHex(night ? 0xffffff : 0x000000);
++    bulb.color.setHex(night ? 0xffd98c : 0x9a9890);
++    shopMat.emissive.setHex(night ? 0x6b4a1c : 0x000000);
++    if (night !== car.children.some(o => o.isSpotLight && o.intensity > 0)) document.querySelector('#lightsBtn').click();
++    toast(night ? 'Ночной Душанбе' : 'День');
++  });
++
+   // Start on Rudaki avenue, as close to the centre of the map as possible
+   let start = null;
+   for (const road of roads) if (road.n.includes('Рӯдакӣ')) for (let i = 1; i < road.p.length; i++) {
+@@ -149,6 +273,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
+       g.lineWidth = road.w; g.beginPath();
+       road.p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke();
+     }
++    g.fillStyle = '#ff6b5e';
++    for (const c of cars) g.fillRect(c.x - 4, c.z - 4, 8, 8);
+     g.restore();
+     g.fillStyle = '#4fe38b'; g.beginPath();
+     g.moveTo(w / 2, h * .62 - 9); g.lineTo(w / 2 + 6, h * .62 + 7); g.lineTo(w / 2 - 6, h * .62 + 7); g.fill();
+@@ -164,7 +290,11 @@ export function initCity({ scene, car, camera, sun, toast }) {
+       const nx = THREE.MathUtils.clamp(x + Math.sin(heading) * step, -690, 690);
+       const nz = THREE.MathUtils.clamp(z - Math.cos(heading) * step, -770, 770);
+       const front = 2.2 * direction;
+-      if (blocked(nx + Math.sin(heading) * front, nz - Math.cos(heading) * front)) speed = 0;
++      drive(dt);
++      const fx = nx + Math.sin(heading) * front, fz = nz - Math.cos(heading) * front;
++      const hit = cars.some(c => Math.hypot(c.x - fx, c.z - fz) < 2.4 && Math.hypot(c.x - fx, c.z - fz) < Math.hypot(c.x - x, c.z - z) + 2);
++      if (hit && speed > .02) toast('Столкновение');
++      if (hit || blocked(fx, fz)) speed = 0;
+       else { x = nx; z = nz; }
+       car.position.set(OX + x, 0, z); car.rotation.y = -heading; car.updateMatrixWorld();
+       camera.position.copy(car.localToWorld(eye.set(...eyes[cameraMode])));
