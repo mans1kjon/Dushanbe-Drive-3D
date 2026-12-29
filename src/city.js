@@ -92,6 +92,17 @@ export function initCity({ scene, car, camera, sun, toast }) {
     slab.position.y=-.16; slab.castShadow=true; slab.receiveShadow=true; bridge.add(slab);
     const deck=new THREE.Mesh(new THREE.BoxGeometry(w,.12,span),bridgeAsphalt);
     deck.position.y=.11; deck.receiveShadow=true; bridge.add(deck);
+    if(w>=10){
+      const dashGeo=new THREE.BoxGeometry(.18,.025,3), dashMat=flat(0xe1ded5);
+      const dashCount=Math.max(1,Math.floor((span-12)/8));
+      const dashes=new THREE.InstancedMesh(dashGeo,dashMat,dashCount);
+      const dashTransform=new THREE.Object3D();
+      for(let i=0;i<dashCount;i++){
+        dashTransform.position.set(0,.185,-span/2+6+i*8);
+        dashTransform.updateMatrix(); dashes.setMatrixAt(i,dashTransform.matrix);
+      }
+      dashes.instanceMatrix.needsUpdate=true; bridge.add(dashes);
+    }
     for(const side of [-1,1]){
       const walk=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,span),bridgeWalk);
       walk.position.set(side*(w/2+1.4),.11,0); walk.receiveShadow=true; bridge.add(walk);
