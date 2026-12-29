@@ -251,11 +251,12 @@ function animate(now){
   if (loop) { car.position.z += loop; camera.position.z += loop; traffic.forEach(t => t.position.z += loop); }
   sun.position.z = car.position.z + 22; sun.target.position.z = car.position.z - 8; sun.target.updateMatrixWorld();
   wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*direction;});
+  cabin.visible=cameraMode!==3;
   if(cameraMode===3){
    interior.setVisible(true);
    windshield.material.opacity=.2;
-   camera.position.copy(car.localToWorld(new THREE.Vector3(0,1.52,.48)));
-   camera.lookAt(car.localToWorld(new THREE.Vector3(0,1.48,-18)));
+   camera.position.copy(car.localToWorld(new THREE.Vector3(0,1.78,.7)));
+   camera.lookAt(car.localToWorld(new THREE.Vector3(0,.7,-8)));
   } else {
    interior.setVisible(false);
    windshield.material.opacity=.94;
@@ -265,8 +266,9 @@ function animate(now){
     new THREE.Vector3(car.position.x+Math.sin(heading)*5,10,car.position.z+19+Math.cos(heading)*4),
     new THREE.Vector3(car.position.x+4.8,2.8,car.position.z+5.5)
    ];
-   camera.position.lerp(offsets[cameraMode],.12);
-   camera.position.z=offsets[cameraMode].z;
+   const offset=offsets[cameraMode===4?3:cameraMode];
+   camera.position.lerp(offset,.12);
+   camera.position.z=offset.z;
    camera.lookAt(car.position.x,cameraMode===1?1.15:1.25,car.position.z-(cameraMode===1?12:6));
   }
   traffic.forEach((t,i)=>{
