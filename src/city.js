@@ -295,6 +295,40 @@ export function initCity({ scene, car, camera, sun, toast }) {
   }
   add(geometry(dashes), flat(0xf0e6c9));
 
+  // Authentic bilingual street-name signs are positioned from the imported OSM road geometry.
+  // One sign is placed on the longest mapped segment of each principal central-city street.
+  const principalStreetNames = [
+    'хиёбони Абуабдуллои Рӯдакӣ','хиёбони Рӯдакӣ','хиёбони Исмоили Сомонӣ',
+    'кӯчаи Шоҳтемур','кӯчаи Бухоро','кӯчаи Турсунзода','кӯчаи Фотех Ниёзӣ',
+    'кӯчаи Ҷалол Икромӣ','кӯчаи Теҳрон','кӯчаи Бохтар'
+  ];
+  const streetSignMetal=flat(0x46504c);
+  for(const streetName of principalStreetNames){
+    let chosen=null;
+    for(const road of roads) if(road.n===streetName){
+      for(let i=1;i<road.p.length;i++){
+        const a=road.p[i-1],b=road.p[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(len>75&&(!chosen||len>chosen.len)) chosen={road,a,b,len};
+      }
+    }
+    if(!chosen) continue;
+    const {road,a,b,len}=chosen,dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len;
+    const nx=-dz,nz=dx,side=1,x=(a[0]+b[0])*.5+nx*side*(road.w/2+2.4),z=(a[1]+b[1])*.5+nz*side*(road.w/2+2.4);
+    const sign=new THREE.Group();sign.position.set(x,0,z);sign.rotation.y=Math.atan2(dx,-dz);city.add(sign);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,2.8,7),streetSignMetal);pole.position.set(0,1.4,0);pole.castShadow=true;sign.add(pole);
+    const canvas=document.createElement('canvas');canvas.width=768;canvas.height=192;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#174b36';ctx.fillRect(0,0,768,192);
+    ctx.strokeStyle='#d8e8dc';ctx.lineWidth=8;ctx.strokeRect(7,7,754,178);
+    ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold 43px sans-serif';ctx.fillText(streetName,384,77,710);
+    ctx.fillStyle='#d6eadb';ctx.font='bold 27px sans-serif';ctx.fillText('ДУШАНБЕ  •  DUSHANBE',384,142);
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const board=new THREE.Mesh(new THREE.BoxGeometry(5.8,1.45,.16),streetSignMetal);board.position.set(0,2.55,0);board.castShadow=true;sign.add(board);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(5.55,1.22),new THREE.MeshBasicMaterial({map:texture}));
+    face.position.set(0,2.55,.086);sign.add(face);
+  }
+
   // Dedicated curbside bus-priority lanes on the mapped Ismoili Somoni Avenue corridor.
   // The lanes stay inside the existing 11 m carriageway, matching the ADB pilot concept.
   const busLaneSurface = [], busLaneEdges = [], busLaneArrows = [];
