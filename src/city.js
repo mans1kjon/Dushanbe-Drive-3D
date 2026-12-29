@@ -387,6 +387,50 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const dome=new THREE.Mesh(new THREE.SphereGeometry(5.1,20,10,0,Math.PI*2,0,Math.PI/2),civicMat(0xb7a17d));
   dome.position.set(9,9.2,-10); dome.scale.y=.72; dome.castShadow=true; civic.add(dome);
   civicCylinder(.18,.22,2.2,civicMat(0xb89555,.35,.6),9,13,-10,10);
+  // Ismoil Somoni memorial ensemble: monumental arch, raised statue and golden crown.
+  // The 43 m arch and 13 m figure are represented at near-real-world proportions.
+  const monumentStone = civicMat(0xd8c8a8), monumentShadow = civicMat(0x9e8b70);
+  const gold = civicMat(0xd2a33b,.34,.62), bronze = civicMat(0x8b6844,.55,.28);
+  // broad stepped plinth
+  civicBox(24,.7,8,monumentShadow,0,.55,14);
+  civicBox(21,.55,6.5,plazaStone,0,1.15,14);
+  // monumental piers and crown beam (overall height about 43 m)
+  for(const px of [-10,10]){
+    civicBox(4.2,31,4.8,monumentStone,px,16.9,14);
+    civicBox(5.1,1.1,5.5,monumentShadow,px,32.8,14);
+    civicBox(4.5,1.2,5.1,monumentStone,px,33.8,14);
+  }
+  civicBox(24,5.2,5.1,monumentStone,0,35.5,14);
+  civicBox(25,.65,5.6,monumentShadow,0,32.85,14);
+  civicBox(25,.55,5.6,monumentStone,0,38.25,14);
+  // recessed inner opening and decorative upper frieze
+  civicBox(14,.32,.18,gold,0,35.3,11.38);
+  for(let i=-5;i<=5;i++) civicBox(.16,1.15,.18,gold,i*1.15,36.65,11.38);
+  // five-pointed stylised crown above the arch
+  civicCylinder(2.15,2.35,.55,gold,0,39.05,14,12);
+  civicCylinder(1.2,1.2,.45,gold,0,39.55,14,12);
+  for(let i=0;i<5;i++){
+    const a=i*Math.PI*2/5-Math.PI/2;
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.48,2.1,5),gold);
+    tip.position.set(Math.cos(a)*1.55,40.7,14+Math.sin(a)*1.55);
+    tip.castShadow=true; civic.add(tip);
+  }
+  // Ismoil Somoni figure: 13 m stylised bronze statue with raised sceptre.
+  civicCylinder(2.2,2.5,1.2,monumentShadow,0,1.95,14,12);
+  civicCylinder(1.7,1.9,.65,gold,0,2.85,14,12);
+  civicCylinder(.95,1.15,4.7,bronze,0,5.5,14,10);
+  const somoniHead=new THREE.Mesh(new THREE.SphereGeometry(.82,10,8),bronze);
+  somoniHead.position.set(0,8.35,14); somoniHead.castShadow=true; civic.add(somoniHead);
+  civicBox(2.9,.85,1.35,bronze,0,7.25,14);
+  // arms, cape and the raised royal sceptre
+  civicCylinder(.42,.55,3.2,bronze,-1.85,6.25,14,8).rotation.z=-.45;
+  civicCylinder(.42,.55,3.2,bronze,1.8,6.9,14,8).rotation.z=.65;
+  civicBox(2.6,3.2,.45,bronze,0,5.1,15.05);
+  civicCylinder(.11,.14,4.8,gold,2.9,9.2,14,8);
+  civicCylinder(.32,.32,.55,gold,2.9,11.65,14,8);
+  const sceptreTop=new THREE.Mesh(new THREE.SphereGeometry(.38,8,6),gold);
+  sceptreTop.position.set(2.9,12.05,14); civic.add(sceptreTop);
+
   // landscaped beds and low-poly plane trees around the forecourt
   for(const [px,pz] of [[-20,11],[-20,-12],[20,11],[20,-12]]){
     civicBox(5,.22,4,green,px,.62,pz);
