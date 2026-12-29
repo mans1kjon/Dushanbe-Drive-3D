@@ -275,6 +275,41 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const sign = new THREE.Mesh(speedSignGeo,speedSignMat); sign.position.set(sx,2.85,sz); sign.rotation.y=rot; city.add(sign);
   }
 
+  // Bilingual street-name signs on the principal mapped avenues.
+  // One sign per named street keeps the city readable without excessive draw calls.
+  const streetSignNames = new Set();
+  const streetSignPostMat = flat(0x59636a);
+  for (const road of roads) {
+    if (!road.n || road.w < 10 || streetSignNames.has(road.n)) continue;
+    let chosen = null;
+    for (let i = 1; i < road.p.length; i++) {
+      const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len > 55) { chosen = { ax, az, bx, bz, len }; break; }
+    }
+    if (!chosen) continue;
+    streetSignNames.add(road.n);
+    const { ax, az, bx, bz, len } = chosen;
+    const dx = (bx - ax) / len, dz = (bz - az) / len;
+    const px = (ax + bx) / 2 - dz * (road.w / 2 + 2.8);
+    const pz = (az + bz) / 2 + dx * (road.w / 2 + 2.8);
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#17633d'; ctx.fillRect(3, 3, 506, 122);
+    ctx.strokeStyle = '#f4f1df'; ctx.lineWidth = 7; ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 31px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const label = road.n.replace(/^хиёбони /i, '').replace(/^кӯчаи /i, '');
+    ctx.fillText(label.length > 25 ? label.slice(0, 24) + '…' : label, 256, 64, 470);
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
+    const signMat = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 3.1, 6), streetSignPostMat);
+    post.position.set(px, 1.55, pz); city.add(post);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 1.45), signMat);
+    board.position.set(px, 3.0, pz);
+    board.rotation.y = Math.atan2(dx, -dz);
+    city.add(board);
+  }
+
   // Dushanbe civic landmarks: a landscaped plaza, national-flag mast and civic/library frontage.
   // Kept as low-poly meshes and grouped separately so the mobile renderer can cull them together.
   const civic = new THREE.Group(); civic.position.set(-112, 0, 118); city.add(civic);
