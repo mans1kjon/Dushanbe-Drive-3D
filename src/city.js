@@ -175,6 +175,15 @@ export function initCity({ scene, car, camera, sun, toast }) {
       }
       dashes.instanceMatrix.needsUpdate=true; bridge.add(dashes);
     }
+    if(w>=11){
+      const cycleLaneMat=flat(0x66865c), cycleEdgeMat=flat(0xe7e7d8);
+      for(const side of [-1,1]){
+        const lane=new THREE.Mesh(new THREE.BoxGeometry(1.15,.035,span),cycleLaneMat);
+        lane.position.set(side*(w/2-.62),.19,0);bridge.add(lane);
+        const edge=new THREE.Mesh(new THREE.BoxGeometry(.09,.025,span),cycleEdgeMat);
+        edge.position.set(side*(w/2-1.24),.215,0);bridge.add(edge);
+      }
+    }
     for(const side of [-1,1]){
       const walk=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,span),bridgeWalk);
       walk.position.set(side*(w/2+1.4),.11,0); walk.receiveShadow=true; bridge.add(walk);
