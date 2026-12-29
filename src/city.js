@@ -85,6 +85,36 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(zebra), crossingMat);
   add(geometry(stopBars), flat(0xe0d8c4));
 
+  // Compact animated traffic signals at major mapped junctions.
+  const signalHeads = [];
+  const signalMaterials = [
+    new THREE.MeshStandardMaterial({ color: 0x551411, emissive: 0x000000, roughness: .45 }),
+    new THREE.MeshStandardMaterial({ color: 0x55400d, emissive: 0x000000, roughness: .45 }),
+    new THREE.MeshStandardMaterial({ color: 0x12451f, emissive: 0x000000, roughness: .45 })
+  ];
+  const signalPoleMat = flat(0x343a40), signalCaseMat = flat(0x171b20);
+  for (const { p, arms } of junctions.values()) if (arms.length >= 3) {
+    const arm = arms[0], nx = -arm.dz, nz = arm.dx;
+    const sx = p[0] - arm.dx * 4.2 + nx * (arm.width / 2 + 1.1);
+    const sz = p[1] - arm.dz * 4.2 + nz * (arm.width / 2 + 1.1);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.09, .13, 5.2, 7), signalPoleMat);
+    pole.position.set(sx, 2.6, sz); city.add(pole);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.9, .48), signalCaseMat);
+    housing.position.set(sx, 5.35, sz); city.add(housing);
+    const lamps = signalMaterials.map((mat, i) => {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), mat);
+      lamp.position.set(sx, 5.95 - i * .6, sz + .255); city.add(lamp); return lamp;
+    });
+    signalHeads.push(lamps);
+  }
+  let signalClock = 0;
+  const setSignalPhase = phase => signalMaterials.forEach((mat, i) => {
+    const on = i === phase;
+    mat.emissive.setHex(on ? [0xff2118, 0xffb51b, 0x20e65b][i] : 0x000000);
+    mat.color.setHex(on ? [0xff5148, 0xffd45b, 0x53ed83][i] : [0x551411, 0x55400d, 0x12451f][i]);
+  });
+  setSignalPhase(0);
+
   // Buildings from their real outlines, one mesh for walls and one for roofs
   const texture = paint => {
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
@@ -377,6 +407,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const nz = THREE.MathUtils.clamp(z - Math.cos(heading) * step, -2550, 1150);
       const front = 2.2 * direction;
       drive(dt);
+      signalClock += dt;
+      setSignalPhase(signalClock % 18 < 8 ? 0 : signalClock % 18 < 10 ? 1 : 2);
       const fx = nx + Math.sin(heading) * front, fz = nz - Math.cos(heading) * front;
       const hit = cars.some(c => Math.hypot(c.x - fx, c.z - fz) < 2.4 && Math.hypot(c.x - fx, c.z - fz) < Math.hypot(c.x - x, c.z - z) + 2);
       if (hit && speed > .02) toast('Столкновение');
