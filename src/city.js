@@ -445,6 +445,29 @@ export function initCity({ scene, car, camera, sun, toast }) {
   flagGeometry.setIndex(flagIndices);
   const flagCloth=new THREE.Mesh(flagGeometry,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.82}));
   flagCloth.castShadow=true; civic.add(flagCloth);
+  // Tajikistan's national emblem on the white stripe: a gold crown and seven stars.
+  const flagEmblem = new THREE.Group();
+  flagEmblem.position.set(-14.4,23.235,-10.08);
+  const emblemGold = new THREE.MeshStandardMaterial({color:0xd9ad43,roughness:.48,metalness:.42,side:THREE.DoubleSide});
+  const crownShape = new THREE.Shape();
+  crownShape.moveTo(-.32,-.12); crownShape.lineTo(-.28,.075); crownShape.lineTo(-.13,-.015);
+  crownShape.lineTo(0,.095); crownShape.lineTo(.13,-.015); crownShape.lineTo(.28,.075);
+  crownShape.lineTo(.32,-.12); crownShape.closePath();
+  const crownMesh = new THREE.Mesh(new THREE.ShapeGeometry(crownShape),emblemGold);
+  crownMesh.position.z=.012; flagEmblem.add(crownMesh);
+  for(let i=0;i<7;i++){
+    const x=(i-3)*.095, arc=.045*(1-Math.abs(i-3)/3);
+    const starShape=new THREE.Shape();
+    for(let p=0;p<10;p++){
+      const a=-Math.PI/2+p*Math.PI/5, r=p%2===0?.052:.023;
+      const px=Math.cos(a)*r, py=Math.sin(a)*r;
+      if(p===0) starShape.moveTo(px,py); else starShape.lineTo(px,py);
+    }
+    starShape.closePath();
+    const star=new THREE.Mesh(new THREE.ShapeGeometry(starShape),emblemGold);
+    star.position.set(x,.105+arc,.018); flagEmblem.add(star);
+  }
+  civic.add(flagEmblem);
   let flagClock=0;
   civicBox(5.2,.35,.09,civicMat(0xd52b35),-14.35,23.55,-10.01);
   // civic/library building with broad steps, colonnade and a shallow central dome
@@ -778,6 +801,9 @@ export function initCity({ scene, car, camera, sun, toast }) {
         const wave=u*(Math.sin(flagClock*2.1+u*5.2)*.42+Math.sin(flagClock*1.35+u*3.1)*.16);
         flagAttr.setZ(idx,-10.02+wave+v*u*.035);
       }
+      const emblemU=.5, emblemV=.5;
+      const emblemWave=emblemU*(Math.sin(flagClock*2.1+emblemU*5.2)*.42+Math.sin(flagClock*1.35+emblemU*3.1)*.16);
+      flagEmblem.position.z=-10.02+emblemWave+emblemV*emblemU*.035-.045;
       flagAttr.needsUpdate=true; flagGeometry.computeVertexNormals();
       const fx = nx + Math.sin(heading) * front, fz = nz - Math.cos(heading) * front;
       const hit = cars.some(c => Math.hypot(c.x - fx, c.z - fz) < 2.4 && Math.hypot(c.x - fx, c.z - fz) < Math.hypot(c.x - x, c.z - z) + 2);
