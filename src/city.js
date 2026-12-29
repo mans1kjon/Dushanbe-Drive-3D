@@ -19,9 +19,10 @@ export function initCity({ scene, car, camera, sun, toast }) {
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.1;
 
   // Roads: a quad per segment plus a disc at every node so that bends and crossings close up
-  function ribbon(extra, y, color) {
+  function ribbon(extra, y, color, minWidth = 0) {
     const pos = [];
     for (const road of roads) {
+      if (road.w < minWidth) continue;
       const half = road.w / 2 + extra;
       road.p.forEach(([x, z], i) => {
         for (let k = 0; k < 10; k++) {
@@ -36,7 +37,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
     }
     add(geometry(pos), flat(color));
   }
-  ribbon(2.5, 0, 0xb8b4a8);
+  // Raised pedestrian promenades along the wider avenues, kept as one lightweight mesh.
+  ribbon(5.5, .018, 0xb8b4a8, 9);
   ribbon(0, .05, 0x34373c);
 
   const dashes = [];
