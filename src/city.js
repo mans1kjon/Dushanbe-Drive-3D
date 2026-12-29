@@ -848,19 +848,39 @@ export function initCity({ scene, car, camera, sun, toast }) {
     civicBox(5.1,1.1,5.5,monumentShadow,px,32.8,14);
     civicBox(4.5,1.2,5.1,monumentStone,px,33.8,14);
   }
-  civicBox(24,5.2,5.1,monumentStone,0,35.5,14);
-  civicBox(25,.65,5.6,monumentShadow,0,32.85,14);
-  civicBox(25,.55,5.6,monumentStone,0,38.25,14);
-  // recessed inner opening and decorative upper frieze
-  civicBox(14,.32,.18,gold,0,35.3,11.38);
-  for(let i=-5;i<=5;i++) civicBox(.16,1.15,.18,gold,i*1.15,36.65,11.38);
+  // Curved upper arch: preserve the open passage instead of using a solid rectangular beam.
+  const somoniArchShape = new THREE.Shape();
+  somoniArchShape.moveTo(-12,32.25);
+  somoniArchShape.lineTo(-12,36.55);
+  somoniArchShape.quadraticCurveTo(-12,38.25,0,38.45);
+  somoniArchShape.quadraticCurveTo(12,38.25,12,36.55);
+  somoniArchShape.lineTo(12,32.25);
+  somoniArchShape.closePath();
+  const somoniArchOpening = new THREE.Path();
+  somoniArchOpening.moveTo(-7.2,32.15);
+  somoniArchOpening.lineTo(7.2,32.15);
+  somoniArchOpening.lineTo(7.2,34.45);
+  somoniArchOpening.quadraticCurveTo(0,35.35,-7.2,34.45);
+  somoniArchOpening.closePath();
+  somoniArchShape.holes.push(somoniArchOpening);
+  const somoniArch = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(somoniArchShape,{depth:5.1,bevelEnabled:false,curveSegments:16}),
+    monumentStone
+  );
+  somoniArch.position.z=11.45;
+  somoniArch.castShadow=true; somoniArch.receiveShadow=true; civic.add(somoniArch);
+  // Recessed stalactite-like details under the inner curve of the arch.
+  for(let i=-5;i<=5;i++){
+    const px=i*1.05, top=35.15-Math.abs(i)*.13, h=.55+(5-Math.abs(i))*.09;
+    civicCylinder(.055,.16,h,gold,px,top-h/2,11.36,6);
+  }
   // five-pointed stylised crown above the arch
   civicCylinder(2.15,2.35,.55,gold,0,39.05,14,12);
   civicCylinder(1.2,1.2,.45,gold,0,39.55,14,12);
   for(let i=0;i<5;i++){
     const a=i*Math.PI*2/5-Math.PI/2;
     const tip=new THREE.Mesh(new THREE.ConeGeometry(.48,2.1,5),gold);
-    tip.position.set(Math.cos(a)*1.55,40.7,14+Math.sin(a)*1.55);
+    tip.position.set(Math.cos(a)*1.55,41.55,14+Math.sin(a)*1.55);
     tip.castShadow=true; civic.add(tip);
   }
   // Paired reclining guardian lions beside the memorial arch.
