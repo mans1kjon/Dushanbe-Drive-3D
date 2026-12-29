@@ -18,6 +18,46 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const ground = add(new THREE.PlaneGeometry(2400, 5200), flat(0x7d8a68));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.1;
 
+  // Central Varzob–Dushanbinka channel. OSM lon/lat is projected locally around Dusti Square.
+  // The centerline follows the mapped river through the northern and central city.
+  const riverGeo = [
+    [-822.3,1167.0],[-820.6,1110.6],[-811.4,1082.3],[-821.7,1020.5],
+    [-848.9,935.4],[-840.8,869.3],[-806.7,801.3],[-771.4,718.0],
+    [-772.7,646.4],[-789.1,560.1],[-835.2,440.9],[-847.9,372.6],
+    [-894.3,259.0],[-943.1,168.0],[-975.3,73.8],[-1013.0,4.6],
+    [-1053.8,-109.4],[-1071.7,-204.4],[-1139.0,-361.2]
+  ];
+  const riverPathMesh = (path, width, y, material) => {
+    const pos = [], half = width / 2;
+    for (let i = 1; i < path.length; i++) {
+      const [ax,az] = path[i-1], [bx,bz] = path[i];
+      const len = Math.hypot(bx-ax,bz-az) || 1, nx = -(bz-az)/len, nz = (bx-ax)/len;
+      const al=[ax+nx*half,y,az+nz*half], ar=[ax-nx*half,y,az-nz*half];
+      const bl=[bx+nx*half,y,bz+nz*half], br=[bx-nx*half,y,bz-nz*half];
+      pos.push(...al,...ar,...br,...al,...br,...bl);
+    }
+    for (let i=1;i<path.length-1;i++) {
+      const [x,z]=path[i];
+      for(let k=0;k<16;k++){
+        const a=k*Math.PI/8,b=(k+1)*Math.PI/8;
+        pos.push(x,y,z,x+Math.cos(a)*half,y,z+Math.sin(a)*half,x+Math.cos(b)*half,y,z+Math.sin(b)*half);
+      }
+    }
+    add(geometry(pos),material);
+  };
+  const offsetRiverPath = (path, offset) => path.map((p,i) => {
+    const a=path[Math.max(0,i-1)], b=path[Math.min(path.length-1,i+1)];
+    const dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz)||1;
+    return [p[0]-dz/len*offset,p[1]+dx/len*offset];
+  });
+  riverPathMesh(riverGeo,82,-.34,flat(0x77766f));
+  riverPathMesh(riverGeo,48,-.12,new THREE.MeshStandardMaterial({color:0x397f98,roughness:.2,metalness:.12}));
+  for(const side of [-1,1]){
+    const bank=offsetRiverPath(riverGeo,side*35);
+    riverPathMesh(bank,12,.012,flat(0xb8b3a7));
+    riverPathMesh(offsetRiverPath(riverGeo,side*25),1.2,.06,flat(0xddd4c3));
+  }
+
   // Roads: a quad per segment plus a disc at every node so that bends and crossings close up
   function ribbon(extra, y, color, minWidth = 0) {
     const pos = [];
