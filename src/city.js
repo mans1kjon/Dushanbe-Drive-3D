@@ -261,6 +261,31 @@ export function initCity({ scene, car, camera, sun, toast }) {
   ribbon(5.5, .018, 0xb8b4a8, 9);
   ribbon(0, .05, 0x34373c);
 
+  // Continuous pedestrian sidewalks on the narrower mapped streets.
+  // Major avenues already receive their wider promenade ribbon above.
+  const localSidewalks = [], localCurbs = [];
+  const pushQuad = (out, a, b, c, d, y) => {
+    out.push(a[0],y,a[1], b[0],y,b[1], c[0],y,c[1],
+      a[0],y,a[1], c[0],y,c[1], d[0],y,d[1]);
+  };
+  for (const road of roads) if (road.w < 9) {
+    for (let i = 1; i < road.p.length; i++) {
+      const [ax,az] = road.p[i-1], [bx,bz] = road.p[i];
+      const dx = bx-ax, dz = bz-az, len = Math.hypot(dx,dz);
+      if (len < 2) continue;
+      const nx = -dz/len, nz = dx/len, edge = road.w/2 + .35, outer = edge + 2.0;
+      for (const side of [-1,1]) {
+        const at = (x,z,off) => [x + nx*off*side, z + nz*off*side];
+        const a=at(ax,az,edge), b=at(bx,bz,edge), c=at(bx,bz,outer), d=at(ax,az,outer);
+        pushQuad(localSidewalks,a,b,c,d,.025);
+        const ca=at(ax,az,edge-.12), cb=at(bx,bz,edge-.12);
+        pushQuad(localCurbs,ca,a,b,cb,.075);
+      }
+    }
+  }
+  add(geometry(localSidewalks), flat(0xb8b4a8));
+  add(geometry(localCurbs), flat(0xd5d0c4));
+
   const dashes = [];
   for (const road of roads) if (road.w > 9) for (let i = 1; i < road.p.length; i++) {
     const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], len = Math.hypot(bx - ax, bz - az);
