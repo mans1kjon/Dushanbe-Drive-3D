@@ -342,6 +342,29 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const stopRoof = flat(0x28794b), stopBench = flat(0x806b50), busStopPoints = [];
   const stopBox = (parent,w,h,d,mat,x,y,z) => { const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);parent.add(o);return o; };
   const stopPole = new THREE.CylinderGeometry(.055,.07,2.5,6);
+  // Shared electronic timetable screen: route numbers and estimated arrival in minutes.
+  const timetableCanvas=document.createElement('canvas');timetableCanvas.width=384;timetableCanvas.height=256;
+  const timetableCtx=timetableCanvas.getContext('2d');
+  timetableCtx.fillStyle='#10251d';timetableCtx.fillRect(0,0,384,256);
+  timetableCtx.fillStyle='#79d69a';timetableCtx.font='bold 28px sans-serif';timetableCtx.fillText('АВТОБУС',22,38);
+  timetableCtx.fillStyle='#ffffff';timetableCtx.font='bold 54px sans-serif';timetableCtx.fillText('12  ·  5  ·  8',22,112);
+  timetableCtx.fillStyle='#a9c7b5';timetableCtx.font='24px sans-serif';timetableCtx.fillText('Ближайший: 2 мин',22,164);
+  timetableCtx.fillText('ДУШАНБЕ',22,220);
+  const timetableTexture=new THREE.CanvasTexture(timetableCanvas);timetableTexture.colorSpace=THREE.SRGBColorSpace;
+  const timetableMaterial=new THREE.MeshBasicMaterial({map:timetableTexture});
+  const passengerMaterials=[flat(0x355b83),flat(0x8b6048),flat(0x54704d),flat(0x6b526f)];
+  const passengerSkin=flat(0xb98261), passengerDark=flat(0x292d32);
+  const addPassenger=(parent,x,z,index)=>{
+    const person=new THREE.Group();person.position.set(x,0,z);parent.add(person);
+    const shirt=passengerMaterials[index%passengerMaterials.length];
+    const torso=new THREE.Mesh(new THREE.CylinderGeometry(.2,.25,.78,7),shirt);torso.position.y=1.02;person.add(torso);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),passengerSkin);head.position.y=1.58;person.add(head);
+    for(const side of [-1,1]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.52,6),passengerDark);leg.position.set(side*.105,.38,0);person.add(leg);
+      const arm=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.58,6),shirt);arm.position.set(side*.25,1.04,0);arm.rotation.z=side*.12;person.add(arm);
+    }
+    person.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  };
   for (const road of roads) if (road.n.includes('Исмоили Сомонӣ') && road.w >= 10) {
     let travelled = 85, segmentStart = 0;
     for (let i=1;i<road.p.length;i++) {
@@ -361,6 +384,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
           stopBox(shelter,2.5,.12,.48,stopBench,0,.58,-.18);
           stopBox(shelter,.55,.8,.12,stopMetal,-2.15,1.45,-.2);
           stopBox(shelter,.38,.42,.04,stopRoof,-2.15,1.72,-.275);
+          stopBox(shelter,1.02,.82,.12,stopMetal,2.12,1.92,-.2);
+          const screen=new THREE.Mesh(new THREE.PlaneGeometry(.88,.62),timetableMaterial);
+          screen.position.set(2.12,1.94,-.267);shelter.add(screen);
+          // Two low-poly waiting passengers, positioned outside the boarding side.
+          addPassenger(shelter,-.72,-1.18,Math.floor(travelled/170));
+          addPassenger(shelter,.55,-1.22,Math.floor(travelled/170)+1);
           busStopPoints.push({x,z,road});
         }
         travelled += 170;
