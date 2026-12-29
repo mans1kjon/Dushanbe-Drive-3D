@@ -59,6 +59,63 @@ export function initCity({ scene, car, camera, sun, toast }) {
     riverPathMesh(bank,12,.012,flat(0xb8b3a7));
     riverPathMesh(offsetRiverPath(riverGeo,side*25),1.2,.06,flat(0xddd4c3));
   }
+  // Continuous riverside promenades: paved paths, safety rails, trees and lanterns.
+  // Instanced street furniture keeps the long river corridor inexpensive on mobile.
+  const riverWalkMat=flat(0xb8b5aa), riverRailMat=flat(0x59615f);
+  const riverWalks=[], riverRailPaths=[];
+  const riverTreeSpots=[], riverLampSpots=[];
+  for(const side of [-1,1]){
+    const walkPath=offsetRiverPath(riverGeo,side*50);
+    riverPathMesh(walkPath,7,.075,riverWalkMat);
+    const railPath=offsetRiverPath(riverGeo,side*56);
+    riverRailPaths.push(railPath);
+    riverPathMesh(railPath, .22,.62,riverRailMat);
+    for(let i=1;i<walkPath.length;i++){
+      const a=walkPath[i-1],b=walkPath[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const count=Math.max(1,Math.floor(len/12));
+      for(let j=0;j<=count;j++){
+        const t=j/count,px=a[0]+(b[0]-a[0])*t,pz=a[1]+(b[1]-a[1])*t;
+        riverTreeSpots.push([px+side*17,pz]);
+      }
+      const lampCount=Math.max(1,Math.floor(len/48));
+      for(let j=0;j<lampCount;j++){
+        const t=(j+.5)/lampCount;
+        riverLampSpots.push([a[0]+(b[0]-a[0])*t+side*5,a[1]+(b[1]-a[1])*t]);
+      }
+    }
+  }
+  const railPostGeo=new THREE.CylinderGeometry(.07,.09,1.05,6);
+  const railPosts=new THREE.InstancedMesh(railPostGeo,riverRailMat,riverRailPaths.reduce((n,p)=>n+p.length*4,0));
+  const railDummy=new THREE.Object3D(); let railIndex=0;
+  for(const path of riverRailPaths) for(let i=0;i<path.length;i++){
+    const [px,pz]=path[i];
+    for(const side of [-1,1]){
+      const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)];
+      const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
+      railDummy.position.set(px-dz/len*side*.12,.58,pz+dx/len*side*.12);
+      railDummy.updateMatrix();railPosts.setMatrixAt(railIndex++,railDummy.matrix);
+    }
+  }
+  railPosts.count=railIndex;railPosts.instanceMatrix.needsUpdate=true;city.add(railPosts);
+  const riverTrees=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.6,1),flat(0x477b4b),riverTreeSpots.length);
+  const riverTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.25,3.2,6),flat(0x6b533b),riverTreeSpots.length);
+  riverTreeSpots.forEach(([px,pz],i)=>{
+    riverTrunks.setMatrixAt(i,new THREE.Matrix4().makeTranslation(px,1.6,pz));
+    riverTrees.setMatrixAt(i,new THREE.Matrix4().makeTranslation(px,4.1,pz));
+  });
+  riverTrunks.instanceMatrix.needsUpdate=true;riverTrees.instanceMatrix.needsUpdate=true;
+  city.add(riverTrunks,riverTrees);
+  const riverLampPoleMat=flat(0x424746);
+  const riverLampGlow=new THREE.MeshStandardMaterial({color:0xffe4a8,emissive:0xffbd5a,emissiveIntensity:.8});
+  const riverLampPoles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.13,5.4,7),riverLampPoleMat,riverLampSpots.length);
+  const riverLampHeads=new THREE.InstancedMesh(new THREE.SphereGeometry(.32,8,6),riverLampGlow,riverLampSpots.length);
+  riverLampSpots.forEach(([px,pz],i)=>{
+    riverLampPoles.setMatrixAt(i,new THREE.Matrix4().makeTranslation(px,2.7,pz));
+    riverLampHeads.setMatrixAt(i,new THREE.Matrix4().makeTranslation(px,5.45,pz));
+  });
+  riverLampPoles.instanceMatrix.needsUpdate=true;riverLampHeads.instanceMatrix.needsUpdate=true;
+  city.add(riverLampPoles,riverLampHeads);
+
   // Road bridges are generated where mapped road centerlines cross the aligned river.
   // This keeps each deck oriented to its real road segment rather than placing bridges by eye.
   const bridgeConcrete=flat(0x777a78), bridgeAsphalt=flat(0x303438), bridgeWalk=flat(0xb9b5aa);
