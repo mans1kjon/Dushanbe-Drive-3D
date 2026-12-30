@@ -102,7 +102,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   skyTexture.anisotropy = 4;
   const skyMaterial = new THREE.MeshBasicMaterial({
     map: skyTexture, color: 0xffffff, side: THREE.BackSide,
-    depthWrite: false, fog: false
+    depthWrite: false, fog: false, toneMapped: false
   });
   const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1200,48,24),skyMaterial);
   skyDome.name = 'Original archive cloud panorama sky dome';
