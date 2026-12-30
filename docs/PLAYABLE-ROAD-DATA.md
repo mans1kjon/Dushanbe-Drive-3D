@@ -25,3 +25,7 @@ When the playable-area fetch is run, the validation workflow now publishes three
 - `osm-playable-road-audit`: distance statistics and nearest-road examples comparing the OSM vertices with the current game road graph.
 
 Review the candidate paths and audit report together before integrating any road geometry into the 3D scene. The audit does not modify the playable road graph.
+
+## Geometry review checkpoint
+
+The first full playable-area fetch returned 1,168 OSM ways covering approximately 169.2 km of mapped road geometry. Candidate generation is intentionally conservative and produces review-only paths; it does not mean every candidate is safe to add. In particular, short clipped fragments, unnamed service roads, and paths with sparse in-bounds samples must be checked for continuity and junction connectivity before scene integration.
