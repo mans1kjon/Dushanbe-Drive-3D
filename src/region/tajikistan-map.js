@@ -99,6 +99,20 @@ export function openTajikistanMap(data, onClose = () => {}) {
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    ctx.font = '600 9px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const area of (data.adminAreas || []).filter(item => item.adminLevel === '4' && item.name)) {
+      const ring = area.boundary;
+      const lat = ring.reduce((sum, point) => sum + point[0], 0) / ring.length;
+      const lon = ring.reduce((sum, point) => sum + point[1], 0) / ring.length;
+      const [x, y] = project(lat, lon, viewScale, left, top);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(5,12,17,.88)';
+      ctx.strokeText(area.name, x, y);
+      ctx.fillStyle = '#e6d0a7';
+      ctx.fillText(area.name, x, y);
+    }
     const roadStyle = {
       trunk: ['#e8b85f', 1.55],
       primary: ['#d99b50', 1.35],
