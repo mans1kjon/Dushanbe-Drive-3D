@@ -73,3 +73,5 @@ button{touch-action:none;user-select:none;-webkit-user-select:none}
 .map-line.primary{background:#e8b85f}.map-line.local{background:#526f7b}
 #countryMapBtn{border-color:#b88a4d;background:#49351fbb;color:#ffdc9b}
 @media(max-width:600px){.country-map-overlay{padding:6px}.country-map-panel{height:100%;border-radius:10px}.country-map-header{padding:12px}.country-map-header strong{font-size:14px}.country-map-footer{gap:9px}.country-map-footer small{width:100%;margin-left:0}}
+
+.map-line.admin{height:0;border-top:1px dashed #b7a58b;background:transparent}
