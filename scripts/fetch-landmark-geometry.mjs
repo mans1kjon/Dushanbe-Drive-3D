@@ -70,7 +70,7 @@ for (const [idText, name] of Object.entries(expected)) {
     osm_type: 'way',
     osm_id: id,
     name,
-    version: way.tags?.version ? Number(way.tags.version) : undefined,
+    version: way.version,
     tags: way.tags ?? {},
     node_count: points.length,
     geometry: points
