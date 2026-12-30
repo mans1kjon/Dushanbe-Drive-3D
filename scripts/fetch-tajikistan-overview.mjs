@@ -8,7 +8,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 
 // OSM administrative relation for Tajikistan; major roads only keep the atlas layer lightweight.
-const COUNTRY_RELATION_ID = 214626; // Country-wide overview: primary through tertiary roads and settlements.
+const COUNTRY_RELATION_ID = 214626; // Include oblast and district outlines in the national atlas extract. // Country-wide overview: primary through tertiary roads and settlements.
 const QUERY = `[out:json][timeout:240];
 rel(${COUNTRY_RELATION_ID})->.country;
 .country map_to_area->.countryArea;
