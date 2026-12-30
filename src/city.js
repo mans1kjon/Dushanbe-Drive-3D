@@ -8,6 +8,7 @@ import { createKokhiNavruz } from './landmarks/kokhi-navruz.js';
 import { createNationalMuseum } from './landmarks/national-museum.js';
 import { createAmphitheater } from './landmarks/amphitheater.js';
 import { createHyattRegency } from './landmarks/hyatt-regency.js';
+import { createAyniOpera, createAntiquitiesMuseum } from './landmarks/civic-landmarks.js';
 import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
@@ -23,8 +24,22 @@ const baseCityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
 const nationalMuseumFootprint = (osmBuildingSupplement.buildings || []).find(building => building.osmId === 1375031751);
 const amphitheaterFootprint = (osmBuildingSupplement.buildings || []).find(building => building.osmId === 520877990);
 const hyattFootprint = (osmBuildingSupplement.buildings || []).find(building => building.osmId === 538492475);
+const antiquitiesMuseumFootprint = {
+  osmId: OSM_LANDMARKS.antiquitiesMuseum.osmId,
+  p: OSM_LANDMARKS.antiquitiesMuseum.geometry.map(([lat, lon]) => {
+    const point = projectWgs84(lat, lon); return [point.x, point.z];
+  }),
+  h: 10
+};
+const ayniOperaFootprint = {
+  osmId: OSM_LANDMARKS.ayniOpera.osmId,
+  p: OSM_LANDMARKS.ayniOpera.geometry.map(([lat, lon]) => {
+    const point = projectWgs84(lat, lon); return [point.x, point.z];
+  }),
+  h: 17
+};
 const cityBuildings = [...mappedBuildings, ...(osmBuildingSupplement.buildings || []).filter(building =>
-  building.osmId !== 1375031751 && building.osmId !== 520877990 && building.osmId !== 538492475
+  building.osmId !== 1375031751 && building.osmId !== 520877990 && building.osmId !== 538492475 && building.osmId !== OSM_LANDMARKS.antiquitiesMuseum.osmId && building.osmId !== OSM_LANDMARKS.ayniOpera.osmId
 )];
 // Prefer node-split OSM segments for junction routing; keep the render paths intact.
 const baseTrafficRoads = [...mappedRoads, ...(osmRoadSupplement.trafficRoads || osmRoadSupplement.roads || [])];
@@ -1934,6 +1949,8 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   if (hyattFootprint) {
     city.add(createHyattRegency(hyattFootprint));
   }
+  city.add(createAntiquitiesMuseum(antiquitiesMuseumFootprint));
+  city.add(createAyniOpera(ayniOperaFootprint));
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
