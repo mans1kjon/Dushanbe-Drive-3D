@@ -81,7 +81,13 @@ try {
   }
 
   await page.locator('#countryMapBtn').click();
-  await page.locator('#tajikistanMapOverlay').waitFor({ timeout: 30000 });
+  try {
+    await page.locator('#tajikistanMapOverlay').waitFor({ timeout: 30000 });
+  } catch (error) {
+    throw new Error('Tajikistan map overlay did not open: ' + error.message +
+      '\\nPage errors:\\n' + errors.join('\\n') +
+      '\\nConsole messages:\\n' + messages.map(message => '[' + message.type + '] ' + message.text).join('\\n'));
+  }
   const atlasCounts = await page.locator('#tajikistanMapOverlay').evaluate(node => ({
     roads: Number(node.dataset.roadCount),
     places: Number(node.dataset.placeCount),
