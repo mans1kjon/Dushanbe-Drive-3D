@@ -77,6 +77,7 @@ for (let i=0;i<10;i++) {
 const facadeColors=[0xd5c5aa,0xc8c7bd,0xe0d5c2,0xb8c6c8,0xcbb99f,0xb9b4a8];
 const glass=material(0x35566a,.28,.18), darkGlass=material(0x243d4c,.25,.2), trim=material(0xeee4d2);
 const balconyConcrete=material(0xb7afa1,.82), balconyMetal=material(0x555e60,.48,.62);
+const acCase=material(0xd0d0c8,.78), acGrille=material(0x737a7c,.72), roofConcrete=material(0xaaa397,.9);
 for (const side of [-1,1]) {
   for (let i=0;i<24;i++) {
     const z=65-i*39;
@@ -107,10 +108,27 @@ for (const side of [-1,1]) {
           block(.035,.52,.035,balconyMetal,wx-.68+rail*.34,wy-.51,balconyZ-.37,building);
         }
       }
+      // Exterior split-system AC units, common on residential facades.
+      if (row > 0 && (i * 3 + row + col) % 7 === 0) {
+        const acY = wy - 1.05;
+        block(.78,.38,.28,acCase,wx,acY,-d/2-.24,building);
+        block(.54,.22,.035,acGrille,wx,acY,-d/2-.405,building);
+        block(.08,.44,.08,roofConcrete,wx-.31,acY-.39,-d/2-.23,building);
+        block(.08,.44,.08,roofConcrete,wx+.31,acY-.39,-d/2-.23,building);
+      }
     }
     for(let row=0;row<rows;row++) for(let col=0;col<2;col++) {
       const wz=-d/2+2+col*(d-4);
       block(.09,1.35,1.2,0x3b5a6c,side*(w/2+.06),2.2+row*2.8,wz,building);
+    }
+    // Low roof parapets and compact rooftop service equipment.
+    block(w+.35,.42,.32,roofConcrete,0,h+.43,-d/2,building);
+    block(w+.35,.42,.32,roofConcrete,0,h+.43,d/2,building);
+    block(.32,.42,d,roofConcrete,-w/2,h+.43,0,building);
+    block(.32,.42,d,roofConcrete,w/2,h+.43,0,building);
+    if (i % 3 === 0) {
+      block(1.35,.72,1.05,acCase,w*.22,h+.82,d*.12,building);
+      block(.92,.12,.72,acGrille,w*.22,h+1.2,d*.12,building);
     }
     block(w*.72,2.2,.12,0x263e4b,0,1.35,-d/2-.16,building);
     block(w*.76,.16,.6,0xb28c5e,0,2.55,-d/2-.22,building);
