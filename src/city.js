@@ -27,7 +27,7 @@ const cityBuildings = [...mappedBuildings, ...(osmBuildingSupplement.buildings |
 // Prefer node-split OSM segments for junction routing; keep the render paths intact.
 const baseTrafficRoads = [...mappedRoads, ...(osmRoadSupplement.trafficRoads || osmRoadSupplement.roads || [])];
 
-export function initCity({ scene, car, camera, sun, toast }) {
+export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }) {
   // Keep rendered and traffic graphs separate: OSM paths are rendered whole,
   // while traffic paths are split at shared OSM junction nodes.
   const cityRoads = [...baseCityRoads];
@@ -2169,7 +2169,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Night mode
   const hemi = scene.children.find(o => o.isHemisphereLight);
-  const day = { sun: sun.intensity, hemi: hemi.intensity, sky: scene.background.getHex() };
+  const day = { sun: sun.intensity, hemi: hemi.intensity, sky: scene.background.getHex(), environmentIntensity: scene.environmentIntensity };
   let night = false;
   document.querySelector('.utility').insertAdjacentHTML('beforeend', '<button id="nightBtn">НОЧЬ</button>');
   const nightButton = document.querySelector('#nightBtn');
@@ -2177,12 +2177,17 @@ export function initCity({ scene, car, camera, sun, toast }) {
     night = !night; nightButton.textContent = night ? 'ДЕНЬ' : 'НОЧЬ';
     const sky = night ? 0x0b1426 : day.sky;
     scene.background.setHex(sky); scene.fog.color.setHex(sky);
-    scene.environmentIntensity = night ? .16 : .38;
+    if (setEnvironmentNight) setEnvironmentNight(night);
+    else scene.environmentIntensity = night ? .52 : day.environmentIntensity;
     sun.intensity = night ? .55 : day.sun; hemi.intensity = night ? 1 : day.hemi;
     walls.emissive.setHex(night ? 0xffffff : 0x000000);
     bulb.color.setHex(night ? 0xffd98c : 0x9a9890);
     shopMat.emissive.setHex(night ? 0x6b4a1c : 0x000000);
-    if (night !== car.children.some(o => o.isSpotLight && o.intensity > 0)) document.querySelector('#lightsBtn').click();
+    let playerHeadlightsOn = false;
+    car.traverse(object => {
+      if (object.isSpotLight && object.visible && object.intensity > 0) playerHeadlightsOn = true;
+    });
+    if (night !== playerHeadlightsOn) document.querySelector('#lightsBtn').click();
     toast(night ? 'Ночной Душанбе' : 'День');
   });
 
