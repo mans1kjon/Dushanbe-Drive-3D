@@ -60,22 +60,33 @@ for (const way of source.ways) {
   });
   if (path.length >= 2) topologyPaths.push({ wayId: way.osm_id, highway: way.highway, path });
 }
-const parent = topologyPaths.map((_, index) => index);
+const topologyWays = source.ways.filter(way => topologyClasses.has(way.highway)).map(way => ({
+  wayId: way.osm_id,
+  nodeIds: Array.isArray(way.node_ids) && way.node_ids.length === way.geometry.length
+    ? way.geometry.flatMap((point, index) => {
+        const projected = projectWgs84(point.lat, point.lon);
+        return projected.x >= bounds.minX && projected.x <= bounds.maxX && projected.z >= bounds.minZ && projected.z <= bounds.maxZ
+          ? [way.node_ids[index]] : [];
+      })
+    : []
+}));
+const parent = topologyWays.map((_, index) => index);
 const findRoot = index => { while (parent[index] !== index) { parent[index] = parent[parent[index]]; index = parent[index]; } return index; };
-const endpointOwners = new Map();
-const endpointKey = point => `${Math.round(point.x / 2)},${Math.round(point.z / 2)}`;
-topologyPaths.forEach((entry, index) => {
-  for (const point of [entry.path[0], entry.path.at(-1)]) {
-    const key = endpointKey(point);
-    if (endpointOwners.has(key)) {
-      const a = findRoot(index), b = findRoot(endpointOwners.get(key));
+const nodeOwners = new Map();
+let sharedNodeCount = 0;
+topologyWays.forEach((entry, index) => {
+  for (const nodeId of entry.nodeIds) {
+    if (nodeOwners.has(nodeId)) {
+      sharedNodeCount++;
+      const a = findRoot(index), b = findRoot(nodeOwners.get(nodeId));
       if (a !== b) parent[a] = b;
-    } else endpointOwners.set(key, index);
+    } else nodeOwners.set(nodeId, index);
   }
 });
 const componentSizes = new Map();
-topologyPaths.forEach((_, index) => { const root = findRoot(index); componentSizes.set(root, (componentSizes.get(root) ?? 0) + 1); });
+topologyWays.forEach((_, index) => { const root = findRoot(index); componentSizes.set(root, (componentSizes.get(root) ?? 0) + 1); });
 const componentDistribution = [...componentSizes.values()].sort((a, b) => b - a);
+const waysWithoutNodeIds = topologyWays.filter(entry => entry.nodeIds.length === 0).length;
 const candidateWays = [];
 for (const way of source.ways) {
   if (!includedClasses.has(way.highway)) continue;
@@ -142,11 +153,12 @@ const result = {
     }:null
   },
   osmRoadTopology: {
-    includedWayCount: new Set(topologyPaths.map(path => path.wayId)).size,
-    clippedPathCount: topologyPaths.length,
+    includedWayCount: topologyWays.length,
     connectedComponentCount: componentDistribution.length,
     largestComponents: componentDistribution.slice(0, 10),
-    endpointSnapToleranceM: 2
+    sharedOsmNodeReferences: sharedNodeCount,
+    waysWithoutUsableNodeIds,
+    connectivityMethod: 'shared OSM node IDs within playable bounds'
   },
   unmatchedMajorRoadCandidates:candidateWays.length,
   nearestExamples:nearestExamples.map(item=>({
