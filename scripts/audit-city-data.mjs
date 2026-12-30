@@ -1,6 +1,8 @@
 import { roads, buildings } from '../src/city-data.js';
 import { OSM_LANDMARKS } from '../src/landmarks/osm-landmark-geometry.js';
 
+// Fresh OSM road candidates are checked separately against these building footprints.
+
 const errors = [];
 let roadSegments = 0;
 let roadLength = 0;
