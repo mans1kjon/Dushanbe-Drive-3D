@@ -55,6 +55,9 @@ jobs:
       - name: Build collision-audited OSM road supplement
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
         run: npm run build:osm-road-supplement
+      - name: Audit junction-split OSM traffic network
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
+        run: npm run audit:road-network
       - name: Commit OSM road supplement to feature branch
         if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-osm-roads]') }}
         run: |
