@@ -1613,7 +1613,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     cars.forEach(c => {
       if (c.isBus) return; // retain the dedicated city-bus model
       const vehicle = fleet[c.routeId % fleet.length];
-      const original = createOriginalVehicleInstance(vehicle);
+      const original = createOriginalVehicleInstance(vehicle, c.routeId);
       for (const child of [...c.mesh.children]) {
         c.mesh.remove(child);
         child.traverse(object => {
