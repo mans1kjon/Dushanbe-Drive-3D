@@ -1826,6 +1826,21 @@ export function initCity({ scene, car, camera, sun, toast }) {
     ahead(bus, point[0], point[1], 58)
   );
   let trafficBlinkClock = 0;
+  const updateTurnSignals = c => {
+    if (!c.turnBlend || !c.road) return;
+    const a = c.road.p[c.i], b = c.road.p[c.i + c.dir];
+    if (!a || !b) return;
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const dx = (b[0] - a[0]) / length, dz = (b[1] - a[1]) / length;
+    const cross = c.turnBlend.dx * dz - c.turnBlend.dz * dx;
+    const left = cross < -.08, right = cross > .08;
+    const blinkOn = Math.floor(trafficBlinkClock / 28) % 2 === 0;
+    if (c.originalModel) c.originalModel.setIndicators(left, right, blinkOn);
+    if (c.busLights) {
+      c.busLights.indicatorLeft.emissiveIntensity = left && blinkOn ? 1.8 : .08;
+      c.busLights.indicatorRight.emissiveIntensity = right && blinkOn ? 1.8 : .08;
+    }
+  };
   function drive(dt) {
     trafficBlinkClock += dt;
     for (const c of cars) {
@@ -1850,6 +1865,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         c.busLights.indicatorLeft.emissiveIntensity = .08;
         c.busLights.indicatorRight.emissiveIntensity = .08;
       }
+      updateTurnSignals(c);
       c.signalStopped = false;
       if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && o.mesh.visible && ahead(c, o.x, o.z, trafficGap))) {
         c.wait = (c.wait || 0) + dt;
@@ -1869,19 +1885,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         for (const wheel of c.busWheels) wheel.rotateY(wheelRotation);
       }
       const segmentLength = place_(c);
-      if (c.turnBlend) {
-        const a = c.road.p[c.i], b = c.road.p[c.i + c.dir];
-        const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        const dx = (b[0] - a[0]) / length, dz = (b[1] - a[1]) / length;
-        const cross = c.turnBlend.dx * dz - c.turnBlend.dz * dx;
-        const left = cross < -.08, right = cross > .08;
-        const blinkOn = Math.floor(trafficBlinkClock / 28) % 2 === 0;
-        if (c.originalModel) c.originalModel.setIndicators(left, right, blinkOn);
-        if (c.busLights) {
-          c.busLights.indicatorLeft.emissiveIntensity = left && blinkOn ? 1.8 : .08;
-          c.busLights.indicatorRight.emissiveIntensity = right && blinkOn ? 1.8 : .08;
-        }
-      }
+      updateTurnSignals(c);
       // Approach mapped bus stops with progressive braking, then dwell briefly.
       // A stop is considered served once, preventing the bus from repeatedly
       // braking at the same platform after it pulls away.
