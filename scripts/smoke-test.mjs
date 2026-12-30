@@ -68,7 +68,12 @@ try {
   await page.locator('#cityBtn').click();
   await page.waitForTimeout(300);
   await page.locator('#cityBtn').click();
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(700);
+
+  await page.locator('#countryMapBtn').click();
+  await page.locator('#tajikistanMapOverlay').waitFor({ timeout: 15000 });
+  await page.locator('.country-map-close').click();
+  await page.waitForTimeout(1200);
 
   await page.locator('#reset').click();
   await page.waitForTimeout(250);
