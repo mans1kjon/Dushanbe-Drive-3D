@@ -5,7 +5,7 @@ import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const completeRoads = [...roads, ...osmRoadSupplement.roads];
 
-// Fresh OSM road candidates, shared-node traffic segments, connectors, and landmark footprints are validated before scene integration.
+// Fresh OSM road candidates, shared-node traffic segments, connectors, and landmark footprints are validated before scene integration; refresh the generated network artifact.
 
 const errors = [];
 let roadSegments = 0;
