@@ -60,24 +60,28 @@ for (const way of source.ways) {
   });
   if (path.length >= 2) topologyPaths.push({ wayId: way.osm_id, highway: way.highway, path });
 }
-const topologyWays = source.ways.filter(way => topologyClasses.has(way.highway)).map(way => ({
-  wayId: way.osm_id,
-  nodeIds: Array.isArray(way.node_ids) && way.node_ids.length === way.geometry.length
+const topologySourceWays = source.ways.filter(way => topologyClasses.has(way.highway)).map(way => {
+  const hasAlignedNodeIds = Array.isArray(way.node_ids) && way.node_ids.length === way.geometry.length && way.node_ids.length > 0;
+  const playableNodeIds = hasAlignedNodeIds
     ? way.geometry.flatMap((point, index) => {
         const projected = projectWgs84(point.lat, point.lon);
         return projected.x >= bounds.minX && projected.x <= bounds.maxX && projected.z >= bounds.minZ && projected.z <= bounds.maxZ
           ? [way.node_ids[index]] : [];
       })
-    : []
-}));
+    : [];
+  return { wayId: way.osm_id, hasAlignedNodeIds, nodeIds: playableNodeIds };
+});
+const topologyWays = topologySourceWays.filter(entry => entry.nodeIds.length > 0);
 const parent = topologyWays.map((_, index) => index);
 const findRoot = index => { while (parent[index] !== index) { parent[index] = parent[parent[index]]; index = parent[index]; } return index; };
 const nodeOwners = new Map();
-let sharedNodeCount = 0;
+const nodeWayCounts = new Map();
+let sharedNodeReferences = 0;
 topologyWays.forEach((entry, index) => {
   for (const nodeId of entry.nodeIds) {
+    nodeWayCounts.set(nodeId, (nodeWayCounts.get(nodeId) ?? 0) + 1);
     if (nodeOwners.has(nodeId)) {
-      sharedNodeCount++;
+      sharedNodeReferences++;
       const a = findRoot(index), b = findRoot(nodeOwners.get(nodeId));
       if (a !== b) parent[a] = b;
     } else nodeOwners.set(nodeId, index);
@@ -86,7 +90,9 @@ topologyWays.forEach((entry, index) => {
 const componentSizes = new Map();
 topologyWays.forEach((_, index) => { const root = findRoot(index); componentSizes.set(root, (componentSizes.get(root) ?? 0) + 1); });
 const componentDistribution = [...componentSizes.values()].sort((a, b) => b - a);
-const waysWithoutNodeIds = topologyWays.filter(entry => entry.nodeIds.length === 0).length;
+const waysWithoutSourceNodeIds = topologySourceWays.filter(entry => !entry.hasAlignedNodeIds).length;
+const waysWithoutPlayableNodeIds = topologySourceWays.filter(entry => entry.hasAlignedNodeIds && entry.nodeIds.length === 0).length;
+const sharedPlayableNodeIds = [...nodeWayCounts.values()].filter(count => count > 1).length;
 const candidateWays = [];
 for (const way of source.ways) {
   if (!includedClasses.has(way.highway)) continue;
@@ -156,9 +162,12 @@ const result = {
     includedWayCount: topologyWays.length,
     connectedComponentCount: componentDistribution.length,
     largestComponents: componentDistribution.slice(0, 10),
-    sharedOsmNodeReferences: sharedNodeCount,
-    waysWithoutUsableNodeIds: waysWithoutNodeIds,
-    connectivityMethod: 'shared OSM node IDs within playable bounds'
+    uniquePlayableNodeIds: nodeOwners.size,
+    sharedPlayableNodeIds,
+    sharedOsmNodeReferences: sharedNodeReferences,
+    waysWithoutSourceNodeIds,
+    waysWithoutPlayableNodeIds,
+    connectivityMethod: 'shared OSM node IDs within playable bounds; ways without in-bounds nodes excluded'
   },
   unmatchedMajorRoadCandidates:candidateWays.length,
   nearestExamples:nearestExamples.map(item=>({
