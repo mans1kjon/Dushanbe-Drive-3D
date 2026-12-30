@@ -1,7 +1,20 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
 
+const buildingSupplement = JSON.parse(readFileSync(new URL('../src/buildings/osm-building-supplement.json', import.meta.url), 'utf8'));
+const nationalAtlas = JSON.parse(readFileSync(new URL('../src/region/tajikistan-overview.json', import.meta.url), 'utf8'));
+if ((buildingSupplement.buildings?.length || 0) < 3000) {
+  throw new Error('3D city building supplement is incomplete: ' + (buildingSupplement.buildings?.length || 0));
+}
+if ((nationalAtlas.roads?.length || 0) < 8000 || (nationalAtlas.places?.length || 0) < 2000 ||
+    (nationalAtlas.adminAreas?.length || 0) < 5) {
+  throw new Error('National Tajikistan atlas dataset is incomplete: ' + JSON.stringify({
+    roads: nationalAtlas.roads?.length || 0,
+    places: nationalAtlas.places?.length || 0,
+    adminAreas: nationalAtlas.adminAreas?.length || 0
+  }));
+}
 mkdirSync('artifacts', { recursive: true });
 const server = await preview({
   preview: { host: '127.0.0.1', port: 4173, strictPort: true },
@@ -149,7 +162,7 @@ try {
     throw new Error('One or more game UI components are missing: ' + JSON.stringify(state));
   }
   if (errors.length) throw new Error('Browser runtime errors:\n' + errors.join('\n'));
-  console.log(JSON.stringify({ status: 'passed', state, minimapStats, vehicleMessages, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ status: 'passed', state, minimapStats, vehicleMessages, cityBuildings: buildingSupplement.buildings.length, nationalAtlas: { roads: nationalAtlas.roads.length, places: nationalAtlas.places.length, adminAreas: nationalAtlas.adminAreas.length }, consoleErrors: errors }, null, 2));
 } finally {
   if (browser) await browser.close();
   await server.close();
