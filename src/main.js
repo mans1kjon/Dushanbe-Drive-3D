@@ -6,6 +6,7 @@ import { createInterior } from './interior.js';
 import { initMiniMap } from './minimap.js';
 import { initMediaCenter } from './media-center.js';
 import { initCity } from './city.js';
+import { createAsphaltMaterial } from './asphalt.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
@@ -46,6 +47,7 @@ sun.shadow.camera.top = 75; sun.shadow.camera.bottom = -75;
 scene.add(sun);
 
 const material = (color, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const boulevardAsphalt = createAsphaltMaterial(THREE, { repeatX: 1.5, repeatY: 100, worldScale: .2 });
 function mesh(geometry, mat, parent, x=0, y=0, z=0) {
   const m = new THREE.Mesh(geometry, mat); m.position.set(x,y,z);
   m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
@@ -56,7 +58,7 @@ function block(w,h,d,color,x,y,z,parent=scene) {
 
 const ground = mesh(new THREE.PlaneGeometry(1200,1200), material(0x657c62), scene, 0,-.18,0);
 ground.rotation.x = -Math.PI/2;
-block(18,.22,1000,0x303338,0,-.04,-350);
+mesh(new THREE.BoxGeometry(18,.22,1000), boulevardAsphalt, scene, 0,-.04,-350);
 block(1.2,.16,1000,0x77766f, -9.4,-.02,-350);
 block(1.2,.16,1000,0x77766f, 9.4,-.02,-350);
 for (let z=100; z>-900; z-=13) block(.18,.025,6.2,0xf0e6c9,0,.085,z);
