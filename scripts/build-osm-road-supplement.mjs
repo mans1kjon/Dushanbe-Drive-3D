@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
+// Build separate render and junction-split traffic graphs from the same OSM ways.
+
 const candidatePath = new URL('../src/roads/osm-playable-road-candidates.json', import.meta.url);
 const rawPath = new URL('../src/roads/osm-playable-city.json', import.meta.url);
 const outputPath = new URL('../src/roads/osm-road-supplement.json', import.meta.url);
