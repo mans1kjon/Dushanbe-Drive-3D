@@ -59,8 +59,10 @@ export function initMiniMap(traffic, getCarState, roads = []) {
         const position = vehicle.position;
         const [px, py] = project(position.x, position.z);
         if (px < -8 || px > w + 8 || py < -8 || py > h + 8) continue;
-        ctx.fillStyle = '#e2a34e';
-        ctx.fillRect(px - 2.2, py - 3.8, 4.4, 7.6);
+        ctx.fillStyle = vehicle.isBus ? '#55b8e8' : '#e2a34e';
+        const markerWidth = vehicle.isBus ? 5.6 : 4.4;
+        const markerHeight = vehicle.isBus ? 9.2 : 7.6;
+        ctx.fillRect(px - markerWidth / 2, py - markerHeight / 2, markerWidth, markerHeight);
       }
       ctx.restore();
       ctx.save();
