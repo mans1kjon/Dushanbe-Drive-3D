@@ -1990,7 +1990,11 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   );
   let trafficBlinkClock = 0;
   const updateTurnSignals = c => {
-    if (!c.turnBlend || !c.road) return;
+    if (!c.turnBlend || !c.road) {
+            if (c.busLights) {
+      }
+      return;
+    }
     const a = c.road.p[c.i], b = c.road.p[c.i + c.dir];
     if (!a || !b) return;
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
