@@ -1,4 +1,7 @@
 name: Validate Dushanbe Drive city update
+concurrency:
+  group: dushanbe-city-data-${{ github.ref }}
+  cancel-in-progress: false
 on:
   push:
     branches:
@@ -95,9 +98,16 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Add OSM Tajikistan country overview map data"
-            git fetch origin "$GITHUB_REF_NAME"
-            git rebase "origin/$GITHUB_REF_NAME"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "$GITHUB_REF_NAME"
+              git rebase "origin/$GITHUB_REF_NAME"
+              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                exit 0
+              fi
+              echo "Branch moved during push; retrying."
+              sleep 3
+            done
+            exit 1
           fi
       - name: Upload Tajikistan overview data
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_tajikistan == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-tajikistan]')) }}
