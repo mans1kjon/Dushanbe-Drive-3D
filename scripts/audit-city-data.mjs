@@ -7,11 +7,13 @@ import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 const completeRoads = [...roads, ...osmRoadSupplement.roads];
 const completeBuildings = [...buildings, ...osmBuildingSupplement.buildings];
 const nationalMuseumFootprint = osmBuildingSupplement.buildings.find(building => building.osmId === 1375031751);
+const amphitheaterFootprint = osmBuildingSupplement.buildings.find(building => building.osmId === 520877990);
 
 // Fresh OSM road candidates, shared-node traffic segments, connectors, and landmark footprints are validated before scene integration; refresh the generated network artifact.
 
 const errors = [];
 if (!nationalMuseumFootprint || nationalMuseumFootprint.p.length < 4) errors.push('National Museum OSM footprint is missing or incomplete');
+if (!amphitheaterFootprint || amphitheaterFootprint.p.length < 8) errors.push('Amphitheatre OSM footprint is missing or incomplete');
 let roadSegments = 0;
 let roadLength = 0;
 let zeroLengthSegments = 0;
@@ -159,6 +161,7 @@ console.log(JSON.stringify({
   OSMBuildingSupplement: osmBuildingSupplement.buildings.length,
   OSMBuildingFootprintAreaM2: osmBuildingSupplement.totalFootprintAreaM2,
   customNationalMuseumFootprint: Boolean(nationalMuseumFootprint),
+  customAmphitheaterFootprint: Boolean(amphitheaterFootprint),
   OSMRoadSupplement: osmRoadSupplement.roads.length,
   OSMRoadSupplementLengthMeters: osmRoadSupplement.totalLengthM,
   OSMlandmarks: Object.keys(OSM_LANDMARKS).length,
