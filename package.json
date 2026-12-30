@@ -11,7 +11,8 @@
     "audit:corridor": "node scripts/audit-somoni-corridor.mjs",
     "fetch:corridor": "node scripts/fetch-somoni-corridor.mjs",
     "fetch:playable-roads": "node scripts/fetch-playable-city-roads.mjs",
-    "audit:playable-roads": "node scripts/audit-playable-city-roads.mjs"
+    "audit:playable-roads": "node scripts/audit-playable-city-roads.mjs",
+    "audit:vehicles": "node scripts/audit-vehicle-fleet.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",
