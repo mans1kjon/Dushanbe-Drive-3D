@@ -1,0 +1,75 @@
+import { mkdirSync } from 'node:fs';
+import { preview } from 'vite';
+import { chromium } from 'playwright';
+
+mkdirSync('artifacts', { recursive: true });
+const server = await preview({
+  preview: { host: '127.0.0.1', port: 4173, strictPort: true },
+  logLevel: 'silent'
+});
+let browser;
+try {
+  browser = await chromium.launch({
+    headless: true,
+    args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
+  });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const errors = [];
+  const messages = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    messages.push({ type: message.type(), text: message.text() });
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  await page.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
+  await page.locator('#game canvas').waitFor({ timeout: 20000 });
+  await page.locator('#garageBtn').waitFor({ timeout: 10000 });
+  await page.waitForTimeout(16000);
+
+  const playerLoaded = messages.some(message => message.text.includes('Original sedan installed as player vehicle'));
+  const trafficLoaded = messages.some(message => message.text.includes('Original traffic fleet loaded'));
+  if (!playerLoaded) throw new Error('Original player vehicle did not finish loading from traffic.bin');
+  if (!trafficLoaded) throw new Error('Original traffic fleet did not finish loading from traffic.bin');
+
+  const vehicleMessages = [];
+  for (let index = 0; index < 5; index++) {
+    await page.locator('#garageBtn').click();
+    await page.waitForTimeout(250);
+    vehicleMessages.push(await page.locator('#toast').textContent());
+  }
+  if (vehicleMessages.some(message => !message?.includes('Автомобиль:'))) {
+    throw new Error('Garage did not cycle through the original vehicle models');
+  }
+
+  await page.locator('#lightsBtn').click();
+  await page.locator('#nightButton').click();
+  await page.waitForTimeout(500);
+  await page.locator('#nightButton').click();
+  await page.locator('#cityBtn').click();
+  await page.waitForTimeout(300);
+  await page.locator('#cityBtn').click();
+  await page.waitForTimeout(1500);
+
+  await page.screenshot({ path: 'artifacts/dushanbe-drive-desktop.png' });
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: 'artifacts/dushanbe-drive-mobile.png' });
+
+  const state = await page.evaluate(() => ({
+    canvas: !!document.querySelector('#game canvas'),
+    cityButton: !!document.querySelector('#cityBtn'),
+    garageButton: !!document.querySelector('#garageBtn'),
+    nightButton: !!document.querySelector('#nightButton'),
+    attribution: !!document.querySelector('#osm-attribution'),
+    speed: document.querySelector('#speed')?.textContent || null
+  }));
+  if (!state.canvas || !state.cityButton || !state.garageButton || !state.nightButton || !state.attribution) {
+    throw new Error('One or more game UI components are missing: ' + JSON.stringify(state));
+  }
+  if (errors.length) throw new Error('Browser runtime errors:\n' + errors.join('\n'));
+  console.log(JSON.stringify({ status: 'passed', state, vehicleMessages, consoleErrors: errors }, null, 2));
+} finally {
+  if (browser) await browser.close();
+  await server.close();
+}
