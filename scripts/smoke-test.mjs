@@ -59,7 +59,7 @@ try {
   await page.locator('#tajikistanMapOverlay').waitFor({ state: 'detached' });
 
   await page.locator('#lightsBtn').click();
-  await page.locator('#nightButton').click();
+  await page.locator('#nightBtn').click();
   await page.waitForTimeout(500);
   await page.locator('#nightButton').click();
   await page.locator('#cityBtn').click();
@@ -77,7 +77,7 @@ try {
     minimap: !!document.querySelector('#miniMapCanvas') && document.querySelector('#miniMapCanvas').width > 0,
     cityButton: !!document.querySelector('#cityBtn'),
     garageButton: !!document.querySelector('#garageBtn'),
-    nightButton: !!document.querySelector('#nightButton'),
+    nightButton: !!document.querySelector('#nightBtn'),
     attribution: !!document.querySelector('#osm-attribution'),
     speed: document.querySelector('#speed')?.textContent || null
   }));
