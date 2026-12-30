@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "fetch:landmarks": "node scripts/fetch-landmark-geometry.mjs"
+    "fetch:landmarks": "node scripts/fetch-landmark-geometry.mjs",
+    "audit:corridor": "node scripts/audit-somoni-corridor.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",
