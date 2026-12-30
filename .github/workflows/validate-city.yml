@@ -21,7 +21,7 @@ on:
         default: false
         type: boolean
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -52,12 +52,35 @@ jobs:
       - name: Audit fetched playable-area road alignment
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
         run: npm run audit:playable-roads
+      - name: Build collision-audited OSM road supplement
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
+        run: npm run build:osm-road-supplement
+      - name: Commit OSM road supplement to feature branch
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-osm-roads]') }}
+        run: |
+          if git diff --quiet -- src/roads/osm-road-supplement.json; then
+            echo "No OSM road supplement changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/roads/osm-road-supplement.json
+            git commit -m "Add collision-audited OSM road supplement"
+            git push
+          fi
       - name: Upload playable city road-data artifact
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
         uses: actions/upload-artifact@v4
         with:
           name: osm-playable-city-road-data
           path: src/roads/osm-playable-city.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload collision-audited OSM road supplement
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: osm-road-supplement
+          path: src/roads/osm-road-supplement.json
           if-no-files-found: error
           retention-days: 14
       - name: Upload playable road alignment audit report
