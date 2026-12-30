@@ -132,6 +132,23 @@ for (const side of [-1,1]) {
     }
     block(w*.72,2.2,.12,0x263e4b,0,1.35,-d/2-.16,building);
     block(w*.76,.16,.6,0xb28c5e,0,2.55,-d/2-.22,building);
+    // Selected ground floors become small Dushanbe-style street shops.
+    if (i % 4 === 1 && side === -1) {
+      const shopGlass = new THREE.MeshStandardMaterial({color:0x315568,roughness:.22,metalness:.12});
+      const shopFrame = material(0xddd4c3,.58);
+      const shopWidth = w * .68;
+      block(shopWidth,1.62,.075,0x233e4c,0,1.18,-d/2-.245,building);
+      block(shopWidth-.22,1.38,.055,shopGlass,0,1.22,-d/2-.29,building);
+      block(.11,1.48,.09,shopFrame,0,1.22,-d/2-.335,building);
+      block(.07,1.5,.09,shopFrame,-shopWidth*.25,1.22,-d/2-.335,building);
+      block(.07,1.5,.09,shopFrame,shopWidth*.25,1.22,-d/2-.335,building);
+      // Shallow canopy and slim supports give the storefront readable depth.
+      block(shopWidth+.42,.13,.82,0x9b3e32,0,2.16,-d/2-.58,building);
+      block(shopWidth+.3,.07,.84,0xd7c6a6,0,2.25,-d/2-.58,building);
+      block(.09,2.05,.09,shopFrame,-shopWidth*.48,.98,-d/2-.58,building);
+      block(.09,2.05,.09,shopFrame,shopWidth*.48,.98,-d/2-.58,building);
+      block(shopWidth*.82,.28,.07,0x183a39,0,2.63,-d/2-.31,building);
+    }
   }
 }
 
