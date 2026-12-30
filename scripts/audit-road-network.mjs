@@ -4,7 +4,8 @@ import { roads as mappedRoads } from '../src/city-data.js';
 const supplement = JSON.parse(readFileSync(
   new URL('../src/roads/osm-road-supplement.json', import.meta.url), 'utf8'
 ));
-const roads = [...mappedRoads, ...(supplement.roads || [])];
+const osmTrafficRoads = supplement.trafficRoads || supplement.roads || [];
+const roads = [...mappedRoads, ...osmTrafficRoads];
 const somoniAccessIndex = roads.findIndex(road => road.osmId === 23350911);
 if (somoniAccessIndex >= 0) {
   const somoni = roads[somoniAccessIndex];
@@ -20,7 +21,11 @@ if (somoniAccessIndex >= 0) {
 }
 roads.push({
   n: '', w: 7, highway: 'service', oneway: null, osmId: 'kokhi-navruz-access',
-  p: [[-1576.1, 1265.9], [-1556, 1250], [-1536, 1235], [-1516, 1226]]
+  p: [[-1576.1, 1265.9], [-1556, 1250], [-1536, 1235], [-1516, 1228]]
+});
+roads.push({
+  n: '', w: 8, highway: 'residential', oneway: null, osmId: 'rudaki-istaravshan-link',
+  p: [[40, 843.4], [43, 834], [46.1, 824.6]]
 });
 
 const errors = [];
@@ -100,7 +105,7 @@ const disconnectedComponentDetails = components.slice(1).map(component => ({
 
 console.log(JSON.stringify({
   baseRoadCount: mappedRoads.length,
-  osmSupplementRoadCount: supplement.roads?.length || 0,
+  osmSupplementRoadCount: osmTrafficRoads.length,\n  renderedOsmRoadPathCount: supplement.roads?.length || 0,
   roadCount: roads.length,
   totalRoadLengthM: Math.round(roadLengths.reduce((sum, road) => sum + road.length, 0)),
   uniqueEndpointCount: endpointRoads.size,
