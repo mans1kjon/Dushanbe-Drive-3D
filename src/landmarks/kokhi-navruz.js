@@ -157,7 +157,7 @@ export function createKokhiNavruz(points) {
       cloth.position.set(2.15, y, 0);
       flag.add(cloth);
     }
-    flag.rotation.y = Math.PI / 2;
+    flag.rotation.y = Math.PI;
   }
 
   // Low perimeter garden walls and entrance lamps.
