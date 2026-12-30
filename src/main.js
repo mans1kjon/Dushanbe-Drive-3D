@@ -191,7 +191,13 @@ for(const side of [-1,1]) for(const z of [-1.38,1.38]) {
   const hub=mesh(new THREE.CylinderGeometry(.09,.09,.3,12),paintDark,wheel,0,0,0); hub.rotation.z=Math.PI/2;
 }
 car.position.set(0,0,8);
-const interior=createInterior(car);
+let interior = { setVisible() {} };
+try {
+  interior = createInterior(car) || interior;
+} catch (error) {
+  console.error('Interior initialization failed; continuing with exterior camera.', error);
+  toast('Салон отключён: продолжаем запуск');
+}
 
 const traffic=[];
 for(let i=0;i<10;i++) {
@@ -219,7 +225,13 @@ let toastTimer;
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2200);}
 const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=value;if(value!=='N')reverse=value==='R';if(value==='P')speed=0;},getState:()=>({speed,gear}),toast});
 const media=initMediaCenter({toast});
-const city=initCity({scene,car,camera,sun,toast});
+let city = { update() { return null; } };
+try {
+  city = initCity({scene,car,camera,sun,toast}) || city;
+} catch (error) {
+  console.error('City initialization failed; using lightweight driving scene.', error);
+  toast('Городская сцена не загрузилась: включён базовый режим');
+}
 document.querySelector('#mediaBtn').onclick=()=>media.open('map');
 document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%5;toast(['Камера: сзади','Камера: капот','Камера: дальняя','Вид из салона','Камера: боковая'][cameraMode]);};
 document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
