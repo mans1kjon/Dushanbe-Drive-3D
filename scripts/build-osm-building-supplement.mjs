@@ -86,7 +86,8 @@ const candidates = [];
 for(const way of raw.buildings){
   const tags=way.tags||{},kind=String(tags.building||'').toLowerCase();
   if(!kind||excluded.has(kind)||tags['building:part']==='yes') {excludedType++;continue;}
-  const polygon=simplify(way.geometry.map(({lat,lon})=>{const p=projectWgs84(lat,lon);return [p.x,p.z];}));
+  const polygon=simplify(way.geometry.map(({lat,lon})=>{const p=projectWgs84(lat,lon);return [p.x,p.z];}))
+    .map(point=>[Number(point[0].toFixed(1)),Number(point[1].toFixed(1))]);
   if(polygon.length<3||polygon.some(p=>!p.every(Number.isFinite))){invalid++;continue;}
   const area=areaOf(polygon);
   if(area<12||area>12000){tooSmall++;continue;}
@@ -97,7 +98,7 @@ for(const way of raw.buildings){
 candidates.sort((a,b)=>b.area-a.area);
 for(const candidate of candidates){
   if(base.some(existing=>boxesOverlap(candidate.box,existing.box,1.5)&&
-    (Math.hypot(candidate.center[0]-existing.center[0],candidate.center[1]-existing.center[1])<4.5||
+    (Math.hypot(candidate.center[0]-existing.center[0],candidate.center[1]-existing.center[1])<6||
      pointInPolygon(candidate.center[0],candidate.center[1],existing.polygon)||
      existing.polygon.some(p=>pointInPolygon(p[0],p[1],candidate.polygon)))) ||
     landmarkPolygons.some(existing=>boxesOverlap(candidate.box,existing.box,1)&&
