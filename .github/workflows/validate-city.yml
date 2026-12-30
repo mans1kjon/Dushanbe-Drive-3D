@@ -85,6 +85,20 @@ jobs:
       - name: Fetch country-wide Tajikistan overview
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_tajikistan == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-tajikistan]')) }}
         run: npm run fetch:tajikistan-overview
+      - name: Commit Tajikistan overview to feature branch
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-tajikistan]') }}
+        run: |
+          git add src/region/tajikistan-overview.json
+          if git diff --cached --quiet; then
+            echo "No Tajikistan overview changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Add OSM Tajikistan country overview map data"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
       - name: Upload Tajikistan overview data
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_tajikistan == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-tajikistan]')) }}
         uses: actions/upload-artifact@v4
