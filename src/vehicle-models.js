@@ -63,6 +63,7 @@ function makeMaterials() {
     }
     materials.push(material);
   }
+  materials.push(materials[8].clone(), materials[8].clone()); // 16 left indicator, 17 right indicator
   return materials;
 }
 
@@ -226,8 +227,15 @@ function decodeLod(view, offset, vertexCount, indexCount, type, lod) {
     mergedPositions.set(positions); mergedPositions.set(extraPositions, positions.length);
     const mergedNormals = new Float32Array(normals.length + extraNormals.length);
     mergedNormals.set(normals); mergedNormals.set(extraNormals, normals.length);
+    const mergedMaterialIds = new Uint8Array(vertexCount + panels.length * 4);
+    mergedMaterialIds.set(materialIds);
+    panels.forEach((entry, panelIndex) => mergedMaterialIds.fill(entry.id, vertexCount + panelIndex * 4, vertexCount + (panelIndex + 1) * 4));
+    const mergedAxleCodes = new Uint8Array(vertexCount + panels.length * 4);
+    mergedAxleCodes.set(axleCodes);
     geometry.setAttribute('position', new THREE.BufferAttribute(mergedPositions, 3));
     geometry.setAttribute('normal', new THREE.BufferAttribute(mergedNormals, 3));
+    geometry.setAttribute('sourceMaterialId', new THREE.BufferAttribute(mergedMaterialIds, 1));
+    geometry.setAttribute('sourceAxleCode', new THREE.BufferAttribute(mergedAxleCodes, 1));
     const mergedIndices = new Uint16Array(indices.length + extraIndices.length);
     mergedIndices.set(indices); mergedIndices.set(extraIndices, indices.length);
     geometry.setIndex(new THREE.BufferAttribute(mergedIndices, 1));
@@ -237,10 +245,17 @@ function decodeLod(view, offset, vertexCount, indexCount, type, lod) {
 
   // Every source triangle uses one material ID. Group consecutive triangles
   // by that ID while retaining the original indexed vertex data.
+  const triangleMaterial = triangle => {
+    const ia = indices[triangle * 3], ib = indices[triangle * 3 + 1], ic = indices[triangle * 3 + 2];
+    const id = materialIds[ia];
+    if (id !== 8) return id;
+    const centerX = (positions[ia * 3] + positions[ib * 3] + positions[ic * 3]) / 3;
+    return centerX < 0 ? 16 : 17;
+  };
   let groupStart = 0;
-  let activeId = materialIds[indices[0]];
+  let activeId = indexCount ? triangleMaterial(0) : 0;
   for (let triangle = 1; triangle < indexCount / 3; triangle++) {
-    const nextId = materialIds[indices[triangle * 3]];
+    const nextId = triangleMaterial(triangle);
     if (nextId !== activeId) {
       geometry.addGroup(groupStart, triangle * 3 - groupStart, activeId);
       groupStart = triangle * 3;
@@ -382,6 +397,13 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
     lodMeshes.forEach((mesh, index) => {
       mesh.visible = index === selected;
     });
+  };
+
+  group.setIndicators = (left, right, on) => {
+    instanceMaterials[16].emissiveIntensity = left && on ? 1.65 : 0.03;
+    instanceMaterials[17].emissiveIntensity = right && on ? 1.65 : 0.03;
+    instanceMaterials[16].color.setHex(left && on ? 0xffb12a : 0xff9b20);
+    instanceMaterials[17].color.setHex(right && on ? 0xffb12a : 0xff9b20);
   };
 
   group.updateWheelSpin = (angle) => {
