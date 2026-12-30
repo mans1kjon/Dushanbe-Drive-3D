@@ -985,11 +985,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
     civicBox(1.5,.35,1.5,civicMat(0xb99860,.4,.45),px,8.1,0);
   }
 
-  // Rudaki Park landmark court: a compact, mapped-city feature north of the Ismoili Somoni memorial.
+  // Rudaki Park landmark court: positioned at the mapped Rudaki monument coordinate.
   // The real park's signature composition is the poet's statue, ornamental mosaic arch and fountain.
   // Keep this feature group light and separate from the road/building meshes for mobile performance.
   const rudakiPark = new THREE.Group();
-  rudakiPark.position.set(-76, 0, 350);
+  // Source coordinate 38.5763528, 68.7836056; projected from the Dusti Square anchor.
+  rudakiPark.position.set(-222.3, 0, 454.1);
   city.add(rudakiPark);
   const rpMat = color => new THREE.MeshStandardMaterial({ color, roughness: .82, side: THREE.DoubleSide });
   const rpStone = rpMat(0xc9b99d), rpPaving = rpMat(0xb5a78f), rpDark = rpMat(0x695a48);
