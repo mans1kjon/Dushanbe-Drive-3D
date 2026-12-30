@@ -84,8 +84,25 @@ const corridorTopology = {
     endConnections: endpointLinks[corridorEndpoints.findIndex(e => e.roadIndex === roadIndex && e.end === 'end')].length
   }))
 };
+const anchorThresholdM = 100;
+const anchorCoverage = Object.fromEntries(
+  Object.entries({ west: nearest(project(corridor.west)), east: nearest(project(corridor.east)) })
+    .map(([name, anchor]) => [name, {
+      ...anchor,
+      withinThreshold: anchor.nearestRoadDistanceM <= anchorThresholdM
+    }])
+);
 const result = {
   audit: 'ADB Somoni Avenue corridor coverage',
+  anchorCoverage: {
+    thresholdM: anchorThresholdM,
+    coveredAnchors: Object.values(anchorCoverage).filter(anchor => anchor.withinThreshold).length,
+    totalAnchors: Object.keys(anchorCoverage).length,
+    status: Object.values(anchorCoverage).every(anchor => anchor.withinThreshold)
+      ? 'covered'
+      : 'outside-local-road-network',
+    anchors: anchorCoverage
+  },
   source: 'ADB ESMP Figure 8, schematic/not to scale; endpoint coordinates are approximate',
   roadSegments: roads.length,
   localRoadBoundsMeters: Object.fromEntries(Object.entries(bounds).map(([k,v]) => [k, Number(v.toFixed(1))])),
