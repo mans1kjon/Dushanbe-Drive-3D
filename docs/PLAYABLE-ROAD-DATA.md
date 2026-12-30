@@ -13,3 +13,5 @@ The latest workflow also reports nearest-distance percentiles between OSM road v
 The alignment audit exports a second artifact containing OSM road sections that are likely missing from the current game road graph. It is for review only and is not automatically added to gameplay.
 
 All qualifying candidate ways are retained in the review artifact; no top-N truncation is applied.
+
+The OSM refresh is triggered by a tagged commit so the audit artifacts are regenerated from current OpenStreetMap data.
