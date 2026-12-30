@@ -5,16 +5,26 @@ import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
 import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
+import { createAsphaltMaterial } from './asphalt.js';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 
 export function initCity({ scene, car, camera, sun, toast }) {
   const city = new THREE.Group(); city.position.x = OX; city.visible = false; scene.add(city);
   const flat = color => new THREE.MeshStandardMaterial({ color, roughness: .9, side: THREE.DoubleSide });
+  const asphalt = createAsphaltMaterial(THREE, { worldScale: .2 });
   const geometry = (pos, uv, col) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    else {
+      const roadUv = new Float32Array((pos.length / 3) * 2);
+      for (let i = 0; i < pos.length; i += 3) {
+        roadUv[(i / 3) * 2] = pos[i] * .2;
+        roadUv[(i / 3) * 2 + 1] = pos[i + 2] * .2;
+      }
+      g.setAttribute('uv', new THREE.BufferAttribute(roadUv, 2));
+    }
     if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals(); return g;
   };
@@ -166,7 +176,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Road bridges are generated where mapped road centerlines cross the aligned river.
   // This keeps each deck oriented to its real road segment rather than placing bridges by eye.
-  const bridgeConcrete=flat(0x777a78), bridgeAsphalt=flat(0x303438), bridgeWalk=flat(0xb9b5aa);
+  const bridgeConcrete=flat(0x777a78), bridgeAsphalt=asphalt, bridgeWalk=flat(0xb9b5aa);
   const bridgeRail=new THREE.MeshStandardMaterial({color:0x68716f,roughness:.72,metalness:.28});
   const bridgePostGeo=new THREE.BoxGeometry(.16,1.15,.16);
   const bridgePostMat=bridgeRail;
@@ -195,7 +205,13 @@ export function initCity({ scene, car, camera, sun, toast }) {
     bridge.position.set(x,0,z); bridge.rotation.y=yaw; city.add(bridge);
     const slab=new THREE.Mesh(new THREE.BoxGeometry(w+6,.42,span),bridgeConcrete);
     slab.position.y=-.16; slab.castShadow=true; slab.receiveShadow=true; bridge.add(slab);
-    const deck=new THREE.Mesh(new THREE.BoxGeometry(w,.12,span),bridgeAsphalt);
+    const deckGeometry = new THREE.BoxGeometry(w,.12,span);
+    const deckUv = deckGeometry.getAttribute('uv');
+    for (let ui = 0; ui < deckUv.count; ui++) {
+      deckUv.setXY(ui, deckUv.getX(ui) * w * .2, deckUv.getY(ui) * span * .2);
+    }
+    deckUv.needsUpdate = true;
+    const deck=new THREE.Mesh(deckGeometry,bridgeAsphalt);
     deck.position.y=.11; deck.receiveShadow=true; bridge.add(deck);
     if(w>=10){
       const dashGeo=new THREE.BoxGeometry(.18,.025,3), dashMat=flat(0xe1ded5);
@@ -294,7 +310,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         pos.push(px + sx, y, pz + sz, x + sx, y, z + sz, x - sx, y, z - sz, px + sx, y, pz + sz, x - sx, y, z - sz, px - sx, y, pz - sz);
       });
     }
-    add(geometry(pos), flat(color));
+    add(geometry(pos), color === 0x34373c ? asphalt : flat(color));
   }
   // Raised pedestrian promenades along the wider avenues, kept as one lightweight mesh.
   ribbon(5.5, .018, 0xb8b4a8, 9);
