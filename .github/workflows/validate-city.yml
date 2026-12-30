@@ -22,6 +22,8 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+      - name: Audit Somoni corridor road-data coverage
+        run: npm run audit:corridor
       - name: Refresh OSM landmark outlines (manual opt-in)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true }}
         run: npm run fetch:landmarks
