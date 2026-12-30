@@ -1219,6 +1219,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   civic.add(flagEmblem);
   let flagClock=0;
   civicBox(5.2,.35,.09,civicMat(0xd52b35),-14.35,23.55,-10.01);
+  const gold = civicMat(0xd2a33b,.34,.62), bronze = civicMat(0x8b6844,.55,.28);
   // civic/library building with broad steps, colonnade and a shallow central dome
   civicBox(23,8,11,paleStone,9,4.4,-10);
   civicBox(25,.65,12,darkStone,9,8.65,-10);
@@ -1247,7 +1248,6 @@ export function initCity({ scene, car, camera, sun, toast }) {
   civicCylinder(.18,.22,2.2,civicMat(0xb89555,.35,.6),9,13,-10,10);
   // Ismoil Somoni memorial ensemble: monumental arch, raised statue and golden crown.
   // The 43 m arch and 13 m figure are represented at near-real-world proportions.
-  const gold = civicMat(0xd2a33b,.34,.62), bronze = civicMat(0x8b6844,.55,.28);
   // broad stepped plinth
   civicBox(24,.7,8,monumentShadow,0,.55,14);
   civicBox(21,.55,6.5,plazaStone,0,1.15,14);
