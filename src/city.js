@@ -1083,6 +1083,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
   });
   roofUnitMesh.instanceMatrix.needsUpdate = true;
   roofVentMesh.instanceMatrix.needsUpdate = true;
+  roofUnitMesh.castShadow = roofVentMesh.castShadow = true;
+  roofUnitMesh.receiveShadow = roofVentMesh.receiveShadow = true;
   city.add(roofUnitMesh, roofVentMesh);
 
   const blocked = (x, z) => solids.some(({ p, box }) => {
