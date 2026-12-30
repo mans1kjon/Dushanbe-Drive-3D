@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "fetch:landmarks": "node scripts/fetch-landmark-geometry.mjs",
     "audit:corridor": "node scripts/audit-somoni-corridor.mjs",
-    "fetch:corridor": "node scripts/fetch-somoni-corridor.mjs"
+    "fetch:corridor": "node scripts/fetch-somoni-corridor.mjs",
+    "fetch:playable-roads": "node scripts/fetch-playable-city-roads.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",
