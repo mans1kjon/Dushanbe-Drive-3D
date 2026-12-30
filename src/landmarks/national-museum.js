@@ -24,7 +24,7 @@ export function createNationalMuseum(footprint) {
   const roofMat=new THREE.MeshStandardMaterial({color:0x777b7b,roughness:.84});
   const glassMat=new THREE.MeshPhysicalMaterial({color:0x294453,roughness:.25,metalness:.12});
   const goldMat=new THREE.MeshStandardMaterial({color:0xc59b4e,roughness:.36,metalness:.48});
-  const height=17.5, baseHeight=.8;
+  const height=17.5, baseHeight=.28;
 
   // A thin stone slab fills the exact OSM outline beneath the custom facade.
   const floorContour=local.map(([x,z])=>new THREE.Vector2(x,-z));
