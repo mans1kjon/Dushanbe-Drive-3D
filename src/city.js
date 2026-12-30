@@ -425,12 +425,21 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const timetableCanvas=document.createElement('canvas');timetableCanvas.width=384;timetableCanvas.height=256;
   const timetableCtx=timetableCanvas.getContext('2d');
   timetableCtx.fillStyle='#10251d';timetableCtx.fillRect(0,0,384,256);
-  timetableCtx.fillStyle='#79d69a';timetableCtx.font='bold 28px sans-serif';timetableCtx.fillText('АВТОБУС',22,38);
-  timetableCtx.fillStyle='#ffffff';timetableCtx.font='bold 54px sans-serif';timetableCtx.fillText('12  ·  5  ·  8',22,112);
-  timetableCtx.fillStyle='#a9c7b5';timetableCtx.font='24px sans-serif';timetableCtx.fillText('Ближайший: 2 мин',22,164);
+  timetableCtx.fillStyle='#79d69a';timetableCtx.font='bold 28px sans-serif';timetableCtx.fillText('МАРШРУТЫ',22,38);
+  timetableCtx.fillStyle='#ffffff';timetableCtx.font='bold 54px sans-serif';timetableCtx.fillText('8  ·  18  ·  51',22,112);
+  timetableCtx.fillStyle='#a9c7b5';timetableCtx.font='24px sans-serif';timetableCtx.fillText('ПО РАСПИСАНИЮ',22,164);
   timetableCtx.fillText('ДУШАНБЕ',22,220);
   const timetableTexture=new THREE.CanvasTexture(timetableCanvas);timetableTexture.colorSpace=THREE.SRGBColorSpace;
   const timetableMaterial=new THREE.MeshBasicMaterial({map:timetableTexture});
+  // Physical stop-pole sign, sharing the route information without inventing live ETAs.
+  const stopSignCanvas=document.createElement('canvas');stopSignCanvas.width=192;stopSignCanvas.height=224;
+  const stopSignCtx=stopSignCanvas.getContext('2d');stopSignCtx.fillStyle='#17623e';stopSignCtx.fillRect(0,0,192,224);
+  stopSignCtx.strokeStyle='#f2f0df';stopSignCtx.lineWidth=8;stopSignCtx.strokeRect(8,8,176,208);
+  stopSignCtx.fillStyle='#ffffff';stopSignCtx.textAlign='center';stopSignCtx.font='bold 26px sans-serif';
+  stopSignCtx.fillText('АВТОБУС',96,48);stopSignCtx.font='bold 46px sans-serif';stopSignCtx.fillText('8 · 18',96,112);
+  stopSignCtx.font='bold 38px sans-serif';stopSignCtx.fillText('51',96,164);
+  const stopSignTexture=new THREE.CanvasTexture(stopSignCanvas);stopSignTexture.colorSpace=THREE.SRGBColorSpace;
+  const stopSignMaterial=new THREE.MeshBasicMaterial({map:stopSignTexture});
   const passengerMaterials=[flat(0x355b83),flat(0x8b6048),flat(0x54704d),flat(0x6b526f)];
   const passengerSkin=flat(0xb98261), passengerDark=flat(0x292d32);
   const addPassenger=(parent,x,z,index)=>{
@@ -475,6 +484,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
           stopBox(shelter,2.5,.12,.48,stopBench,0,.58,-.18);
           stopBox(shelter,.55,.8,.12,stopMetal,-2.15,1.45,-.2);
           stopBox(shelter,.38,.42,.04,stopRoof,-2.15,1.72,-.275);
+          const poleSign=new THREE.Mesh(new THREE.PlaneGeometry(.32,.37),stopSignMaterial);
+          poleSign.position.set(-2.15,1.72,-.301);shelter.add(poleSign);
           stopBox(shelter,1.02,.82,.12,stopMetal,2.12,1.92,-.2);
           const screen=new THREE.Mesh(new THREE.PlaneGeometry(.88,.62),timetableMaterial);
           screen.position.set(2.12,1.94,-.267);shelter.add(screen);
@@ -1354,8 +1365,9 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const routeCanvas = document.createElement('canvas'); routeCanvas.width = 512; routeCanvas.height = 128;
   const routeCtx = routeCanvas.getContext('2d');
   routeCtx.fillStyle = '#123c2a'; routeCtx.fillRect(0,0,512,128);
-  routeCtx.fillStyle = '#f4f3df'; routeCtx.font = 'bold 58px sans-serif'; routeCtx.textAlign = 'center';
-  routeCtx.fillText('ДУШАНБЕ',256,82);
+  routeCtx.fillStyle = '#f4f3df'; routeCtx.font = 'bold 68px sans-serif'; routeCtx.textAlign = 'center';
+  routeCtx.fillText('51',256,74);
+  routeCtx.font = 'bold 30px sans-serif'; routeCtx.fillText('ВОСТОК  ↔  ЗАПАД',256,112);
   const routeTexture = new THREE.CanvasTexture(routeCanvas);
   routeTexture.colorSpace = THREE.SRGBColorSpace;
   const routeMaterial = new THREE.MeshBasicMaterial({map:routeTexture});
