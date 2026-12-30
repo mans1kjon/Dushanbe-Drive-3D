@@ -1763,7 +1763,13 @@ export function initCity({ scene, car, camera, sun, toast }) {
       if (c.t >= segmentLength) {
         c.t = 0; c.i += c.dir;
         if (c.i + c.dir < 0 || c.i + c.dir >= c.road.p.length) {
-          const options = ends.get(key(c.road.p[c.i])).filter(o => o.road !== c.road);
+          const connectedOptions = ends.get(key(c.road.p[c.i])).filter(o => o.road !== c.road);
+          // Keep buses on the mapped Somoni corridor through intermediate junctions
+          // whenever the road graph provides a same-name continuation.
+          const corridorOptions = c.isBus && c.road.n.includes('Исмоили Сомонӣ')
+            ? connectedOptions.filter(o => o.road.n.includes('Исмоили Сомонӣ'))
+            : [];
+          const options = corridorOptions.length ? corridorOptions : connectedOptions;
           if (options.length) {
             // Continue through the junction along the most natural direction.
             // This avoids random sharp turns and keeps traffic on connected streets.
