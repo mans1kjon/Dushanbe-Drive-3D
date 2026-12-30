@@ -9,3 +9,5 @@ This file is an audit artifact only. It must not replace `src/city-data.js` unti
 The tagged fetch workflow also runs `npm run audit:playable-roads` and uploads the raw OSM result as a short-lived Actions artifact for review.
 
 The latest workflow also reports nearest-distance percentiles between OSM road vertices and the existing playable road graph.
+
+The alignment audit exports a second artifact containing OSM road sections that are likely missing from the current game road graph. It is for review only and is not automatically added to gameplay.
