@@ -6,11 +6,20 @@ export function createKokhiNavruz(points) {
   if (!Array.isArray(points) || points.length < 4) {
     throw new TypeError('Kokhi Navruz requires a closed projected OSM footprint');
   }
-  const xs = points.map(point => point[0]);
-  const zs = points.map(point => point[1]);
-  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const centerZ = (Math.min(...zs) + Math.max(...zs)) / 2;
-  const local = points.map(([x, z]) => [x - centerX, z - centerZ]);
+  const first = points[0], last = points.at(-1);
+  const ring = Math.hypot(first[0] - last[0], first[1] - last[1]) < .01
+    ? points.slice(0, -1) : points;
+  let twiceArea = 0, centroidX = 0, centroidZ = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const cross = a[0] * b[1] - b[0] * a[1];
+    twiceArea += cross;
+    centroidX += (a[0] + b[0]) * cross;
+    centroidZ += (a[1] + b[1]) * cross;
+  }
+  const centerX = centroidX / (3 * twiceArea);
+  const centerZ = centroidZ / (3 * twiceArea);
+  const local = ring.map(([x, z]) => [x - centerX, z - centerZ]);
   const group = new THREE.Group();
   group.position.set(centerX, 0, centerZ);
   group.name = 'Kokhi Navruz · Dushanbe';
