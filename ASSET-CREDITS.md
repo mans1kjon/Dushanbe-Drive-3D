@@ -22,3 +22,8 @@
 - Geographic road and building data, including the expanded OSM road supplement and landmark outlines, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - License: [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - The game stores a local metric projection of the source geometry and renders it with Three.js. The original OSM data remains credited in the source data files.
+
+## Daylight cloud panorama
+
+- [Table Mountain 2](https://polyhaven.com/a/table_mountain_2), [Farm Field](https://polyhaven.com/a/farm_field), [Aristea Wreck](https://polyhaven.com/a/aristea_wreck), and [Kloppenheim 07](https://polyhaven.com/a/kloppenheim_07), Poly Haven, CC0.
+- A compact 1024×512 WebP sky strip from the original archive's cloud atlas is embedded in `src/sky-texture.js` and used by the camera-following sky dome.
