@@ -55,7 +55,9 @@ export function initMiniMap(traffic, getCarState, roads = []) {
         }
       }
       for (const vehicle of traffic) {
-        const [px, py] = project(vehicle.position.x, vehicle.position.z);
+        if (vehicle.visible === false) continue;
+        const position = vehicle.position;
+        const [px, py] = project(position.x, position.z);
         if (px < -8 || px > w + 8 || py < -8 || py > h + 8) continue;
         ctx.fillStyle = '#e2a34e';
         ctx.fillRect(px - 2.2, py - 3.8, 4.4, 7.6);
