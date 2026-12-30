@@ -27,3 +27,8 @@
 
 - [Table Mountain 2](https://polyhaven.com/a/table_mountain_2), [Farm Field](https://polyhaven.com/a/farm_field), [Aristea Wreck](https://polyhaven.com/a/aristea_wreck), and [Kloppenheim 07](https://polyhaven.com/a/kloppenheim_07), Poly Haven, CC0.
 - A compact 1024×512 WebP sky strip from the original archive's cloud atlas is embedded in `src/sky-texture.js` and used by the camera-following sky dome.
+
+## Street-tree foliage
+
+- [Tree Small 02](https://polyhaven.com/a/tree_small_02), [Island Tree 01](https://polyhaven.com/a/island_tree_01), and [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree), Poly Haven, CC0.
+- The original archive's `boulevard.webp` vegetation atlas supplies a compact alpha-cutout tree billboard in `src/vegetation-texture.js`; the city uses crossed instanced billboards on wider streets.
