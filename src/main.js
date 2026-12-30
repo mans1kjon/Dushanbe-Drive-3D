@@ -516,8 +516,6 @@ function animate(now){
   car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(heading)*speed*1.55*dt*direction,-6.1,6.1);
   car.position.z-=Math.cos(heading)*speed*1.55*dt*direction;
   distance+=speed*1.55*dt*.001;
-  const loop = car.position.z < -304 ? 312 : car.position.z > 40 ? -312 : 0;
-  if (loop) { car.position.z += loop; camera.position.z += loop; traffic.forEach(t => t.position.z += loop); }
   sun.position.z = car.position.z + 22; sun.target.position.z = car.position.z - 8; sun.target.updateMatrixWorld();
   if(!originalPlayerModel) wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*direction;});
   cabin.visible=cameraMode!==3;
