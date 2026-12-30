@@ -21,8 +21,6 @@ export function createKokhiNavruz(points) {
   const centerZ = centroidZ / (3 * twiceArea);
   const local = ring.map(([x, z]) => [x - centerX, z - centerZ]);
   const group = new THREE.Group();
-  const architecture = new THREE.Group();
-  group.add(architecture);
   group.position.set(centerX, 0, centerZ);
   group.name = 'Kokhi Navruz · Dushanbe';
 
