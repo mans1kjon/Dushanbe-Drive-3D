@@ -201,16 +201,55 @@ try {
   toast('Салон отключён: продолжаем запуск');
 }
 
+function createTrafficVehicle(index) {
+ const v=new THREE.Group();
+ const type=index%5;
+ const palette=[0x9b2725,0xd7d5cd,0x243c57,0xb88b45,0x4b6254];
+ const paintTraffic=material(palette[type],.3,.38);
+ const darkTrim=material(0x171c20,.62,.12);
+ const glassTraffic=new THREE.MeshPhysicalMaterial({color:0x203c4c,roughness:.16,metalness:.18,clearcoat:1,transparent:true,opacity:.93});
+ const chromeTraffic=material(0xb7c1c5,.24,.72);
+ const lampTraffic=new THREE.MeshStandardMaterial({color:0xfff0d2,emissive:0x5a4b2e,roughness:.2});
+ const tailTraffic=new THREE.MeshStandardMaterial({color:0x9f1718,emissive:0x360507,roughness:.28});
+ const dims=[
+  {w:1.82,h:.76,l:4.05,cw:1.65,ch:.85,cl:2.05,cy:1.42}, // sedan
+  {w:1.9,h:.92,l:4.25,cw:1.68,ch:.96,cl:2.2,cy:1.55}, // SUV
+  {w:1.76,h:.72,l:3.72,cw:1.58,ch:.76,cl:1.82,cy:1.34}, // hatchback
+  {w:1.84,h:.8,l:4.35,cw:1.62,ch:.84,cl:2.35,cy:1.43}, // estate
+  {w:1.92,h:1.28,l:4.65,cw:1.72,ch:1.12,cl:2.55,cy:1.68} // delivery van
+ ][type];
+ const bodyY=.68+dims.h*.18;
+ mesh(new THREE.BoxGeometry(dims.w,dims.h,dims.l),paintTraffic,v,0,bodyY,0);
+ mesh(new THREE.BoxGeometry(dims.w*.94,.16,dims.l*.88),darkTrim,v,0,.42,0);
+ const cabin=new THREE.Group();v.add(cabin);
+ mesh(new THREE.BoxGeometry(dims.cw,dims.ch,dims.cl),glassTraffic,cabin,0,dims.cy, type===3?.12:0);
+ mesh(new THREE.BoxGeometry(dims.cw+.08,.12,dims.cl+.1),paintTraffic,cabin,0,dims.cy+dims.ch*.48,type===3?.12:0);
+ for(const side of [-1,1]){
+  mesh(new THREE.BoxGeometry(.075,dims.ch*.9,dims.cl*.92),paintTraffic,cabin,side*(dims.cw/2),dims.cy,0);
+  mesh(new THREE.BoxGeometry(.11,.16,.34),paintTraffic,v,side*(dims.w/2+.025),.98,-dims.l*.23);
+  mesh(new THREE.BoxGeometry(.13,.12,.3),chromeTraffic,v,side*(dims.w/2+.03),.91,-dims.l*.23);
+  mesh(new THREE.BoxGeometry(.08,.1,dims.l*.72),chromeTraffic,v,side*(dims.w/2+.02),.59,0);
+ }
+ mesh(new THREE.BoxGeometry(dims.w*.8,.14,.12),darkTrim,v,0,.53,-dims.l/2-.035);
+ mesh(new THREE.BoxGeometry(dims.w*.8,.14,.12),darkTrim,v,0,.53,dims.l/2+.035);
+ for(const side of [-1,1]){
+  mesh(new THREE.BoxGeometry(.42,.18,.07),lampTraffic,v,side*dims.w*.32,.94,-dims.l/2-.075);
+  mesh(new THREE.BoxGeometry(.4,.19,.07),tailTraffic,v,side*dims.w*.32,.92,dims.l/2+.075);
+  mesh(new THREE.BoxGeometry(.24,.12,.08),chromeTraffic,v,side*dims.w*.3,.72,-dims.l/2-.08);
+ }
+ const wheelZ=type===2?[-1.12,1.12]:[-1.35,1.35];
+ for(const side of [-1,1]) for(const z of wheelZ){
+  const wheel=new THREE.Group();v.add(wheel);wheel.position.set(side*(dims.w/2+.015),.48,z);
+  const tyre=mesh(new THREE.CylinderGeometry(type===4?.4:.36,type===4?.4:.36,.25,20),rubber,wheel,0,0,0);tyre.rotation.z=Math.PI/2;
+  const rim=mesh(new THREE.CylinderGeometry(.2,.2,.265,16),chromeTraffic,wheel,0,0,0);rim.rotation.z=Math.PI/2;
+  const hub=mesh(new THREE.CylinderGeometry(.075,.075,.27,12),darkTrim,wheel,0,0,0);hub.rotation.z=Math.PI/2;
+ }
+ return v;
+}
 const traffic=[];
 for(let i=0;i<10;i++) {
- const v=new THREE.Group(); scene.add(v);
- const color=[0x9b2725,0xd7d5cd,0x243c57,0xb88b45,0x4b6254][i%5];
- mesh(new THREE.BoxGeometry(1.8,.62,3.7),material(color,.34,.25),v,0,.78,0);
- mesh(new THREE.BoxGeometry(1.5,.58,1.7),windowMat,v,0,1.27,.1);
- for(const s of [-1,1]) for(const z of [-1.15,1.15]) {
-   const wh=mesh(new THREE.CylinderGeometry(.34,.34,.22,14),rubber,v,s*.92,.43,z); wh.rotation.z=Math.PI/2;
- }
- v.position.set(i%2?5.1:-5.1,0,-42-i*62); traffic.push(v);
+ const v=createTrafficVehicle(i);scene.add(v);
+ v.position.set(i%2?5.1:-5.1,0,-42-i*62);traffic.push(v);
 }
 
 const headLights=[];
