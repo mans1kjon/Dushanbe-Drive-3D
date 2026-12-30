@@ -13,7 +13,8 @@
     "fetch:playable-roads": "node scripts/fetch-playable-city-roads.mjs",
     "audit:playable-roads": "node scripts/audit-playable-city-roads.mjs",
     "audit:vehicles": "node scripts/audit-vehicle-fleet.mjs",
-    "audit:city": "node scripts/audit-city-data.mjs"
+    "audit:city": "node scripts/audit-city-data.mjs",
+    "audit:road-network": "node scripts/audit-road-network.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",
