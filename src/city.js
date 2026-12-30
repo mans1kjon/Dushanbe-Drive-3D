@@ -835,6 +835,41 @@ export function initCity({ scene, car, camera, sun, toast }) {
     color: 0xf2efe5, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1
   }));
 
+  // Zebra crossings on the approaches to mapped multi-arm junctions.
+  // A single instanced mesh keeps the added markings inexpensive on Android.
+  const crosswalks = [];
+  for (const { p, arms } of junctions.values()) {
+    if (arms.length < 3) continue;
+    for (const arm of arms) {
+      const roadWidth = Math.max(5.5, arm.width - 1.2);
+      const yaw = Math.atan2(-arm.dz, arm.dx);
+      for (let stripe = 0; stripe < 5; stripe++) {
+        const along = 5.2 + stripe * .92;
+        crosswalks.push([
+          p[0] - arm.dx * along,
+          p[1] - arm.dz * along,
+          yaw,
+          roadWidth
+        ]);
+      }
+    }
+  }
+  const crosswalkMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(.48, .035, 1),
+    flat(0xf0eee5),
+    crosswalks.length
+  );
+  const crosswalkDummy = new THREE.Object3D();
+  crosswalks.forEach(([px, pz, yaw, width], i) => {
+    crosswalkDummy.position.set(px, .095, pz);
+    crosswalkDummy.rotation.set(0, yaw, 0);
+    crosswalkDummy.scale.set(1, 1, width);
+    crosswalkDummy.updateMatrix();
+    crosswalkMesh.setMatrixAt(i, crosswalkDummy.matrix);
+  });
+  crosswalkMesh.instanceMatrix.needsUpdate = true;
+  city.add(crosswalkMesh);
+
   // Compact animated traffic signals at major mapped junctions.
   const signalHeads = [], signalJunctions = [];
   const signalColors = [0xff5148,0xffd45b,0x53ed83], signalDark = [0x551411,0x55400d,0x12451f], signalGlow = [0xff2118,0xffb51b,0x20e65b];
