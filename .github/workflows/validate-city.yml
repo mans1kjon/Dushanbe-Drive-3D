@@ -16,3 +16,12 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+      - name: Fetch verified OSM landmark outlines
+        run: npm run fetch:landmarks
+      - name: Upload landmark geometry artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dushanbe-landmark-osm-geometry
+          path: src/landmarks/osm-landmark-geometry.json
+          if-no-files-found: error
+          retention-days: 14
