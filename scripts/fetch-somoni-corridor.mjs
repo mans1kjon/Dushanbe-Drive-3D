@@ -117,6 +117,6 @@ const output = {
 const directory = new URL('../src/roads/', import.meta.url);
 await mkdir(directory, { recursive: true });
 const path = new URL('osm-somoni-corridor.json', directory);
-await writeFile(path, JSON.stringify(output, null, 2) + '\\n');
+await writeFile(path, JSON.stringify(output, null, 2) + '\n');
 console.log(`Saved ${ways.length} OSM road ways (${summary.total_mapped_length_m.toLocaleString()} m total mapped length).`);
 console.log(JSON.stringify(summary, null, 2));
