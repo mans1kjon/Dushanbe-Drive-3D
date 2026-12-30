@@ -500,7 +500,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
             busStopPoints.push({
               x, z, road,
               laneX: px - dz / len * busLane,
-              laneZ: pz + dx / len * busLane
+              laneZ: pz + dx / len * busLane,
+              segmentIndex: i - 1
             });
           }
         }
@@ -1658,24 +1659,33 @@ export function initCity({ scene, car, camera, sun, toast }) {
         if (c.lastStop && Math.hypot(c.x - c.lastStop.laneX, c.z - c.lastStop.laneZ) > 22) {
           c.lastStop = null;
         }
-        const stop = busStopPoints.find(point =>
-          point.road === c.road && point !== c.lastStop &&
-          ahead(c, point.laneX, point.laneZ, 16)
-        );
+        const currentSegmentIndex = Math.min(c.i, c.i + c.dir);
+        const stop = busStopPoints.find(point => {
+          if (point.road !== c.road || point.segmentIndex !== currentSegmentIndex || point === c.lastStop) return false;
+          const a = c.road.p[c.i], b = c.road.p[c.i + c.dir];
+          const dx = b[0] - a[0], dz = b[1] - a[1];
+          const length = Math.hypot(dx, dz) || .01;
+          const along = ((point.laneX - a[0]) * dx + (point.laneZ - a[1]) * dz) / length;
+          point.targetAlong = Math.max(0, Math.min(length, along));
+          point.remaining = point.targetAlong - c.t;
+          return point.remaining >= -.2 && point.remaining <= 16;
+        });
         if (c.stopDwell > 0) {
           c.stopDwell -= dt;
           continue;
         }
         if (stop) {
-          const distance = Math.hypot(c.x - stop.laneX, c.z - stop.laneZ);
-          if (distance < 1.15) {
+          const distance = Math.max(0, stop.remaining);
+          if (distance < .7) {
+            c.t = stop.targetAlong;
+            place_(c);
             c.lastStop = stop;
             c.stopDwell = 72;
             continue;
           }
-          const approachSpeed = Math.max(.025, Math.min(cruiseSpeed, distance * .018));
-          c.t += approachSpeed * dt;
-          if (c.t >= segmentLength) c.t = segmentLength - .05;
+          // Reduce speed smoothly as the bus reaches the exact stop position.
+          const approachSpeed = Math.max(.025, Math.min(cruiseSpeed, Math.sqrt(distance) * .055));
+          c.t = Math.min(stop.targetAlong, c.t + approachSpeed * dt);
           place_(c);
           continue;
         }
