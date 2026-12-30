@@ -103,3 +103,22 @@ The fresh candidate artifact contains 182 ways: 28 Tier A, 30 Tier B, and 124 Ti
 The refreshed candidates include 65 ways tagged `oneway=yes`, 8 tagged `oneway=no`, and 109 with no oneway value. One candidate carries `bridge=yes` and `layer=1`; three carry `access=destination`. No candidate has a populated `tunnel`, `vehicle`, `motor_vehicle`, `service`, `junction`, `area`, or `construction` field in this snapshot. These absent values remain unknown, not proof of unrestricted access or at-grade geometry. In particular, way 23648841 is not cleared for integration merely because both endpoints are close: its bridge/layer status and junction geometry must be checked against the full source and scene.
 
 The next integration step is a coordinate-level review of the shortlist against the current 3D scene, followed by explicit checks of one-way direction, access, grade separation, and connected-road continuity. Do not snap endpoints automatically, replace existing roads, or enable traffic on these paths based only on candidate tier or distance.
+
+
+## Node-level review: OSM way 23648841 (2026-12-30)
+
+A coordinate-level check of the highest-ranked candidate confirms that way 23648841 is a continuous north-south OSM way, approximately 393 m long, with 11 ordered source nodes. Its projected centreline is nearly vertical at X ≈ 662 m, running from Z ≈ -404.7 m to Z ≈ -11.9 m. Three of its nodes are shared with other OSM ways:
+
+- South end, node 11865914112 at approximately (X 661.9, Z -404.7): shared with short residential ways 482838715 and 1595930559. Both connected ways are tagged one-way.
+- Midpoint, node 3663363815 at approximately (X 661.9, Z -209.9): shared with way 637110307, named кӯчаи Ш. Ҳусейнзода. This is a real OSM topological connection in the source data, not just a visual crossing.
+- North end, node 5113821566 at approximately (X 661.9, Z -11.9): shared with way 26325854 (кӯчаи Тиллобек Пӯлодӣ, one-way) and way 224993249 (кӯчаи Пулодӣ, explicitly tagged oneway=no).
+
+The candidate itself is tagged residential, asphalt, and lanes=4. It has no explicit oneway, access, bridge, tunnel, or layer value in this snapshot. Missing values must remain unknown. Its endpoint-to-game-road gaps are 15.3 m to кӯчаи Шоҳтемур at the south and 8.8 m to кӯчаи Курбонов at the north. These are not coincident centreline junctions and must not be snapped automatically. The midpoint shared-node connection to кӯчаи Ш. Ҳусейнзода is not currently represented by a confirmed nearby game-road attachment in the candidate endpoint report.
+
+### Review decision
+
+Way 23648841 is promoted to **manual scene inspection priority 1**, not to approved gameplay geometry. It is a useful candidate because its OSM topology includes two end connections and one intermediate junction, but integration still requires checking the actual local street layout, widths, junction shapes, and whether the three source connections are at grade. Any implementation should preserve the one-way rules on the connected ways rather than treating the entire cluster as unrestricted two-way roads.
+
+Other Tier A candidates also need cautious handling: way 23350657 (кӯчаи Бухоро) touches several service ways and one-way neighbours; way 671213668 is a one-way trunk-class Rudaki segment whose far endpoint remains 67.1 m from the current graph. Candidate rank and shared-node counts are not sufficient grounds for adding either path.
+
+No playable road geometry was changed in this review. The source OSM data remains a separate audit artifact, and the existing 700-segment game graph is unchanged.
