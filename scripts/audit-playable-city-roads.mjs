@@ -39,7 +39,7 @@ const namedSomoni = source.ways.filter(way => /Исмоили Сомонӣ|Ismoi
 const somoniPoints = namedSomoni.flatMap(way=>way.geometry.map(point=>projectWgs84(point.lat,point.lon)));
 const countWithin = limit => distances.filter(item=>item.distance<=limit).length;
 const nearestExamples = [...distances].sort((a,b)=>a.distance-b.distance).slice(0,12).map(item=>({
-  osmWayId:item.wayId,osmName:item.name,nearestGameRoad:item.nearestGameRoad,
+  osmWayId:item.wayId,osmName:item.osmName,nearestGameRoad:item.nearestGameRoad,
   distanceM:Number(item.distance.toFixed(1))
 }));
 const result = {
