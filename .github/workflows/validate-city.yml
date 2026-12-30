@@ -41,7 +41,7 @@ jobs:
       - name: Audit Somoni corridor road-data coverage
         run: npm run audit:corridor
       - name: Refresh OSM landmark outlines (manual opt-in)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-landmarks]')) }}
         run: npm run fetch:landmarks
       - name: Fetch OSM Somoni corridor road geometry (manual opt-in or tagged push)
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-corridor]')) }}
@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload landmark geometry artifact
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-landmarks]')) }}
         uses: actions/upload-artifact@v4
         with:
           name: dushanbe-landmark-osm-geometry
