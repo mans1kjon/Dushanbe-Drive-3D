@@ -13,6 +13,7 @@ import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
 import { createAsphaltMaterial } from './asphalt.js';
 import { CITY_SKY_DATA } from './sky-texture.js';
+import { TREE_BILLBOARD_DATA } from './vegetation-texture.js';
 import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehicle-models.js';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
@@ -1314,28 +1315,55 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     return insideFootprint(x,z,p);
   });
 
-  // Decorative plane trees along the streets (not taken from the map)
+  // Original archive foliage billboards along medium and major streets.
   const spots = [];
   const onRoad = (px, pz) => cityRoads.some(r => r.p.some(([bx, bz], i) => {
     if (!i) return false;
     const [ax, az] = r.p[i - 1], dx = bx - ax, dz = bz - az;
-    const s = THREE.MathUtils.clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-    return Math.hypot(px - ax - dx * s, pz - az - dz * s) < r.w / 2 + 2;
+    const t = THREE.MathUtils.clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    return Math.hypot(px - ax - dx * t, pz - az - dz * t) < r.w / 2 + 2;
   }));
-  for (const road of cityRoads) for (let i = 1; i < road.p.length; i++) {
+  for (const road of cityRoads) if (road.w >= 8) for (let i = 1; i < road.p.length; i++) {
     const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], len = Math.hypot(bx - ax, bz - az);
-    for (let d = 7; d < len; d += 16) for (const side of [-1, 1]) {
-      const off = side * (road.w / 2 + 3.5) / len;
-      const px = ax + (bx - ax) * d / len - (bz - az) * off, pz = az + (bz - az) * d / len + (bx - ax) * off;
+    const spacing = road.w >= 12 ? 22 : 30;
+    for (let d = 7; d < len; d += spacing) for (const side of [-1, 1]) {
+      const off = side * (road.w / 2 + 3.8) / len;
+      const px = ax + (bx - ax) * d / len - (bz - az) * off;
+      const pz = az + (bz - az) * d / len + (bx - ax) * off;
       if (!blocked(px, pz) && !onRoad(px, pz)) spots.push([px, pz]);
     }
   }
-  const place = new THREE.Matrix4();
-  for (const [g, color, y] of [[new THREE.CylinderGeometry(.2, .3, 3, 6), 0x6b533b, 1.5], [new THREE.IcosahedronGeometry(2.2, 0), 0x3f6e45, 4.3]]) {
-    const trees = new THREE.InstancedMesh(g, flat(color), spots.length);
-    spots.forEach(([px, pz], i) => trees.setMatrixAt(i, place.makeTranslation(px, y, pz)));
-    trees.frustumCulled = false; city.add(trees);
-  }
+  const treeTexture = new THREE.TextureLoader().load(TREE_BILLBOARD_DATA);
+  treeTexture.colorSpace = THREE.SRGBColorSpace;
+  treeTexture.anisotropy = 4;
+  const treeMaterial = new THREE.MeshStandardMaterial({
+    map: treeTexture, alphaTest: .22, side: THREE.DoubleSide,
+    roughness: .96, metalness: 0
+  });
+  const treeGeometry = new THREE.BufferGeometry();
+  treeGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
+    -.5,0,0, .5,0,0, .5,1,0, -.5,1,0,
+    0,0,-.5, 0,0,.5, 0,1,.5, 0,1,-.5
+  ],3));
+  treeGeometry.setAttribute('uv',new THREE.Float32BufferAttribute([
+    0,0, 1,0, 1,1, 0,1,
+    0,0, 1,0, 1,1, 0,1
+  ],2));
+  treeGeometry.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
+  treeGeometry.computeVertexNormals();
+  const trees = new THREE.InstancedMesh(treeGeometry,treeMaterial,spots.length);
+  const treeDummy = new THREE.Object3D();
+  spots.forEach(([px,pz],i)=>{
+    const scale = 6.6 + (i % 4) * .35;
+    treeDummy.position.set(px,0,pz);
+    treeDummy.scale.set(scale,scale*1.03,scale);
+    treeDummy.rotation.y = (i % 5) * .19;
+    treeDummy.updateMatrix();
+    trees.setMatrixAt(i,treeDummy.matrix);
+  });
+  trees.instanceMatrix.needsUpdate = true;
+  trees.castShadow = true; trees.receiveShadow = true;
+  trees.frustumCulled = false; city.add(trees);
 
   // Street lamps: poles all day, glowing heads at night
   const posts = [];
