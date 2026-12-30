@@ -353,11 +353,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Authentic bilingual street-name signs are positioned from the imported OSM road geometry.
   // One sign is placed on the longest mapped segment of each principal central-city street.
-  const principalStreetNames = [
-    'хиёбони Абуабдуллои Рӯдакӣ','хиёбони Рӯдакӣ','хиёбони Исмоили Сомонӣ',
-    'кӯчаи Шоҳтемур','кӯчаи Бухоро','кӯчаи Турсунзода','кӯчаи Фотех Ниёзӣ',
-    'кӯчаи Ҷалол Икромӣ','кӯчаи Теҳрон','кӯчаи Бохтар'
-  ];
+  // Generate signs from every named street with a sufficiently long mapped segment,
+  // rather than limiting wayfinding to a short hand-maintained list.
+  const principalStreetNames = [...new Set(roads.map(road => road.n).filter(Boolean))]
+    .filter(streetName => roads.some(road =>
+      road.n === streetName && road.p.slice(1).some((point, index) =>
+        Math.hypot(point[0] - road.p[index][0], point[1] - road.p[index][1]) > 75
+      )
+    ));
   const streetSignMetal=flat(0x46504c);
   for(const streetName of principalStreetNames){
     let chosen=null;
