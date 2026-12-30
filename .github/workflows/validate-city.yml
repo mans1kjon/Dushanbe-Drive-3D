@@ -58,12 +58,12 @@ jobs:
       - name: Commit OSM road supplement to feature branch
         if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-osm-roads]') }}
         run: |
-          if git diff --quiet -- src/roads/osm-road-supplement.json; then
+          git add src/roads/osm-road-supplement.json
+          if git diff --cached --quiet; then
             echo "No OSM road supplement changes to commit."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add src/roads/osm-road-supplement.json
             git commit -m "Add collision-audited OSM road supplement"
             git push
           fi
