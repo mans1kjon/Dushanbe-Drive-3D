@@ -41,16 +41,16 @@ function makeMaterials() {
     const [color, roughness, metalness] = MATERIALS[id] || [0x34383b, 0.7, 0.05];
     const material = id === 1
       ? new THREE.MeshPhysicalMaterial({
-          color, roughness: 0.25, metalness: 0.58,
-          clearcoat: 0.92, clearcoatRoughness: 0.16,
-          envMapIntensity: 1.25, side: THREE.DoubleSide
+          color, roughness: 0.22, metalness: 0.62,
+          clearcoat: 0.98, clearcoatRoughness: 0.12,
+          envMapIntensity: 1.55, side: THREE.DoubleSide
         })
       : id === 2
         ? new THREE.MeshPhysicalMaterial({
             color: 0x172b40, roughness: 0.14, metalness: 0.08,
             transparent: true, opacity: 0.88, depthWrite: false,
-            clearcoat: 0.48, clearcoatRoughness: 0.12,
-            side: THREE.DoubleSide
+            clearcoat: 0.68, clearcoatRoughness: 0.1,
+            envMapIntensity: 0.95, side: THREE.DoubleSide
           })
         : new THREE.MeshStandardMaterial({
             color, roughness, metalness, side: THREE.DoubleSide
@@ -352,6 +352,18 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
 
   const group = new THREE.Group();
   group.name = `original-vehicle-${vehicle.name}`;
+  // A single broad dipped-beam spotlight represents the paired low headlights.
+  // The traffic controller enables it only for nearby vehicles to limit draw cost.
+  const headlightTarget = new THREE.Object3D();
+  headlightTarget.position.set(0, .12, -28);
+  group.add(headlightTarget);
+  const headlightBeam = new THREE.SpotLight(0xffe6c4, 0, 62, Math.PI / 10, .78, 2);
+  headlightBeam.name = `${vehicle.name}-dipped-headlight-beam`;
+  headlightBeam.position.set(0, .76, -2.05);
+  headlightBeam.target = headlightTarget;
+  headlightBeam.castShadow = false;
+  headlightBeam.visible = false;
+  group.add(headlightBeam);
   // Match the original fleet's minimum traffic-car width scaling.
   group.scale.x = Math.max(1.94, vehicle.width) / vehicle.width;
   const animated = [];
@@ -409,6 +421,11 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
     instanceMaterials[5].emissive.setHex(on ? 0xffe4a8 : 0xffe5ae);
     instanceMaterials[5].emissiveIntensity = on ? 2.1 : 0.32;
     instanceMaterials[5].color.setHex(on ? 0xffffff : 0xfff2d5);
+  };
+  group.setHeadlightBeam = (enabled) => {
+    const on = !!enabled;
+    headlightBeam.visible = on;
+    headlightBeam.intensity = on ? 4.5 : 0;
   };
 
   group.setLod = (lodIndex) => {
