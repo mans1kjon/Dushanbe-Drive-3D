@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Download authoritative OSM building outlines for central Dushanbe landmarks.
+ * Download authoritative OSM polygons for central Dushanbe landmarks and park areas.
  *
  * Usage: npm run fetch:landmarks
  * Output: src/landmarks/osm-landmark-geometry.json
@@ -11,7 +11,7 @@
  */
 import { writeFile } from 'node:fs/promises';
 
-const WAY_IDS = [520892164, 528417503];
+const WAY_IDS = [520892164, 528417503, 520892162];
 const QUERY = `[out:json][timeout:60];(\n${WAY_IDS.map(id => `  way(${id});`).join('\n')}\n);out geom;`;
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -49,7 +49,8 @@ if (!payload) {
 const byId = new Map((payload.elements ?? []).map(element => [element.id, element]));
 const expected = {
   520892164: 'Palace of Nations (Қасри Миллат)',
-  528417503: 'National Library of Tajikistan'
+  528417503: 'National Library of Tajikistan',
+  520892162: 'Rudaki Park (Боғи Рӯдакӣ)'
 };
 const features = [];
 for (const [idText, name] of Object.entries(expected)) {
@@ -81,12 +82,12 @@ const output = {
   source_url: 'https://www.openstreetmap.org/copyright',
   generated_at: new Date().toISOString(),
   coordinate_reference_system: 'WGS84 (EPSG:4326)',
-  note: 'Raw authoritative outlines. Scene projection and placement must be validated separately.',
+  note: 'Raw authoritative OSM polygons. Scene projection, topology, and placement must be validated separately.',
   features
 };
 const path = new URL('../src/landmarks/osm-landmark-geometry.json', import.meta.url);
 await writeFile(path, JSON.stringify(output, null, 2) + '\n');
-console.log(`Saved ${features.length} verified landmark outlines:`);
+console.log(`Saved ${features.length} verified landmark and park polygons:`);
 for (const feature of features) {
   console.log(`- ${feature.name}: way/${feature.osm_id}, ${feature.node_count} vertices`);
 }
