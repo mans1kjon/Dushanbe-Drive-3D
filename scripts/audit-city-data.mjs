@@ -1,4 +1,5 @@
 import { roads, buildings } from '../src/city-data.js';
+import { OSM_LANDMARKS } from '../src/landmarks/osm-landmark-geometry.js';
 
 const errors = [];
 let roadSegments = 0;
@@ -7,6 +8,7 @@ let zeroLengthSegments = 0;
 let buildingArea = 0;
 let minHeight = Infinity;
 let maxHeight = 0;
+let landmarkNodes = 0;
 
 if (!Array.isArray(roads) || roads.length === 0) errors.push('Road dataset is empty or invalid');
 if (!Array.isArray(buildings) || buildings.length === 0) errors.push('Building dataset is empty or invalid');
@@ -32,6 +34,27 @@ for (const [index, road] of roads.entries()) {
     if (length < 0.05) zeroLengthSegments++;
     roadLength += length;
   }
+}
+
+for (const [name, landmark] of Object.entries(OSM_LANDMARKS)) {
+  const ring = landmark.geometry;
+  if (!Array.isArray(ring) || ring.length < 4) {
+    errors.push(`Landmark ${name}: expected a closed footprint with at least four nodes`);
+    continue;
+  }
+  for (const [index, coordinate] of ring.entries()) {
+    if (!Array.isArray(coordinate) || coordinate.length !== 2 ||
+        !coordinate.every(Number.isFinite) ||
+        coordinate[0] < 38 || coordinate[0] > 39 ||
+        coordinate[1] < 68 || coordinate[1] > 69.5) {
+      errors.push(`Landmark ${name} node ${index}: invalid Dushanbe WGS84 coordinate`);
+    }
+  }
+  const first = ring[0], last = ring[ring.length - 1];
+  if (Math.abs(first[0] - last[0]) > 1e-5 || Math.abs(first[1] - last[1]) > 1e-5) {
+    errors.push(`Landmark ${name}: footprint ring is not closed`);
+  }
+  landmarkNodes += ring.length;
 }
 
 for (const [index, building] of buildings.entries()) {
@@ -67,6 +90,8 @@ console.log(JSON.stringify({
   roadLengthMetersApprox: Math.round(roadLength),
   nearZeroRoadSegments: zeroLengthSegments,
   buildings: buildings.length,
+  OSMlandmarks: Object.keys(OSM_LANDMARKS).length,
+  OSMlandmarkNodes: landmarkNodes,
   buildingFootprintArea: Math.round(buildingArea),
   buildingHeightRange: [minHeight, maxHeight]
 }, null, 2));
