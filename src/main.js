@@ -504,7 +504,7 @@ function hold(id,fn){const el=document.getElementById(id);el.addEventListener('p
 hold('gas',v=>gas=v?1:0); hold('brake',v=>brake=v?1:0); hold('left',v=>{if(v)steer=-1;else if(steer===-1)steer=0;}); hold('right',v=>{if(v)steer=1;else if(steer===1)steer=0;});
 document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;distance=0;score=0;car.rotation.y=0;dash.setGear('D');dash.reset();camera.position.set(2.2,5.7,20);toast('Автомобиль возвращён на дорогу');};
 
-miniMap=initMiniMap(traffic,()=>({x:car.position.x,z:car.position.z,heading}));
+miniMap=initMiniMap(traffic,()=>({x:car.position.x,z:car.position.z,heading}),city.mapRoads||[]);
 let last=performance.now();
 function animate(now){
  requestAnimationFrame(animate);
