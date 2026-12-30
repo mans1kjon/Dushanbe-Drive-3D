@@ -5,6 +5,7 @@ import osmBuildingSupplement from './buildings/osm-building-supplement.json';
 import { createNationalLibrary } from './landmarks/national-library.js';
 import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
 import { createKokhiNavruz } from './landmarks/kokhi-navruz.js';
+import { createNationalMuseum } from './landmarks/national-museum.js';
 import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
@@ -15,7 +16,8 @@ const OX = 5000; // the city lives far from the boulevard, hidden by fog
 // Merge the mapped base network with collision-audited OSM additions.
 const baseCityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
 // Merge the collision-audited OSM building footprints with the mapped core.
-const cityBuildings = [...mappedBuildings, ...(osmBuildingSupplement.buildings || [])];
+const nationalMuseumFootprint = (osmBuildingSupplement.buildings || []).find(building => building.osmId === 1375031751);
+const cityBuildings = [...mappedBuildings, ...(osmBuildingSupplement.buildings || []).filter(building => building.osmId !== 1375031751)];
 // Prefer node-split OSM segments for junction routing; keep the render paths intact.
 const baseTrafficRoads = [...mappedRoads, ...(osmRoadSupplement.trafficRoads || osmRoadSupplement.roads || [])];
 
@@ -1721,6 +1723,9 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // createKokhiNavruz already recentres its local geometry at the OSM centroid.
   // Do not apply kokhiCenter a second time or the landmark shifts off-map.
   city.add(kokhiNavruz);
+  if (nationalMuseumFootprint) {
+    city.add(createNationalMuseum(nationalMuseumFootprint));
+  }
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
