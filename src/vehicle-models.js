@@ -205,7 +205,7 @@ export function decodeOriginalVehicleFleet(arrayBuffer) {
     const decoded = decodeLod(view, offset, vertexCount, indexCount, type, lod);
     decoded.wheelRadius = header[lod * 6 + 2];
     decoded.frontAxleZ = header[lod * 6 + 3];
-    decoded.rearAxleZ = -header[lod * 6 + 5];
+    decoded.rearAxleZ = header[lod * 6 + 5];
     offset = decoded.nextOffset;
     const entryIndex = Math.floor(lod / 5);
     if (!fleet[lod % 5]) {
@@ -213,7 +213,7 @@ export function decodeOriginalVehicleFleet(arrayBuffer) {
         ...type,
         wheelRadius: header[lod * 6 + 2],
         frontAxleZ: header[lod * 6 + 3],
-        rearAxleZ: -header[lod * 6 + 5],
+        rearAxleZ: header[lod * 6 + 5],
         materials,
         lods: []
       };
