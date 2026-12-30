@@ -35,6 +35,7 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
 
+  console.log('SMOKE phase: page loaded');
   await page.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
   try {
     await page.locator('#game canvas').waitFor({ timeout: 30000 });
@@ -43,6 +44,7 @@ try {
       '\\nPage errors:\\n' + errors.join('\\n') +
       '\\nConsole messages:\\n' + messages.map(message => '[' + message.type + '] ' + message.text).join('\\n'));
   }
+  console.log('SMOKE phase: game canvas ready');
   await page.locator('#garageBtn').waitFor({ timeout: 10000 });
   // Static scene batching must not throw on multi-material original vehicle meshes.
   const loadingDeadline = Date.now() + 45000;
@@ -60,6 +62,7 @@ try {
       '\\nPage errors:\\n' + errors.join('\\n'));
   }
 
+  console.log('SMOKE phase: original vehicle fleet loaded');
   await page.waitForFunction(() => document.querySelector('#garageBtn')?.dataset.ready === 'true', null, { timeout: 15000 });
   const availableModels = await page.locator('#garageBtn').getAttribute('data-vehicle-types');
   if (availableModels !== 'van,suv,compact,estate,sedan') {
@@ -80,6 +83,7 @@ try {
     throw new Error('Garage did not cycle through all original vehicle models: ' + JSON.stringify(selectedModels));
   }
 
+  console.log('SMOKE phase: garage selection passed');
   await page.locator('#countryMapBtn').click();
   try {
     await page.locator('#tajikistanMapOverlay').waitFor({ timeout: 30000 });
@@ -98,6 +102,7 @@ try {
       atlasCounts.boundaryRings < 1 || atlasCounts.adminAreas < 5) {
     throw new Error('Tajikistan atlas data is incomplete: ' + JSON.stringify(atlasCounts));
   }
+  console.log('SMOKE phase: country atlas opened');
   await page.waitForFunction(() => {
     const canvas = document.querySelector('.country-map-canvas');
     return canvas && canvas.width > 0 && canvas.height > 0;
@@ -122,6 +127,7 @@ try {
   await page.locator('.country-map-close').click();
   await page.locator('#tajikistanMapOverlay').waitFor({ state: 'detached' });
 
+  console.log('SMOKE phase: country atlas render and zoom passed');
   await page.locator('#lightsBtn').click();
   await page.locator('#nightBtn').click();
   await page.waitForTimeout(500);
@@ -140,6 +146,7 @@ try {
   await page.waitForTimeout(250);
 
   await page.screenshot({ path: 'artifacts/dushanbe-drive-desktop.png' });
+  console.log('SMOKE phase: desktop interactions passed');
   await page.setViewportSize({ width: 393, height: 852 });
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'artifacts/dushanbe-drive-mobile.png' });
