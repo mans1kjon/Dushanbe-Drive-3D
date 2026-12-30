@@ -500,10 +500,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
     }
   }
 
-  // Bus 8 eastern terminus: a compact passenger forecourt beside the mapped
-  // Ismoili Somoni Avenue endpoint. The ADB corridor schematic identifies this
-  // endpoint as the Bus 8 terminal in Sino District; this is a visual landmark,
-  // not a surveyed depot footprint or a new vehicle turnaround.
+  // Provisional Bus 8 terminal concept. It is currently attached to the end
+  // of the locally mapped Ismoili Somoni-named road segment for scene continuity.
+  // A geospatial QA check found that this local road endpoint does NOT align
+  // with the ADB schematic's eastern terminal coordinate in Sino District.
+  // Keep this as an explicitly unverified placeholder until the corridor road
+  // network is corrected; do not treat this placement as real-world geolocation.
   const bus8Terminal = new THREE.Group();
   bus8Terminal.position.set(-431.5, 0, -818);
   city.add(bus8Terminal);
