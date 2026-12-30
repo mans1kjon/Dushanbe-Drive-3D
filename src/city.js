@@ -470,6 +470,88 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(zebra), crossingMat);
   add(geometry(stopBars), flat(0xe0d8c4));
 
+  // LED pedestrian-crossing projectors on roadside cantilever masts.
+  // Dushanbe's October 2026 transport update describes illuminated crossings
+  // made with LED projectors mounted on dedicated roadside supports.
+  // Keep the equipment outside the carriageway and batch it for mobile rendering.
+  const crossingProjectors = [];
+  for (const { p, arms } of junctions.values()) if (arms.length >= 2) {
+    for (const arm of arms) {
+      if (arm.width < 10) continue;
+      const { dx, dz, width } = arm, nx = -dz, nz = dx;
+      const cx = p[0] - dx * 5.2, cz = p[1] - dz * 5.2;
+      for (const side of [-1, 1]) {
+        const x = cx + nx * side * (width / 2 + 1.0);
+        const z = cz + nz * side * (width / 2 + 1.0);
+        const inwardX = -nx * side, inwardZ = -nz * side;
+        crossingProjectors.push({
+          x, z, inwardX, inwardZ,
+          yaw: Math.atan2(inwardX, inwardZ)
+        });
+      }
+    }
+  }
+  if (crossingProjectors.length) {
+    const projectorPoleMat = flat(0x465057);
+    const projectorHousingMat = flat(0x26323a);
+    const projectorLensMat = new THREE.MeshStandardMaterial({
+      color: 0xeaf8ff, emissive: 0x9bdfff, emissiveIntensity: 1.15,
+      roughness: .35, metalness: .08
+    });
+    const projectorPoles = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(.075, .11, 5.8, 7),
+      projectorPoleMat, crossingProjectors.length
+    );
+    const projectorBrackets = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(.12, .12, 1.0),
+      projectorPoleMat, crossingProjectors.length
+    );
+    const projectorHousings = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(.66, .3, .5),
+      projectorHousingMat, crossingProjectors.length
+    );
+    const projectorLenses = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(.14, 8, 6),
+      projectorLensMat, crossingProjectors.length
+    );
+    const projectorDummy = new THREE.Object3D();
+    crossingProjectors.forEach((unit, i) => {
+      projectorDummy.position.set(unit.x, 2.9, unit.z);
+      projectorDummy.rotation.set(0, 0, 0);
+      projectorDummy.updateMatrix();
+      projectorPoles.setMatrixAt(i, projectorDummy.matrix);
+
+      projectorDummy.position.set(
+        unit.x + unit.inwardX * .48, 5.55,
+        unit.z + unit.inwardZ * .48
+      );
+      projectorDummy.rotation.set(0, unit.yaw, 0);
+      projectorDummy.updateMatrix();
+      projectorBrackets.setMatrixAt(i, projectorDummy.matrix);
+
+      projectorDummy.position.set(
+        unit.x + unit.inwardX * .94, 5.48,
+        unit.z + unit.inwardZ * .94
+      );
+      projectorDummy.rotation.set(0, unit.yaw, 0);
+      projectorDummy.updateMatrix();
+      projectorHousings.setMatrixAt(i, projectorDummy.matrix);
+
+      projectorDummy.position.set(
+        unit.x + unit.inwardX * .94, 5.29,
+        unit.z + unit.inwardZ * .94
+      );
+      projectorDummy.rotation.set(0, unit.yaw, 0);
+      projectorDummy.updateMatrix();
+      projectorLenses.setMatrixAt(i, projectorDummy.matrix);
+    });
+    for (const mesh of [projectorPoles, projectorBrackets, projectorHousings, projectorLenses]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = false;
+      city.add(mesh);
+    }
+  }
+
   // Direction arrows on broad junction approaches. These are surface markings,
   // not extra lanes: the existing road width and traffic layout remain unchanged.
   const directionArrowVertices = [];
