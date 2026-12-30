@@ -5,3 +5,5 @@ The current player movement bounds are X [-1100, 1100] and Z [-2550, 1150] metre
 Run `npm run fetch:playable-roads` to download OpenStreetMap highway ways covering the corresponding WGS84 bounding box. The output is `src/roads/osm-playable-city.json`.
 
 This file is an audit artifact only. It must not replace `src/city-data.js` until the projected road geometry, topology, intersections, and alignment with the existing landmark and river scene have been checked. The source is © OpenStreetMap contributors, ODbL 1.0.
+
+The tagged fetch workflow also runs `npm run audit:playable-roads` and uploads the raw OSM result as a short-lived Actions artifact for review.
