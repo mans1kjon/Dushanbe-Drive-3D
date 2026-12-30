@@ -10,6 +10,11 @@ on:
         required: false
         default: false
         type: boolean
+      refresh_corridor:
+        description: 'Fetch OSM road ways for the Somoni corridor audit (does not change the scene)'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -27,7 +32,18 @@ jobs:
       - name: Refresh OSM landmark outlines (manual opt-in)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true }}
         run: npm run fetch:landmarks
-      - name: Fetch OSM Somoni corridor road geometry (manual opt-in)\n        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true }}\n        run: npm run fetch:corridor\n      - name: Upload Somoni corridor road-data artifact\n        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true }}\n        uses: actions/upload-artifact@v4\n        with:\n          name: osm-somoni-corridor-road-data\n          path: src/roads/osm-somoni-corridor.json\n          if-no-files-found: error\n          retention-days: 14\n      - name: Upload landmark geometry artifact
+      - name: Fetch OSM Somoni corridor road geometry (manual opt-in)\n        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true }}\n        run: npm run fetch:corridor\n      - name: Upload Somoni corridor road-data artifact\n        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true }}\n        uses: actions/upload-artifact@v4\n        with:\n          name: osm-somoni-corridor-road-data\n          path: src/roads/osm-somoni-corridor.json\n          if-no-files-found: error\n          retention-days: 14\n      - name: Fetch OSM Somoni corridor road geometry (manual opt-in)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true }}
+        run: npm run fetch:corridor
+      - name: Upload Somoni corridor road-data artifact
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: osm-somoni-corridor-road-data
+          path: src/roads/osm-somoni-corridor.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload landmark geometry artifact
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true }}
         uses: actions/upload-artifact@v4
         with:
