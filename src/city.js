@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { roads, buildings } from './city-data.js';
+import osmRoadSupplement from './roads/osm-road-supplement.json';
 import { createNationalLibrary } from './landmarks/national-library.js';
 import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
 import { createKokhiNavruz } from './landmarks/kokhi-navruz.js';
@@ -10,6 +11,8 @@ import { createAsphaltMaterial } from './asphalt.js';
 import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehicle-models.js';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
+// Merge the mapped base network with collision-audited OSM additions.
+const cityRoads = [...roads, ...osmRoadSupplement.roads];
 
 export function initCity({ scene, car, camera, sun, toast }) {
   // Lightweight equirectangular environment from the original archive's
@@ -203,7 +206,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   for(let ri=1;ri<riverGeo.length;ri++){
     const ra=riverGeo[ri-1], rb=riverGeo[ri], rx=rb[0]-ra[0], rz=rb[1]-ra[1];
     const rlen=Math.hypot(rx,rz)||1;
-    for(const road of roads) for(let si=1;si<road.p.length;si++){
+    for(const road of cityRoads) for(let si=1;si<road.p.length;si++){
       const a=road.p[si-1], b=road.p[si], sx=b[0]-a[0], sz=b[1]-a[1];
       const slen=Math.hypot(sx,sz)||1, den=rx*sz-rz*sx;
       if(Math.abs(den)<1e-7) continue;
@@ -315,7 +318,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Roads: a quad per segment plus a disc at every node so that bends and crossings close up
   function ribbon(extra, y, color, minWidth = 0) {
     const pos = [];
-    for (const road of roads) {
+    for (const road of cityRoads) {
       if (road.w < minWidth) continue;
       const half = road.w / 2 + extra;
       road.p.forEach(([x, z], i) => {
@@ -342,7 +345,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     out.push(a[0],y,a[1], b[0],y,b[1], c[0],y,c[1],
       a[0],y,a[1], c[0],y,c[1], d[0],y,d[1]);
   };
-  for (const road of roads) if (road.w < 9) {
+  for (const road of cityRoads) if (road.w < 9) {
     for (let i = 1; i < road.p.length; i++) {
       const [ax,az] = road.p[i-1], [bx,bz] = road.p[i];
       const dx = bx-ax, dz = bz-az, len = Math.hypot(dx,dz);
@@ -361,7 +364,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(localCurbs), flat(0xd5d0c4));
 
   const dashes = [];
-  for (const road of roads) if (road.w > 9) for (let i = 1; i < road.p.length; i++) {
+  for (const road of cityRoads) if (road.w > 9) for (let i = 1; i < road.p.length; i++) {
     const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], len = Math.hypot(bx - ax, bz - az);
     const dx = (bx - ax) / len, dz = (bz - az) / len;
     for (let d = 2; d + 3 < len; d += 8) for (const [u, v] of [[d, -.09], [d + 3, -.09], [d + 3, .09], [d, -.09], [d + 3, .09], [d, .09]])
@@ -373,8 +376,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // One sign is placed on the longest mapped segment of each principal central-city street.
   // Generate signs from every named street with a sufficiently long mapped segment,
   // rather than limiting wayfinding to a short hand-maintained list.
-  const principalStreetNames = [...new Set(roads.map(road => road.n).filter(Boolean))]
-    .filter(streetName => roads.some(road =>
+  const principalStreetNames = [...new Set(cityRoads.map(road => road.n).filter(Boolean))]
+    .filter(streetName => cityRoads.some(road =>
       road.n === streetName && road.p.slice(1).some((point, index) =>
         Math.hypot(point[0] - road.p[index][0], point[1] - road.p[index][1]) > 75
       )
@@ -382,7 +385,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const streetSignMetal=flat(0x46504c);
   for(const streetName of principalStreetNames){
     let chosen=null;
-    for(const road of roads) if(road.n===streetName){
+    for(const road of cityRoads) if(road.n===streetName){
       for(let i=1;i<road.p.length;i++){
         const a=road.p[i-1],b=road.p[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
         if(len>75&&(!chosen||len>chosen.len)) chosen={road,a,b,len};
@@ -409,7 +412,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Dedicated curbside bus-priority lanes on the mapped Ismoili Somoni Avenue corridor.
   // The lanes stay inside the existing 11 m carriageway, matching the ADB pilot concept.
   const busLaneSurface = [], busLaneEdges = [], busLaneArrows = [];
-  for (const road of roads) if (road.n.includes('Исмоили Сомонӣ') && road.w >= 10) {
+  for (const road of cityRoads) if (road.n.includes('Исмоили Сомонӣ') && road.w >= 10) {
     for (let i = 1; i < road.p.length; i++) {
       const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i];
       const dx0 = bx - ax, dz0 = bz - az, len = Math.hypot(dx0, dz0);
@@ -492,7 +495,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     }
     person.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   };
-  for (const road of roads) if (road.n.includes('Исмоили Сомонӣ') && road.w >= 10) {
+  for (const road of cityRoads) if (road.n.includes('Исмоили Сомонӣ') && road.w >= 10) {
     let travelled = 85, segmentStart = 0;
     for (let i=1;i<road.p.length;i++) {
       const [ax,az]=road.p[i-1], [bx,bz]=road.p[i], dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
@@ -623,7 +626,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Geometry is batched into two meshes to keep draw calls low on mobile.
   const keyPoint = p => Math.round(p[0]) + ':' + Math.round(p[1]);
   const junctions = new Map();
-  for (const road of roads) if (road.w >= 8) {
+  for (const road of cityRoads) if (road.w >= 8) {
     for (const end of [0, road.p.length - 1]) {
       const p = road.p[end], k = keyPoint(p);
       if (!junctions.has(k)) junctions.set(k, { p, arms: [] });
@@ -933,7 +936,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     signalJunctions.push({p,arms,lamps,pedestrianLamps:[pedestrianRed,pedestrianGreen]});
 
     // Overhead signal gantry on wider arterial approaches, matching the
-    // suspended traffic lights recently introduced on Dushanbe's main roads.
+    // suspended traffic lights recently introduced on Dushanbe's main cityRoads.
     if (arm.width >= 10) {
       const gantry = new THREE.Group();
       gantry.position.set(p[0] - arm.dx * 5.8, 0, p[1] - arm.dz * 5.8);
@@ -1115,13 +1118,13 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Decorative plane trees along the streets (not taken from the map)
   const spots = [];
-  const onRoad = (px, pz) => roads.some(r => r.p.some(([bx, bz], i) => {
+  const onRoad = (px, pz) => cityRoads.some(r => r.p.some(([bx, bz], i) => {
     if (!i) return false;
     const [ax, az] = r.p[i - 1], dx = bx - ax, dz = bz - az;
     const s = THREE.MathUtils.clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
     return Math.hypot(px - ax - dx * s, pz - az - dz * s) < r.w / 2 + 2;
   }));
-  for (const road of roads) for (let i = 1; i < road.p.length; i++) {
+  for (const road of cityRoads) for (let i = 1; i < road.p.length; i++) {
     const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], len = Math.hypot(bx - ax, bz - az);
     for (let d = 7; d < len; d += 16) for (const side of [-1, 1]) {
       const off = side * (road.w / 2 + 3.5) / len;
@@ -1138,7 +1141,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Street lamps: poles all day, glowing heads at night
   const posts = [];
-  for (const road of roads) if (road.w > 9) for (let i = 1; i < road.p.length; i++) {
+  for (const road of cityRoads) if (road.w > 9) for (let i = 1; i < road.p.length; i++) {
     const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], len = Math.hypot(bx - ax, bz - az);
     for (let d = 15; d < len; d += 32) {
       const off = (road.w / 2 + 1.2) / len;
@@ -1181,7 +1184,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const speedSignPoleGeo = new THREE.CylinderGeometry(.055,.07,2.7,6);
   const speedSignPoleMat = flat(0x62676b);
   const speedSigns = [];
-  for (const road of roads) if (road.w >= 11) {
+  for (const road of cityRoads) if (road.w >= 11) {
     let distance = 0;
     for (let i = 1; i < road.p.length; i++) {
       const [ax,az] = road.p[i-1], [bx,bz] = road.p[i], len = Math.hypot(bx-ax,bz-az);
@@ -1201,7 +1204,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // One sign per named street keeps the city readable without excessive draw calls.
   const streetSignNames = new Set();
   const streetSignPostMat = flat(0x59636a);
-  for (const road of roads) {
+  for (const road of cityRoads) {
     if (!road.n || road.w < 10 || streetSignNames.has(road.n)) continue;
     let chosen = null;
     for (let i = 1; i < road.p.length; i++) {
@@ -1238,7 +1241,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const shelterGlass = new THREE.MeshStandardMaterial({ color: 0x9bc6d2, transparent: true, opacity: .38, roughness: .22, metalness: .12 });
   const shelterRoof = flat(0x263b48);
   const shelterBench = flat(0x76583e);
-  for (const road of roads) {
+  for (const road of cityRoads) {
     if (!road.n || road.w < 10 || stopNames.has(road.n)) continue;
     let segment = null;
     for (let i = 1; i < road.p.length; i++) {
@@ -1666,10 +1669,17 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
   const ends = new Map();
-  for (const road of roads) for (const first of [true, false]) {
-    const k = key(road.p[first ? 0 : road.p.length - 1]);
-    if (!ends.has(k)) ends.set(k, []);
-    ends.get(k).push({ road, dir: first ? 1 : -1 });
+  for (const road of cityRoads) {
+    const allowedDirections = road.oneway === 'yes' || road.oneway === '1'
+      ? [1]
+      : road.oneway === '-1' ? [-1] : [1, -1];
+    for (const first of [true, false]) {
+      const dir = first ? 1 : -1;
+      if (!allowedDirections.includes(dir)) continue;
+      const k = key(road.p[first ? 0 : road.p.length - 1]);
+      if (!ends.has(k)) ends.set(k, []);
+      ends.get(k).push({ road, dir });
+    }
   }
   const box = (w, h, d, m, px, py, pz, parent) => {
     const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); parent.add(o); return o;
@@ -1812,18 +1822,20 @@ export function initCity({ scene, car, camera, sun, toast }) {
     return len;
   }
   // Cache the designated bus corridor once instead of rebuilding it on every respawn.
-  const busRoads = roads.filter(r => r.n.includes('Исмоили Сомонӣ') && r.w >= 10);
+  const busRoads = cityRoads.filter(r => r.n.includes('Исмоили Сомонӣ') && r.w >= 10);
   function spawn(c) {
     // Hide and detach the previous route while searching; failed retries must never
     // leave a vehicle visible at an overlapping or stale position.
     c.road = null;
     c.mesh.visible = false;
     for (let tries = 0; tries < 80; tries++) {
-      const pool = c.isBus && busRoads.length ? busRoads : roads;
+      const pool = c.isBus && busRoads.length ? busRoads : cityRoads;
       const road = pool[Math.floor(Math.random() * pool.length)];
       if (!road || road.p.length < 2) continue;
       c.road = road;
-      c.dir = Math.random() < .5 ? 1 : -1;
+      const oneWayForward = road.oneway === 'yes' || road.oneway === '1';
+      const oneWayReverse = road.oneway === '-1';
+      c.dir = oneWayForward ? 1 : oneWayReverse ? -1 : (Math.random() < .5 ? 1 : -1);
       c.i = c.dir === 1 ? Math.floor(Math.random() * (road.p.length - 1)) : 1 + Math.floor(Math.random() * (road.p.length - 1));
       c.t = 0;
       // A respawn is a fresh vehicle placement, not a continuation of its previous turn.
@@ -2077,12 +2089,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Start on Rudaki avenue, as close to the centre of the map as possible
   let start = null;
-  for (const road of roads) if (road.n.includes('Рӯдакӣ')) for (let i = 1; i < road.p.length; i++) {
+  for (const road of cityRoads) if (road.n.includes('Рӯдакӣ')) for (let i = 1; i < road.p.length; i++) {
     const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], d = Math.hypot(ax, az);
     if (!start || d < start.d) start = { d, x: ax, z: az, h: Math.atan2(bx - ax, -(bz - az)) };
   }
-  if (!start && roads.length && roads[0].p.length > 1) {
-    const a = roads[0].p[0], b = roads[0].p[1];
+  if (!start && cityRoads.length && cityRoads[0].p.length > 1) {
+    const a = cityRoads[0].p[0], b = cityRoads[0].p[1];
     start = { x: a[0], z: a[1], h: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };
   }
   if (!start) throw new Error('No road geometry available to place the player vehicle');
@@ -2109,7 +2121,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   function streetName() {
     let best = 18, name = '';
-    for (const road of roads) if (road.n) for (let i = 1; i < road.p.length; i++) {
+    for (const road of cityRoads) if (road.n) for (let i = 1; i < road.p.length; i++) {
       const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], dx = bx - ax, dz = bz - az;
       const s = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
       const d = Math.hypot(x - ax - dx * s, z - az - dz * s);
@@ -2125,7 +2137,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     g.clearRect(0, 0, w, h); g.fillStyle = '#122130'; g.fillRect(0, 0, w, h);
     g.save(); g.translate(w / 2, h * .62); g.rotate(-heading); g.scale(.55, .55); g.translate(-x, -z);
     g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#8a939b';
-    for (const road of roads) {
+    for (const road of cityRoads) {
       g.lineWidth = road.w; g.beginPath();
       road.p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke();
     }
