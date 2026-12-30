@@ -103,7 +103,22 @@ export function openTajikistanMap(data, onClose = () => {}) {
     ctx.font = '600 9px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const oblastLabels = new Map();
     for (const area of (data.adminAreas || []).filter(item => item.adminLevel === '4' && item.name)) {
+      const ring = area.boundary;
+      let signedArea = 0;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        signedArea += a[1] * b[0] - b[1] * a[0];
+      }
+      const size = Math.abs(signedArea) * Math.cos(
+        ring.reduce((sum, point) => sum + point[0], 0) / ring.length * Math.PI / 180
+      );
+      if (!oblastLabels.has(area.name) || size > oblastLabels.get(area.name).size) {
+        oblastLabels.set(area.name, { area, size });
+      }
+    }
+    for (const { area } of oblastLabels.values()) {
       const ring = area.boundary;
       const lat = ring.reduce((sum, point) => sum + point[0], 0) / ring.length;
       const lon = ring.reduce((sum, point) => sum + point[1], 0) / ring.length;
