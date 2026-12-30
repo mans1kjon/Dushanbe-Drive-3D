@@ -50,53 +50,90 @@ scene.add(sun);
 // Outdoor equirectangular environment: gives vehicle clearcoat and metal trim
 // a soft Dushanbe sky/horizon reflection without a heavy external HDR asset.
 function createOutdoorEnvironment() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  const sky = ctx.createLinearGradient(0, 0, 0, 256);
-  sky.addColorStop(0, '#527fa5');
-  sky.addColorStop(.38, '#8eb0c3');
-  sky.addColorStop(.62, '#e5c6a5');
-  sky.addColorStop(1, '#58656a');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, 512, 256);
-
-  const sunGlow = ctx.createRadialGradient(382, 66, 2, 382, 66, 92);
-  sunGlow.addColorStop(0, 'rgba(255,246,218,.96)');
-  sunGlow.addColorStop(.12, 'rgba(255,222,172,.48)');
-  sunGlow.addColorStop(1, 'rgba(255,214,170,0)');
-  ctx.fillStyle = sunGlow; ctx.fillRect(280, 0, 220, 180);
-
-  ctx.fillStyle = 'rgba(247,246,235,.16)';
-  for (const cloud of [[72,54,48,9],[148,83,65,8],[280,43,55,7],[444,112,44,7]]) {
-    ctx.beginPath(); ctx.ellipse(cloud[0], cloud[1], cloud[2], cloud[3], 0, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Distant mountain silhouettes and a restrained low-rise skyline at the horizon.
-  ctx.beginPath(); ctx.moveTo(0, 166);
-  for (let x = 0; x <= 512; x += 16) {
-    const y = 148 + 10 * Math.sin(x * .021) + 6 * Math.sin(x * .047 + 1.2);
-    ctx.lineTo(x, y);
-  }
-  ctx.lineTo(512, 256); ctx.lineTo(0, 256); ctx.closePath();
-  ctx.fillStyle = '#687c83'; ctx.fill();
-
-  ctx.fillStyle = 'rgba(39,55,62,.56)';
-  for (let x = 0; x < 512; x += 17) {
-    const h = 5 + ((x * 13) % 17);
-    ctx.fillRect(x, 178 - h, 8 + (x % 7), h + 22);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.mapping = THREE.EquirectangularReflectionMapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const environment = pmrem.fromEquirectangular(texture).texture;
-  scene.environment = environment;
-  scene.environmentIntensity = .82;
-  texture.dispose();
+  const buildEnvironment = (isNight) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const sky = ctx.createLinearGradient(0, 0, 0, 256);
+    if (isNight) {
+      sky.addColorStop(0, '#07101f');
+      sky.addColorStop(.42, '#142238');
+      sky.addColorStop(.68, '#26313a');
+      sky.addColorStop(1, '#101820');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, 512, 256);
+
+      const moonGlow = ctx.createRadialGradient(376, 58, 1, 376, 58, 86);
+      moonGlow.addColorStop(0, 'rgba(218,231,246,.72)');
+      moonGlow.addColorStop(.12, 'rgba(146,174,210,.25)');
+      moonGlow.addColorStop(1, 'rgba(112,145,190,0)');
+      ctx.fillStyle = moonGlow; ctx.fillRect(285, 0, 190, 155);
+      ctx.fillStyle = 'rgba(232,240,250,.52)';
+      for (let i = 0; i < 72; i++) {
+        const x = (i * 73 + 19) % 512, y = (i * 31 + 11) % 118;
+        ctx.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1);
+      }
+    } else {
+      sky.addColorStop(0, '#527fa5');
+      sky.addColorStop(.38, '#8eb0c3');
+      sky.addColorStop(.62, '#e5c6a5');
+      sky.addColorStop(1, '#58656a');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, 512, 256);
+
+      const sunGlow = ctx.createRadialGradient(382, 66, 2, 382, 66, 92);
+      sunGlow.addColorStop(0, 'rgba(255,246,218,.96)');
+      sunGlow.addColorStop(.12, 'rgba(255,222,172,.48)');
+      sunGlow.addColorStop(1, 'rgba(255,214,170,0)');
+      ctx.fillStyle = sunGlow; ctx.fillRect(280, 0, 220, 180);
+      ctx.fillStyle = 'rgba(247,246,235,.16)';
+      for (const cloud of [[72,54,48,9],[148,83,65,8],[280,43,55,7],[444,112,44,7]]) {
+        ctx.beginPath(); ctx.ellipse(cloud[0], cloud[1], cloud[2], cloud[3], 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Distant mountain silhouettes and a restrained Dushanbe skyline.
+    ctx.beginPath(); ctx.moveTo(0, 166);
+    for (let x = 0; x <= 512; x += 16) {
+      const y = 148 + 10 * Math.sin(x * .021) + 6 * Math.sin(x * .047 + 1.2);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(512, 256); ctx.lineTo(0, 256); ctx.closePath();
+    ctx.fillStyle = isNight ? '#101b2a' : '#687c83'; ctx.fill();
+
+    for (let x = 0; x < 512; x += 17) {
+      const h = 5 + ((x * 13) % 17);
+      const y = 178 - h, w = 8 + (x % 7);
+      ctx.fillStyle = isNight ? '#0a1420' : 'rgba(39,55,62,.56)';
+      ctx.fillRect(x, y, w, h + 22);
+      if (isNight) {
+        ctx.fillStyle = 'rgba(255,190,105,.58)';
+        for (let wy = y + 4; wy < 196; wy += 7) {
+          if ((x + wy) % 3 !== 0) ctx.fillRect(x + 2 + ((wy / 7) % 3), wy, 2, 2);
+        }
+      }
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    const environment = pmrem.fromEquirectangular(texture).texture;
+    texture.dispose();
+    return environment;
+  };
+  const dayEnvironment = buildEnvironment(false);
+  const nightEnvironment = buildEnvironment(true);
   pmrem.dispose();
+  scene.environment = dayEnvironment;
+  scene.environmentIntensity = .82;
+  return {
+    setNight(enabled) {
+      scene.environment = enabled ? nightEnvironment : dayEnvironment;
+      scene.environmentIntensity = enabled ? .52 : .82;
+    }
+  };
 }
-createOutdoorEnvironment();
+const environmentController = createOutdoorEnvironment();
 
 const material = (color, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const boulevardAsphalt = createAsphaltMaterial(THREE, { repeatX: 1.5, repeatY: 100, worldScale: .2 });
@@ -413,7 +450,7 @@ const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=val
 const media=initMediaCenter({toast});
 let city = { update() { return null; } };
 try {
-  city = initCity({scene,car,camera,sun,toast}) || city;
+  city = initCity({scene,car,camera,sun,toast,setEnvironmentNight:environmentController.setNight}) || city;
 } catch (error) {
   console.error('City initialization failed.', error);
   const message = error instanceof Error ? (error.stack || error.message) : String(error);
