@@ -32,14 +32,14 @@ const allPoints = source.ways.flatMap(way => way.geometry.map(point => ({
 const playablePoints = allPoints.filter(point =>
   point.x>=bounds.minX&&point.x<=bounds.maxX&&point.z>=bounds.minZ&&point.z<=bounds.maxZ
 );
-const distances = playablePoints.map(point => ({...nearestRoadDistance(point),wayId:point.wayId,name:point.name}));
+const distances = playablePoints.map(point => { const nearest=nearestRoadDistance(point); return {distance:nearest.distance,nearestGameRoad:nearest.name,wayId:point.wayId,osmName:point.name}; });
 const sorted = distances.map(item=>item.distance).sort((a,b)=>a-b);
 const percentile = p => sorted.length ? Number(sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))].toFixed(1)) : null;
 const namedSomoni = source.ways.filter(way => /Исмоили Сомонӣ|Ismoil.*Somoni/i.test(way.name??''));
 const somoniPoints = namedSomoni.flatMap(way=>way.geometry.map(point=>projectWgs84(point.lat,point.lon)));
 const countWithin = limit => distances.filter(item=>item.distance<=limit).length;
 const nearestExamples = [...distances].sort((a,b)=>a.distance-b.distance).slice(0,12).map(item=>({
-  osmWayId:item.wayId,osmName:item.name,nearestGameRoad:item.name1??item.name,
+  osmWayId:item.wayId,osmName:item.name,nearestGameRoad:item.nearestGameRoad,
   distanceM:Number(item.distance.toFixed(1))
 }));
 const result = {
