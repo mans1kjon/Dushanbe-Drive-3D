@@ -1646,6 +1646,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   };
   const glass = flat(0x172a38), tyre = flat(0x111214), tail = new THREE.MeshBasicMaterial({ color: 0xd8281e }), head = new THREE.MeshBasicMaterial({ color: 0xfff2c8 });
   const busBody = flat(0xe3e0d4), busGreen = flat(0x28794b), busGlass = flat(0x203c4b);
+  const busWheelGeometry = new THREE.CylinderGeometry(.34, .34, .22, 14);
   // Destination boards use a small shared canvas texture to keep the fleet legible at distance.
   const routeCanvas = document.createElement('canvas'); routeCanvas.width = 512; routeCanvas.height = 128;
   const routeCtx = routeCanvas.getContext('2d');
@@ -1660,6 +1661,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const mesh = new THREE.Group(); city.add(mesh);
     const isBus = n % 8 === 0;
     let busLights = null;
+    const busWheels = [];
     if (isBus) {
       // Separate per-bus lamp materials allow independent night and brake states.
       const busHead = new THREE.MeshStandardMaterial({
@@ -1693,7 +1695,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.045, 1.35, .06, busGreen, 1.245, 1.25, 1.55, mesh);
         box(.045, 1.35, .06, busGreen, 1.245, 1.25, 2.55, mesh);
         for (const pz of [-2.65, 2.65]) {
-          box(.38, .55, .68, tyre, side * 1.05, .38, pz, mesh);
+          const wheel = new THREE.Mesh(busWheelGeometry, tyre);
+          wheel.position.set(side * 1.05, .38, pz);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.castShadow = true;
+          mesh.add(wheel);
+          busWheels.push(wheel);
         }
         box(.34,.16,.07,busHead,side*.73,.68,-4.14,mesh);
         box(.34,.16,.07,busRear,side*.73,.68,4.14,mesh);
@@ -1712,7 +1719,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
       }
     }
-    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, busLights, currentSpeed: 0, stopDwell: 0, lastStop: null, originalModel: null, wheelPhase: 0 };
+    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, busLights, busWheels, currentSpeed: 0, stopDwell: 0, lastStop: null, originalModel: null, wheelPhase: 0 };
   });
 
   // Upgrade passenger traffic to the original packed Babylon.js fleet when the
@@ -1855,6 +1862,10 @@ export function initCity({ scene, car, camera, sun, toast }) {
         c.wheelPhase += c.currentSpeed * dt / radius;
         c.originalModel.updateWheelSpin(c.wheelPhase);
         c.originalModel.setLod(Math.hypot(c.x - x, c.z - z) > 115 ? 1 : 0);
+      }
+      if (c.busWheels?.length) {
+        const wheelRotation = c.currentSpeed * dt / .34;
+        for (const wheel of c.busWheels) wheel.rotateY(wheelRotation);
       }
       const segmentLength = place_(c);
       if (c.turnBlend) {
