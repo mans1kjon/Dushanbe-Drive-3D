@@ -2255,8 +2255,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const direction = reverse ? -1 : 1;
       heading += steer * Math.min(speed, .22) * .12 * dt * direction;
       const step = speed * .88 * dt * direction; // matches the speedometer in metres
-      const nx = THREE.MathUtils.clamp(x + Math.sin(heading) * step, -1100, 1100);
-      const nz = THREE.MathUtils.clamp(z - Math.cos(heading) * step, -2550, 1150);
+      const nx = THREE.MathUtils.clamp(x + Math.sin(heading) * step, -1690, 1690);
+      const nz = THREE.MathUtils.clamp(z - Math.cos(heading) * step, -2590, 1390);
       const front = 2.2 * direction;
       drive(dt);
       signalClock += dt / 60;
