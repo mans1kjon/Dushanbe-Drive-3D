@@ -1,0 +1,35 @@
+name: Fetch Dushanbe OSM landmark outlines
+on:
+  push:
+    branches:
+      - feature/dushanbe-landmarks-and-city-detail
+    paths:
+      - 'scripts/fetch-landmark-geometry.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fetch-landmarks-feature-branch
+  cancel-in-progress: false
+jobs:
+  fetch-landmarks:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[fetch-landmarks]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install game dependencies
+        run: npm install
+      - name: Fetch verified landmark polygons
+        run: npm run fetch:landmarks
+      - name: Upload OSM landmark geometry
+        uses: actions/upload-artifact@v4
+        with:
+          name: dushanbe-landmark-osm-geometry
+          path: src/landmarks/osm-landmark-geometry.json
+          if-no-files-found: error
+          retention-days: 14
