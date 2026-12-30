@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      refresh_playable_roads:
+        description: 'Fetch full OSM road geometry for current playable city bounds (audit artifact only)'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -35,6 +40,17 @@ jobs:
       - name: Fetch OSM Somoni corridor road geometry (manual opt-in or tagged push)
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-corridor]')) }}
         run: npm run fetch:corridor
+      - name: Fetch OSM roads across playable city bounds (manual opt-in or tagged push)
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
+        run: npm run fetch:playable-roads
+      - name: Upload playable city road-data artifact
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: osm-playable-city-road-data
+          path: src/roads/osm-playable-city.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Somoni corridor road-data artifact
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-corridor]')) }}
         uses: actions/upload-artifact@v4
