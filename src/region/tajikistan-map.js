@@ -87,7 +87,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
       if (!area.boundary || area.boundary.length < 3) continue;
       ctx.beginPath();
       area.boundary.forEach(([lat, lon], index) => {
-        const [x, y] = project(lat, lon, scale, left, top);
+        const [x, y] = project(lat, lon, viewScale, left, top);
         if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       });
       ctx.closePath();
@@ -109,7 +109,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
       if (!style || !road.p || road.p.length < 2) continue;
       ctx.beginPath();
       road.p.forEach(([lat, lon], index) => {
-        const [x, y] = project(lat, lon, scale, left, top);
+        const [x, y] = project(lat, lon, viewScale, left, top);
         if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       });
       ctx.strokeStyle = style[0];
@@ -133,7 +133,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
     ctx.textBaseline = 'middle';
     for (const place of labels.slice(0, 32)) {
       if (!place.name) continue;
-      const [x, y] = project(place.lat, place.lon, scale, left, top);
+      const [x, y] = project(place.lat, place.lon, viewScale, left, top);
       ctx.fillStyle = 'rgba(4,10,15,.85)';
       ctx.fillText(place.name, x + 5.5, y - 1.5);
       ctx.fillStyle = place.place === 'city' ? '#f8dfac' : '#d9e2df';
@@ -141,7 +141,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
     }
     const dushanbe = data.places.find(place => /душанбе|dushanbe/i.test(place.name || ''));
     if (dushanbe) {
-      const [x, y] = project(dushanbe.lat, dushanbe.lon, scale, left, top);
+      const [x, y] = project(dushanbe.lat, dushanbe.lon, viewScale, left, top);
       ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2);
       ctx.strokeStyle = '#f4b95f'; ctx.lineWidth = 1.4; ctx.stroke();
     }
