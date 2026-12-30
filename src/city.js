@@ -548,6 +548,20 @@ export function initCity({ scene, car, camera, sun, toast }) {
   terminalInfoTexture.colorSpace = THREE.SRGBColorSpace;
   const terminalInfo = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.1), new THREE.MeshBasicMaterial({map:terminalInfoTexture}));
   terminalInfo.position.set(5.02, 1.95, 1.15); terminalInfo.rotation.y = Math.PI/2; bus8Terminal.add(terminalInfo);
+  // Step-free pedestrian link from the terminal platform to the existing sidewalk.
+  // The link stays on the west side of the mapped avenue and does not cross the carriageway.
+  stopBox(bus8Terminal, 2.15, .07, 7.1, terminalConcrete, 7.35, .035, 0);
+  stopBox(bus8Terminal, 1.55, .025, 6.6, tactileMaterial, 7.35, .085, 0);
+  for (const z of [-3.0, 3.0]) {
+    const pathLight = new THREE.Group();
+    pathLight.position.set(8.75, 0, z);
+    bus8Terminal.add(pathLight);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(.045, .06, 2.55, 6), stopMetal);
+    mast.position.y = 1.275; pathLight.add(mast);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(.32, .12, .22),
+      new THREE.MeshStandardMaterial({color:0xffedb0,emissive:0xffd477,emissiveIntensity:.7}));
+    lamp.position.set(0, 2.52, 0); pathLight.add(lamp);
+  }
   // A small waste bin and passenger silhouettes complete the waiting forecourt.
   const terminalBin = new THREE.Mesh(new THREE.BoxGeometry(.42, .72, .42), stopMetal);
   terminalBin.position.set(4.8, .36, -2.9); bus8Terminal.add(terminalBin);
