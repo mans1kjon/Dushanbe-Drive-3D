@@ -63,13 +63,14 @@ try {
 
   const state = await page.evaluate(() => ({
     canvas: !!document.querySelector('#game canvas'),
+    minimap: !!document.querySelector('#miniMapCanvas') && document.querySelector('#miniMapCanvas').width > 0,
     cityButton: !!document.querySelector('#cityBtn'),
     garageButton: !!document.querySelector('#garageBtn'),
     nightButton: !!document.querySelector('#nightButton'),
     attribution: !!document.querySelector('#osm-attribution'),
     speed: document.querySelector('#speed')?.textContent || null
   }));
-  if (!state.canvas || !state.cityButton || !state.garageButton || !state.nightButton || !state.attribution) {
+  if (!state.canvas || !state.minimap || !state.cityButton || !state.garageButton || !state.nightButton || !state.attribution) {
     throw new Error('One or more game UI components are missing: ' + JSON.stringify(state));
   }
   if (errors.length) throw new Error('Browser runtime errors:\n' + errors.join('\n'));
