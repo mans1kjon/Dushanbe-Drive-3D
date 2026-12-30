@@ -8,6 +8,7 @@ import { initMediaCenter } from './media-center.js';
 import { initCity } from './city.js';
 import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehicle-models.js';
 import { createAsphaltMaterial } from './asphalt.js';
+import { openTajikistanMap } from './region/tajikistan-map.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
@@ -15,7 +16,7 @@ app.innerHTML = `
 <div class="topbar"><div class="brand">DUSHANBE <b>DRIVE</b><small>OPEN CITY · TAJIKISTAN <i class="build-tag">BUILD 2.1.1</i></small></div><div class="stats"><span id="speed">000</span><small>KM/H</small><span class="gear" id="gear">D</span></div><div class="extra-stats"><span>ДИСТАНЦИЯ <b id="distance">0.00</b> KM</span><span>СЧЁТ <b id="score">0</b></span></div></div>
 <div class="mission">ДУШАНБЕ · СВОБОДНАЯ ПОЕЗДКА <span>● LIVE</span></div>
 <div class="controls"><div class="steer"><button id="left">◀</button><button id="right">▶</button></div><div class="pedals"><button id="brake">ТОРМОЗ</button><button id="gas">ГАЗ</button></div></div>
-<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="mediaBtn">ЭКРАН</button><button id="lightsBtn">ФАРЫ</button><button id="garageBtn">АВТО</button><button id="qualityBtn">HQ / FPS</button><button id="reverseBtn">D / R</button><button id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
+<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="mediaBtn">ЭКРАН</button><button id="lightsBtn">ФАРЫ</button><button id="garageBtn">АВТО</button><button id="qualityBtn">HQ / FPS</button><button id="reverseBtn">D / R</button><button id="pauseBtn">Ⅱ</button><button id="countryMapBtn">ТАДЖИКИСТАН</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91b7ce);
@@ -493,6 +494,25 @@ document.querySelector('#garageBtn').onclick=()=>{
 };
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
 document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
+let countryMapClose = null;
+document.querySelector('#countryMapBtn').onclick = async () => {
+  const button = document.querySelector('#countryMapBtn');
+  if (countryMapClose) { countryMapClose(); countryMapClose = null; button.textContent = 'ТАДЖИКИСТАН'; return; }
+  button.disabled = true;
+  button.textContent = 'ЗАГРУЗКА…';
+  try {
+    const module = await import('./region/tajikistan-overview.json');
+    countryMapClose = openTajikistanMap(module.default);
+    button.textContent = 'ЗАКРЫТЬ КАРТУ';
+  } catch (error) {
+    console.error('Tajikistan atlas failed to load.', error);
+    toast('Не удалось загрузить карту Таджикистана');
+    button.textContent = 'ТАДЖИКИСТАН';
+  } finally {
+    button.disabled = false;
+  }
+};
+
 function toggleReverse(){dash.setGear(gear==='R'?'D':'R');}
 document.querySelector('#reverseBtn').onclick=toggleReverse;
 const keyMap={w:'gas',arrowup:'gas',s:'brake',arrowdown:'brake',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
