@@ -296,7 +296,10 @@ const batches = new Map(), statics = [];
 scene.traverse(o => { if (o.isMesh) statics.push(o); });
 for (const o of statics) {
   const m = o.material;
-  const key = [m.color.getHex(), m.roughness, m.metalness, m.emissive.getHex()].join();
+  // Dynamic original vehicles use material arrays and must remain separate
+  // from static world batching; some helper materials also lack emissive data.
+  if (Array.isArray(m) || !m?.color?.getHex) continue;
+  const key = [m.color.getHex(), m.roughness ?? 0.5, m.metalness ?? 0, m.emissive?.getHex?.() ?? 0].join();
   if (!batches.has(key)) batches.set(key, { mat: m, geos: [] });
   const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
   batches.get(key).geos.push(geo.applyMatrix4(o.matrixWorld));
