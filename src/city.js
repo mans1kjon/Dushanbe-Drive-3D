@@ -1587,7 +1587,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
       }
     }
-    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, isBus };
+    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null };
   });
   function place_(c) {
     const a = c.road.p[c.i], b = c.road.p[c.i + c.dir], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01;
@@ -1619,6 +1619,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         return Math.hypot(o.x - c.x, o.z - c.z) > gap;
       })) {
         c.wait = 0;
+        c.currentSpeed = 0;
         c.mesh.visible = true;
         return true;
       }
@@ -1645,6 +1646,9 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const trafficGap = c.isBus ? 14 : 10;
       // Buses accelerate and cruise more gently than passenger cars.
       const cruiseSpeed = c.isBus ? .12 : .15;
+      // Buses use a gradual throttle ramp after spawning, yielding and dwell stops.
+      const acceleration = c.isBus ? .0018 * dt : cruiseSpeed;
+      c.currentSpeed = c.isBus ? Math.min(cruiseSpeed, (c.currentSpeed || 0) + acceleration) : cruiseSpeed;
       if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && o.mesh.visible && ahead(c, o.x, o.z, trafficGap))) {
         c.wait = (c.wait || 0) + dt;
         if (c.wait > 150 && !spawn(c)) c.wait = 150;
@@ -1685,7 +1689,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
           }
           // Reduce speed smoothly as the bus reaches the exact stop position.
           const approachSpeed = Math.max(.025, Math.min(cruiseSpeed, Math.sqrt(distance) * .055));
-          c.t = Math.min(stop.targetAlong, c.t + approachSpeed * dt);
+          c.currentSpeed = Math.min(c.currentSpeed, approachSpeed);
+          c.t = Math.min(stop.targetAlong, c.t + c.currentSpeed * dt);
           place_(c);
           continue;
         }
@@ -1701,11 +1706,11 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const mustYield = !c.isBus && junction && junction.arms.length >= 3 &&
         (cyclePhase < 10 || busPriority);
       if (mustYield && c.t < segmentLength - 7 && segmentLength - c.t < 18) {
-        c.t = Math.min(c.t + cruiseSpeed * dt, Math.max(0, segmentLength - 7));
+        c.t = Math.min(c.t + (c.isBus ? c.currentSpeed : cruiseSpeed) * dt, Math.max(0, segmentLength - 7));
         place_(c);
         continue;
       }
-      c.t += cruiseSpeed * dt;
+      c.t += (c.isBus ? c.currentSpeed : cruiseSpeed) * dt;
       if (c.t >= segmentLength) {
         c.t = 0; c.i += c.dir;
         if (c.i + c.dir < 0 || c.i + c.dir >= c.road.p.length) {
