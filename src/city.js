@@ -1587,9 +1587,10 @@ export function initCity({ scene, car, camera, sun, toast }) {
     c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = -c.h;
     return len;
   }
+  // Cache the designated bus corridor once instead of rebuilding it on every respawn.
+  const busRoads = roads.filter(r => r.n.includes('Исмоили Сомонӣ') && r.w >= 10);
   function spawn(c) {
     for (let tries = 0; tries < 40; tries++) {
-      const busRoads = roads.filter(r=>r.n.includes('Исмоили Сомонӣ') && r.w>=10);
       const pool = c.isBus && busRoads.length ? busRoads : roads;
       c.road = pool[Math.floor(Math.random() * pool.length)];
       c.dir = Math.random() < .5 ? 1 : -1;
@@ -1612,6 +1613,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
       if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) spawn(c);
       const playerGap = c.isBus ? 12 : 9;
       const trafficGap = c.isBus ? 14 : 10;
+      // Buses accelerate and cruise more gently than passenger cars.
+      const cruiseSpeed = c.isBus ? .12 : .15;
       if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && ahead(c, o.x, o.z, trafficGap))) { c.wait = (c.wait || 0) + dt; if (c.wait > 150) { c.wait = 0; spawn(c); } continue; }
       c.wait = 0;
       const segmentLength = place_(c);
@@ -1627,11 +1630,11 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const mustYield = !c.isBus && junction && junction.arms.length >= 3 &&
         (cyclePhase < 10 || busPriority);
       if (mustYield && c.t < segmentLength - 7 && segmentLength - c.t < 18) {
-        c.t = Math.min(c.t + .15 * dt, Math.max(0, segmentLength - 7));
+        c.t = Math.min(c.t + cruiseSpeed * dt, Math.max(0, segmentLength - 7));
         place_(c);
         continue;
       }
-      c.t += .15 * dt;
+      c.t += cruiseSpeed * dt;
       if (c.t >= segmentLength) {
         c.t = 0; c.i += c.dir;
         if (c.i + c.dir < 0 || c.i + c.dir >= c.road.p.length) {
