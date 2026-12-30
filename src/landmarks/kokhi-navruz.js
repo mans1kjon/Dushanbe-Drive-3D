@@ -24,6 +24,14 @@ export function createKokhiNavruz(points) {
   group.position.set(centerX, 0, centerZ);
   group.name = 'Kokhi Navruz · Dushanbe';
 
+  // The verified footprint is about 118 m east-west by 133 m north-south.
+  // The architectural reconstruction is narrower in depth, so stretch only
+  // the building/ornament layer; the OSM-derived plinth stays exact.
+  const architecture = new THREE.Group();
+  architecture.name = 'Kokhi Navruz architectural volume';
+  architecture.scale.z = 1.35;
+  group.add(architecture);
+
   const stone = new THREE.MeshStandardMaterial({ color: 0xd8c7a5, roughness: .82 });
   const paleStone = new THREE.MeshStandardMaterial({ color: 0xf0e2c5, roughness: .72 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xb99454, roughness: .42, metalness: .42 });
@@ -36,7 +44,7 @@ export function createKokhiNavruz(points) {
   const dark = new THREE.MeshStandardMaterial({ color: 0x24343a, roughness: .35 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xd7a84d, roughness: .3, metalness: .68 });
 
-  const add = (geometry, material, x, y, z, parent = group) => {
+  const add = (geometry, material, x, y, z, parent = architecture) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
@@ -56,7 +64,7 @@ export function createKokhiNavruz(points) {
   footprint.closePath();
   const plinth = add(
     new THREE.ExtrudeGeometry(footprint, { depth: 4, bevelEnabled: false, curveSegments: 2 }),
-    paleStone, 0, 0, 0
+    paleStone, 0, 0, 0, group
   );
   plinth.rotation.x = -Math.PI / 2;
 
@@ -150,7 +158,7 @@ export function createKokhiNavruz(points) {
     cylinder(.12, .18, 14, trim, x, 7.2, -43, 10);
     const flag = new THREE.Group();
     flag.position.set(x, 12.4, -43);
-    group.add(flag);
+    architecture.add(flag);
     for (const [y, color] of [[.65, 0xc83236], [0, 0xf5f0df], [-.65, 0x23834b]]) {
       const cloth = new THREE.Mesh(new THREE.PlaneGeometry(4.4, .66),
         new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: .8 }));
