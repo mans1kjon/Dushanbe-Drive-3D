@@ -388,8 +388,11 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
 
   group.setBrake = (amount) => {
     const pressure = THREE.MathUtils.clamp(Number(amount) || 0, 0, 1);
-    instanceMaterials[6].emissiveIntensity = 0.18 + pressure * 1.15;
-    instanceMaterials[7].emissiveIntensity = 0.12 + pressure * 0.62;
+    instanceMaterials[6].emissiveIntensity = 0.12 + pressure * 1.35;
+  };
+
+  group.setRearLights = (enabled) => {
+    instanceMaterials[7].emissiveIntensity = enabled ? 0.72 : 0.12;
   };
 
   group.setHeadlights = (enabled) => {
