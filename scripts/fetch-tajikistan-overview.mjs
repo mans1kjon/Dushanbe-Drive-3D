@@ -4,6 +4,7 @@
  * This is an atlas layer, not a promise of fully drivable nationwide terrain.
  * © OpenStreetMap contributors, ODbL 1.0.
  * [fetch-tajikistan] [commit-tajikistan] Refresh the full country overview and admin boundaries.
+ * Retry after concurrent feature-branch updates; regenerate the atlas from current OSM.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 
