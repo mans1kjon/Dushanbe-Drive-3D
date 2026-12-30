@@ -27,10 +27,15 @@ try {
   await page.locator('#garageBtn').waitFor({ timeout: 10000 });
   await page.waitForTimeout(16000);
 
+  await page.screenshot({ path: 'artifacts/dushanbe-drive-initial.png' });
   const playerLoaded = messages.some(message => message.text.includes('Original sedan installed as player vehicle'));
   const trafficLoaded = messages.some(message => message.text.includes('Original traffic fleet loaded'));
-  if (!playerLoaded) throw new Error('Original player vehicle did not finish loading from traffic.bin');
-  if (!trafficLoaded) throw new Error('Original traffic fleet did not finish loading from traffic.bin');
+  if (!playerLoaded || !trafficLoaded) {
+    throw new Error('Original vehicle loading incomplete. playerLoaded=' + playerLoaded +
+      ', trafficLoaded=' + trafficLoaded + '\\nConsole messages:\\n' +
+      messages.map(message => '[' + message.type + '] ' + message.text).join('\\n') +
+      '\\nPage errors:\\n' + errors.join('\\n'));
+  }
 
   const vehicleMessages = [];
   for (let index = 0; index < 5; index++) {
