@@ -498,6 +498,7 @@ function animate(now){
    playerWheelAngle-=speed*1.55*dt*direction/playerWheelRadius;
    originalPlayerModel.updateWheelSpin(playerWheelAngle);
    originalPlayerModel.setBrake(brake);
+   originalPlayerModel.setCockpitMode(cameraMode === 3);
   }
   cabin.visible=cameraMode!==3;
   if(cameraMode===3){
