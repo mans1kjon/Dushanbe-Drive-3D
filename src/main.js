@@ -491,6 +491,7 @@ document.querySelector('#garageBtn').onclick=()=>{
  originalPlayerModel.setCockpitMode(cameraMode===3);
  const vehicleNames={van:'Фургон',suv:'Внедорожник',compact:'Компактный автомобиль',estate:'Универсал',sedan:'Седан'};
  toast('Автомобиль: '+(vehicleNames[vehicle.name]||vehicle.name));
+ console.info('Garage vehicle selected:',vehicle.name);
 };
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
 document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
