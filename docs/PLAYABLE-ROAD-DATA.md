@@ -53,3 +53,16 @@ Topology reference counting deduplicates node IDs within each individual OSM way
 The candidate report now assigns a review tier to every unmatched OSM way to help prioritize manual inspection. Tier A is reviewed first (at least 5 in-bounds samples, at least 100 m clipped length, and average distance to the existing game graph no greater than 100 m). Tier B follows (at least 4 samples, at least 80 m length, and average distance no greater than 200 m). All remaining candidates are Tier C. The report also records counts per tier and sorts candidates by tier, then by average distance.
 
 These tiers are prioritization hints only. They do not approve geometry for gameplay: reviewers must still check route continuity, intersections, directionality, turn restrictions, and grade separation. Refresh the tagged workflow after the tiering change so the candidate artifact contains the new fields.
+
+## Junction and endpoint review fields
+
+The candidate artifact now includes additional diagnostic fields for each candidate way:
+
+- `sharedOsmNodeCount`: number of unique in-bounds OSM nodes shared with another qualifying road way.
+- `connectedOsmWayIds`: sorted OSM way IDs that share one or more in-bounds node IDs with the candidate.
+- `endpointNearestGameRoadDistanceM`: nearest distance from each clipped candidate-path endpoint to the current game road graph.
+- `endpointNearestGameRoadNames`: names of the nearest current game roads for those endpoints.
+
+These fields help identify candidate segments that may connect to the existing road graph. They do not certify a drivable junction: verify exact geometry, level/layer tags, bridges and tunnels, access restrictions, one-way direction, and turn rules before integration. A candidate with zero shared OSM nodes may still meet a game road geometrically, while a shared node can be grade-separated.
+
+Refresh the tagged playable-road workflow to regenerate the candidate artifact with these fields before reviewing or integrating any new roads.
