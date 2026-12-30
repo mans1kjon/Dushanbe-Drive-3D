@@ -93,7 +93,8 @@ const result = {
     west: nearest(project(corridor.west)),
     east: nearest(project(corridor.east))
   },
-  corridorTopology,\n  namedSomoniSegments: namedSomoni.map(road => ({
+  corridorTopology,
+  namedSomoniSegments: namedSomoni.map(road => ({
     name: road.n, widthM: road.w,
     points: road.p.map(([x,z]) => [Number(x.toFixed(1)), Number(z.toFixed(1))])
   })),
