@@ -15,3 +15,13 @@ The alignment audit exports a second artifact containing OSM road sections that 
 All qualifying candidate ways are retained in the review artifact; no top-N truncation is applied.
 
 The OSM refresh is triggered by a tagged commit so the audit artifacts are regenerated from current OpenStreetMap data.
+
+## Audit outputs
+
+When the playable-area fetch is run, the validation workflow now publishes three separate artifacts:
+
+- `osm-playable-city-road-data`: the fetched OpenStreetMap source geometry.
+- `osm-playable-road-candidates`: candidate road paths clipped to the current player bounds and not closely aligned with the existing game road graph. These are review candidates, not automatically approved scene geometry.
+- `osm-playable-road-audit`: distance statistics and nearest-road examples comparing the OSM vertices with the current game road graph.
+
+Review the candidate paths and audit report together before integrating any road geometry into the 3D scene. The audit does not modify the playable road graph.
