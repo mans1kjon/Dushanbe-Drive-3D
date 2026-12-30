@@ -1991,7 +1991,10 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   let trafficBlinkClock = 0;
   const updateTurnSignals = c => {
     if (!c.turnBlend || !c.road) {
-            if (c.busLights) {
+      if (c.originalModel) c.originalModel.setIndicators(false, false, false);
+      if (c.busLights) {
+        c.busLights.indicatorLeft.emissiveIntensity = .08;
+        c.busLights.indicatorRight.emissiveIntensity = .08;
       }
       return;
     }
@@ -2008,6 +2011,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
       c.busLights.indicatorRight.emissiveIntensity = right && blinkOn ? 1.8 : .08;
     }
   };
+
   function drive(dt) {
     trafficBlinkClock += dt;
     for (const c of cars) {
