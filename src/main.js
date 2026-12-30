@@ -234,7 +234,7 @@ try {
   const panel = document.createElement('div');
   panel.id = 'city-error-diagnostic';
   panel.style.cssText = 'position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;max-height:38vh;overflow:auto;padding:14px 16px;border:1px solid #e2a43c;border-radius:12px;background:rgba(12,20,29,.96);color:#fff;font:12px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 8px 30px #0008';
-  panel.textContent = 'ГОРОД НЕ ЗАГРУЗИЛСЯ — ДИАГНОСТИКА\\n' + message;
+  panel.textContent = 'ГОРОД НЕ ЗАГРУЗИЛСЯ — ДИАГНОСТИКА (SOURCE MAP)\\n' + message;
   document.body.appendChild(panel);
   toast('Ошибка запуска города: откройте диагностику внизу экрана');
 }
