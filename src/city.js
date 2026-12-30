@@ -1109,14 +1109,20 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     cells((x, y, n) => { if (n % 3 === 0 || n % 7 === 0) { g.fillStyle = n % 2 ? '#ffd58a' : '#ffefc4'; g.fillRect(x + 16, y + 14, 32, 36); } });
   });
   const palette = [0xd9c7a8, 0xd8b7a0, 0xe4dccb, 0xc4cccc, 0xd2bd8f].map(c => new THREE.Color(c));
-  const wall = [], uv = [], colors = [], roof = [];
-  const solids = cityBuildings.map(({ h, p, kind }, n) => {
+  const wall = [], uv = [], colors = [], roof = [], roofColors = [];
+  const taggedColor = value => /^#[0-9a-f]{6}$/i.test(String(value || '')) ? new THREE.Color(value) : null;
+  const solids = cityBuildings.map(({ h, p, kind, facadeColor, roofColor, roofShape, roofMaterial, facadeMaterial }, n) => {
     // Give OSM-tagged building classes coherent facade palettes while keeping
     // the existing mapped core's varied neutral colors.
     const paletteIndex = ['industrial','warehouse','garage'].includes(kind) ? 3
       : ['commercial','office','retail','hotel'].includes(kind) ? 2
       : kind === 'apartments' ? 0 : n % palette.length;
-    const c = palette[paletteIndex];
+    const c = taggedColor(facadeColor) || palette[paletteIndex];
+    const roofTint = taggedColor(roofColor) || new THREE.Color(
+      /metal|sheet|steel/.test(String(roofMaterial || '')) ? 0x68747a
+      : /tile|slate|shingle/.test(String(roofMaterial || '')) ? 0x875e4e
+      : 0x8d8478
+    );
     p.forEach(([x, z], i) => {
       const [a, b] = p[(i + 1) % p.length], u = Math.hypot(a - x, b - z) / 12.8, v = h / 12.8;
       wall.push(x, 0, z, a, 0, b, a, h, b, x, 0, z, a, h, b, x, h, z);
@@ -1124,9 +1130,14 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
       for (let k = 0; k < 6; k++) colors.push(c.r, c.g, c.b);
     });
     const points = p.map(([x, z]) => new THREE.Vector2(x, z));
-    for (const face of THREE.ShapeUtils.triangulateShape(points, [])) for (const i of face) roof.push(p[i][0], h, p[i][1]);
+    for (const face of THREE.ShapeUtils.triangulateShape(points, [])) {
+      for (const i of face) {
+        roof.push(p[i][0], h, p[i][1]);
+        roofColors.push(roofTint.r, roofTint.g, roofTint.b);
+      }
+    }
     const xs = p.map(q => q[0]), zs = p.map(q => q[1]);
-    return { p, h, kind, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] };
+    return { p, h, kind, roofShape, facadeMaterial, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] };
   });
   const walls = new THREE.MeshStandardMaterial({ map: windows, emissiveMap: lit, emissive: 0x000000, vertexColors: true, side: THREE.DoubleSide });
   add(geometry(wall, uv, colors), walls);
@@ -1140,7 +1151,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   const shopMat = flat(0x2f4a57), corniceMat = flat(0xeee3cc);
   for (const m of [shopMat, corniceMat]) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
   add(geometry(shops), shopMat); add(geometry(cornice), corniceMat);
-  add(geometry(roof), flat(0x8d8478));
+  add(geometry(roof, null, roofColors), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, metalness: .04, side: THREE.DoubleSide }));
 
   // Residential OSM footprints receive restrained, low-poly balconies.
   // Instancing keeps the added facade detail inexpensive across thousands
