@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { roads, buildings } from './city-data.js';
 import { createNationalLibrary } from './landmarks/national-library.js';
 import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
+import { createKokhiNavruz } from './landmarks/kokhi-navruz.js';
 import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
@@ -47,7 +48,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     g.computeVertexNormals(); return g;
   };
   const add = (g, m) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; city.add(o); return o; };
-  const ground = add(new THREE.PlaneGeometry(2400, 5200), flat(0x7d8a68));
+  const ground = add(new THREE.PlaneGeometry(3600, 5600), flat(0x7d8a68));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.1;
 
   // Central Varzob–Dushanbinka channel. OSM lon/lat is projected locally around Dusti Square.
@@ -1649,6 +1650,17 @@ export function initCity({ scene, car, camera, sun, toast }) {
   palace.rotation.y = Math.PI / 2;
   palace.scale.set(1.05, 1, 1.22);
   city.add(palace);
+
+  // Kokhi Navruz: verified 20-node OSM footprint, expanded western ground bounds,
+  // and a detailed turquoise-dome architectural reconstruction.
+  const kokhiCenter = projectOsmRing(OSM_LANDMARKS.kokhiNavruz);
+  const kokhiPoints = OSM_LANDMARKS.kokhiNavruz.geometry.map(([lat, lon]) => {
+    const point = projectWgs84(lat, lon);
+    return [point.x, point.z];
+  });
+  const kokhiNavruz = createKokhiNavruz(kokhiPoints);
+  kokhiNavruz.name = 'Kokhi Navruz — OSM way 520874359';
+  city.add(kokhiNavruz);
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
