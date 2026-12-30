@@ -1111,7 +1111,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   nationalLibrary.name = 'National Library of Tajikistan — OSM way 528417503';
   nationalLibrary.position.set(libraryCenter.x, 0, libraryCenter.z);
   nationalLibrary.rotation.y = Math.PI;
-  nationalLibrary.scale.set(.93, 1, 1.6);
+  nationalLibrary.scale.set(.93, 1, .75);
   city.add(nationalLibrary);
 
   // Palace of Nations: the plinth follows the 69-node OSM outline (way 520892164).
@@ -1121,7 +1121,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   palace.name = 'Palace of Nations — OSM way 520892164';
   palace.position.set(palaceCenter.x, 0, palaceCenter.z);
   palace.rotation.y = Math.PI / 2;
-  palace.scale.set(1.5, 1, 1.05);
+  palace.scale.set(1.05, 1, 1.22);
   city.add(palace);
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
