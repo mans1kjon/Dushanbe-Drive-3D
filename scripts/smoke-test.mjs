@@ -70,6 +70,9 @@ try {
   await page.locator('#cityBtn').click();
   await page.waitForTimeout(1500);
 
+  await page.locator('#reset').click();
+  await page.waitForTimeout(250);
+
   await page.screenshot({ path: 'artifacts/dushanbe-drive-desktop.png' });
   await page.setViewportSize({ width: 393, height: 852 });
   await page.waitForTimeout(1200);
