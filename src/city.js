@@ -1620,6 +1620,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const dx = px - c.x, dz = pz - c.z, f = dx * Math.sin(c.h) - dz * Math.cos(c.h);
     return f > 0 && f < range && Math.abs(dx * Math.cos(c.h) + dz * Math.sin(c.h)) < 2.5;
   };
+  // A bus requests priority only for the junction it is actually approaching,
+  // not every nearby junction along the avenue.
+  const busApproaching = point => cars.some(bus =>
+    bus.isBus && bus.mesh.visible && bus.road?.n.includes('Исмоили Сомонӣ') &&
+    ahead(bus, point[0], point[1], 58)
+  );
   function drive(dt) {
     for (const c of cars) {
       if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) {
@@ -1641,8 +1647,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const cyclePhase = signalClock % 18;
       // A bus approaching a junction on the EcoMobility corridor requests an early green.
       const busPriority = !!(junction && junction.arms.length >= 3 &&
-        cars.some(bus=>bus.isBus && bus.road?.n.includes('Исмоили Сомонӣ') &&
-          Math.hypot(bus.x-nextPoint[0],bus.z-nextPoint[1])<58));
+        busApproaching(nextPoint));
       // During bus priority, conflicting ordinary traffic must still yield.
       // Otherwise vehicles could cross while the bus-facing signal is green.
       const mustYield = !c.isBus && junction && junction.arms.length >= 3 &&
@@ -1778,8 +1783,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const basePhase = signalClock % 18 < 8 ? 0 : signalClock % 18 < 10 ? 1 : 2;
       signalJunctions.forEach(signalJunction=>{
         const {p,arms,lamps}=signalJunction;
-        const busApproaching = cars.some(bus=>bus.isBus && bus.road?.n.includes('Исмоили Сомонӣ') && Math.hypot(bus.x-p[0],bus.z-p[1])<58);
-        const phase = busApproaching ? 2 : basePhase;
+        const priorityRequest = busApproaching(p);
+        const phase = priorityRequest ? 2 : basePhase;
         setSignalHeadPhase(lamps,phase);
         const [red,green] = signalJunction.pedestrianLamps || [];
         if (red && green) {
