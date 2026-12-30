@@ -502,7 +502,7 @@ document.querySelector('#countryMapBtn').onclick = async () => {
   button.textContent = 'ЗАГРУЗКА…';
   try {
     const module = await import('./region/tajikistan-overview.json');
-    countryMapClose = openTajikistanMap(module.default);
+    countryMapClose = openTajikistanMap(module.default, () => { countryMapClose = null; button.textContent = 'ТАДЖИКИСТАН'; });
     button.textContent = 'ЗАКРЫТЬ КАРТУ';
   } catch (error) {
     console.error('Tajikistan atlas failed to load.', error);
