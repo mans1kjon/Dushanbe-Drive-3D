@@ -112,21 +112,29 @@ for (const way of source.ways) {
   });
   if(current.length>=2) paths.push(current);
   if(!paths.length) continue;
+  const averageDistanceToCurrentRoadsM = Number(average.toFixed(1));
+  const reviewTier = samples.length >= 5 && (way.length_m ?? 0) >= 100 && averageDistanceToCurrentRoadsM <= 100
+    ? 'A: inspect first'
+    : samples.length >= 4 && (way.length_m ?? 0) >= 80 && averageDistanceToCurrentRoadsM <= 200
+      ? 'B: inspect next'
+      : 'C: low confidence / distant';
   candidateWays.push({
     osmId:way.osm_id,name:way.name,highway:way.highway,
     widthM:widthByClass[way.highway]??7,oneway:way.oneway??null,
     lanes:way.lanes??null,lengthM:way.length_m??null,
-    averageDistanceToCurrentRoadsM:Number(average.toFixed(1)),
+    averageDistanceToCurrentRoadsM,
     verticesBeyond35M:samples.filter(value=>value>35).length,
-    sampledVertices:samples.length,paths
+    sampledVertices:samples.length,reviewTier,paths
   });
 }
-candidateWays.sort((a,b)=>b.averageDistanceToCurrentRoadsM-a.averageDistanceToCurrentRoadsM);
+const tierRank = tier => tier.startsWith('A') ? 0 : tier.startsWith('B') ? 1 : 2;
+candidateWays.sort((a,b)=>tierRank(a.reviewTier)-tierRank(b.reviewTier) || a.averageDistanceToCurrentRoadsM-b.averageDistanceToCurrentRoadsM);
 const candidateOutput={
   source:'© OpenStreetMap contributors, ODbL 1.0',
   sourceTimestamp:source.overpass_timestamp,
-  note:'Unmatched major and residential OSM road candidates, clipped to current player bounds. Review geometry and topology before integration.',
+  note:'Unmatched major and residential OSM road candidates, clipped to current player bounds. Review tiers are triage hints based on sample count, mapped length and distance; all candidates still require geometry and topology review before integration.',
   candidateCount:candidateWays.length,
+  reviewTierCounts:Object.fromEntries(['A: inspect first','B: inspect next','C: low confidence / distant'].map(tier=>[tier,candidateWays.filter(candidate=>candidate.reviewTier===tier).length])),
   candidates:candidateWays
 };
 const roadsDirectory=new URL('../src/roads/',import.meta.url);
