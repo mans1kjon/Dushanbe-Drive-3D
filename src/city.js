@@ -1660,6 +1660,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   });
   const kokhiNavruz = createKokhiNavruz(kokhiPoints);
   kokhiNavruz.name = 'Kokhi Navruz — OSM way 520874359';
+  kokhiNavruz.position.set(kokhiCenter.x, 0, kokhiCenter.z);
   city.add(kokhiNavruz);
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
