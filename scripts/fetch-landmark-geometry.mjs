@@ -11,7 +11,8 @@
  */
 import { writeFile } from 'node:fs/promises';
 
-const WAY_IDS = [520892164, 528417503, 520892162, 520874359, 520868770, 662687406];
+const WAY_IDS = [520892164, 528417503, 520892162, 520874359, 1582118154, 520868770, 662687406];
+const OPTIONAL_IDS = new Set([1582118154, 520868770, 662687406]);
 const QUERY = `[out:json][timeout:60];(\n${WAY_IDS.map(id => `  way(${id});`).join('\n')}\n);out geom;`;
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -52,7 +53,8 @@ const expected = {
   528417503: 'National Library of Tajikistan',
   520892162: 'Rudaki Park (Боғи Рӯдакӣ)',
   520874359: 'Kokhi Navruz (Қасри Наврӯз)',
-  520868770: 'Ayni Opera and Ballet Theatre (Театри опера ва балети ба номи Садриддин Айнӣ)',
+  1582118154: 'Ayni Opera and Ballet Theatre (Театри опера ва балети ба номи Садриддин Айнӣ)',
+  520868770: 'Ayni Opera and Ballet Theatre alternate outline',
   662687406: 'National Museum of Antiquities of Tajikistan (Осорхонаи миллии ёдгориҳои бостонӣ)'
 };
 const features = [];
@@ -60,14 +62,26 @@ for (const [idText, name] of Object.entries(expected)) {
   const id = Number(idText);
   const way = byId.get(id);
   if (!way || way.type !== 'way' || !Array.isArray(way.geometry)) {
+    if (OPTIONAL_IDS.has(id)) {
+      console.warn(`Optional OSM landmark way ${id} not available (${name}); skipping.`);
+      continue;
+    }
     throw new Error(`Missing full geometry for OSM way ${id} (${name}).`);
   }
   const points = way.geometry.map(({ lat, lon }) => ({ lat, lon }));
   if (points.length < 4 || points.some(p => !Number.isFinite(p.lat) || !Number.isFinite(p.lon))) {
+    if (OPTIONAL_IDS.has(id)) {
+      console.warn(`Optional OSM landmark way ${id} has invalid coordinates; skipping.`);
+      continue;
+    }
     throw new Error(`Invalid coordinate list for OSM way ${id}.`);
   }
   const first = points[0], last = points.at(-1);
   if (first.lat !== last.lat || first.lon !== last.lon) {
+    if (OPTIONAL_IDS.has(id)) {
+      console.warn(`Optional OSM landmark way ${id} is not a closed polygon; skipping.`);
+      continue;
+    }
     throw new Error(`OSM way ${id} is not a closed polygon; refusing to export it as a building outline.`);
   }
   // Approximate local metric area helps detect grossly oversized mapped areas.
