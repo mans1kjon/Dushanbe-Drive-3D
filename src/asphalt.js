@@ -1,32 +1,31 @@
-// Asphalt 02 material decoded from the kiwidevai source archive.
-// Original scan: Rob Tuytel / Poly Haven, CC0. See ASSET-CREDITS.md.
+// Asphalt material adapted from the original kiwidevai archive's packed aggregate map.
+// The source G/A/B channels are repacked into lightweight albedo, roughness and bump maps.
+// Base scan: Poly Haven Asphalt 02 (CC0); see ASSET-CREDITS.md.
 export function createAsphaltMaterial(THREE, { repeatX = 1, repeatY = 1, worldScale = 0.2 } = {}) {
   const loader = new THREE.TextureLoader();
-  const albedo = loader.load('data:image/webp;base64,UklGRvYAAABXRUJQVlA4IOoAAACQEgCdASoAAQABPqlUp08mJKOiICgAwBUJaW7eOpEnQfoAE9gHvtk5D33F53oJrVGda8XJ1zDv3YHMBlEa5YYPQ1uhWoxW7jw+9xNLBNKjhZOi4Ie45PBQTs6vHQUItZF0+ntlM92o07ZLtqJ+iYTfbJyHxPQLr6SG3Nr54Qjtrp7sDW/gqIP3lM4Jvts0KoF++PTj+Xc98mDjPJiAAP7xCUZdIyw5xytVGOCMbXThpzQK2NXSswxKT88UpG/sNpMwCbdMz7QANCEChsZM85KScFpBUg83JuHwL4VwZiA+ABfYYa6MpchAAAA=');
+  const albedo = loader.load('data:image/webp;base64,UklGRrABAABXRUJQVlA4IKQBAACwGACdASoAAQABPmEwlEikIqGkIChIgAwJaW66YGkq/neACc+aGiPrr/W8fLULXR65qTib/+J/sc76LBgHfYcWAAPIyNOh8VoUE9vtmVTJI1b7aj181MNrTfvkLAXpPPJltoQxf1+H5GjwES8HQ/dKXMMwal8ZBPYT1Q+kf87NP3hhrfRkBlwwbSYUD4daeYxoKC3H32Tg+S/naA3hrWR6+6ndTzRdr6X7D/anZSM8S/ai5EEmOZFMpNoaAbA2WP03yCaWUkSfP0+oj6jYAAD+9hPHcbEAfxiBE2TqZu3BdB1SEHFhla/uhGbSgg23rELI6TbJ7RnqInttYaEHLGO6d4C2lsB0bPODIfCegxPvicZrd//TRcJRFrRN9if5IXgAlXHjUKSYj6M4cHv7hD4h0koVus4eGlPwW5RhJGVdyZeaJnDUWtcsbibic65Nvx1JjISEl7ZZJCwkj7RqJ4oN8kZrKcIFg0+NS3I0PMtnXUunAv4MeDZQP0RmHmrlNvuoZx+APc52eKCMM5vmM856dUIt3jq3LUzohLtseQngCrAAAAA=');
+  const roughnessMap = loader.load('data:image/webp;base64,UklGRv4AAABXRUJQVlA4IPIAAADQEwCdASoAAQABPmEwlkikIqIiICgAgAwJaW7e6s5so/sATkgb8bxcnIe+2TkV9dquBub2KUrb3E32yciysJdpUFI3zg32HmeiFucpxCYdccnC8ajgp9CKbqbuU2ii4f/wP3oaeTJTu4ujHhmvkIipPmiAouWKh9oT/IiIh915erQT0U7pUWNOJXilRcsLzIjDmCJlOGwjCVAeUpQT4F32yYlOvm9IAAD++DLs0ETMaLkL/Pd3b+ADz5ImfpbSMsEEjkYDXLguA5lcuaUGJ5lFav6ZPp8T67rNnJDgbT/Rkjcx4dGC4rkiZVFvdq6fGKAAAA==');
+  const bumpMap = loader.load('data:image/webp;base64,UklGRsgDAABXRUJQVlA4ILwDAADwMQCdASoAAQABPmEwlEekIySnInNpwOAMCWlucsYuXFLA/8/1jw+CGqqXD9TRcrdyRwzP7SmX316v/fZLZ6BJpgR5vjTzcxkfIXVPxzsILdT/TckFyzOVuDzbVmoqB9APSO/DL7/N669d6sg2ZcI3gy3JYPiblnqCd22DKcGJB7qVbfZnj9+kkiOGGYma2mCdevTst5TtyoKmTQQ6LljS6iCZngAJO/pTHKQ8UF3Kf9Do1SJ1aBcqaW6rpFNVgTnh2VHtEczxC3PeiEPfxz1Kuc87n8IZTtFBb+tzNX4nx7u1m0ADb/BvmHTTClnZFIPpaFRVzmau7WrAY52twFprrNaX6eM7nzCbil9i/VlXlUAq/l6DlLIsIo13PRmVclWOyFAnZiAjRbMWKxvgbqDmzpVXjjkyxHGlmsezi3CKhmeNb40az/KJiRcSqwjLm3CaEplMz5CJ6/GfEYIiBjYECvb1tjzmfK/EXjQgaKwh9B9Tf8EuxdsA4CmvPYNDX0kSsauYbKglJM0sCdSdWK15fa10KNfiwIAA/rzQ8ZPRcQIl/j38GtlVB90RccTnQxiHySXqQ0bh91vgkKWyl8yww1CqVjMpGqkZIl1O8H6Fp/VWN1G1qWesmbfE1EglnauvNgwrR+ezlNnYtyDEPmctz0xZL5FwRqLwtxWhRJ/AgPQTlVImTmMfIlxmDd16DLpQAARsbGx9SOTdDN9AhX5c/LQhAQAv9VHld9wUwvrhUmINABDU/jgZ6FM1xIIdN4097gLqE7HTtBBRqmwIu6PbQY0KXdAbCTTkmey15dmVpvUQA9CZ06E3/6o3QiW5ajheQgmdhxmlKRJjMh6uy39RqY40Bb0+1UWiTOKx11W3pj6kRzamNOEfnplN7WJsMInR7/w0JcZ8emv0DIjG62FwtnKb5Qus87TFnjD7Rl2zhDOU4jLbOyxjcAW+KsEd2bfv3mTuV0e4upX4T9WdPPV0LnlaiVsdSwKbmPxQ4/McfV5kqbcPrRMTtqi4AU1IumKj07IqPXqfCfq/uVEZB/PYmKvWT7SfsZtHpHFe9oalwqvJ4qKoKBAahWodDrICtLZtk0XZZxdPGVkt7OTlmzRFlOEGlGeXJ01XrsRSvUWxqqlSfZ505qNnbiBJUmVNs0/cF8giSJkdIJjxEtRycOyqzhyUni7hK7OV2YBCLrsmOtqQAP30M9arbquHOKUsUrV1vCwpVRg0ZZqkqzD1COjjOIULruSYI+CeOeaayuItU2mXyiS56yw5ntsAAA==');
+  for (const texture of [albedo, roughnessMap, bumpMap]) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(repeatX, repeatY);
+    texture.anisotropy = 4;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+  }
   albedo.colorSpace = THREE.SRGBColorSpace;
-  albedo.wrapS = albedo.wrapT = THREE.RepeatWrapping;
-  albedo.repeat.set(repeatX, repeatY);
-  albedo.anisotropy = 4;
-  albedo.generateMipmaps = true;
-  albedo.minFilter = THREE.LinearMipmapLinearFilter;
-
-  const roughnessMap = loader.load('data:image/webp;base64,UklGRiADAABXRUJQVlA4IBQDAABwIACdASoAAQABPqlUoU2/pKcjJDPpi/AVCWluu71ObKOPisgPkderduIpwIhetZBAqR/8nuGKNqK6NKfrD4emyR/a/GOxRikaAgtOXKfEuGSxwrwi1cLYERl1shpXxUF6ER+5ByGKQPcocjCLo0Tx0ALO8KP70AbqsrgMJba/fCIyjbEHwYZnL8/CNnSWGrvFwvAbdJnuXLCZoix8l1AqUZZRVgYkQBFHoFjUFiuXApt6BF/Az3kqmjr7fYa6SOGUpBRJqyDnbxupzm0HwBDlP9iGB87ZVfoqPJti0mDHeluklOg59cbxTMQLfZCusEW6a5iiu+7wJ3iw3lCWsWxCQb7o2QI8p05Od5UAAP7u9OtQdbt0q4cMzYmS+o0c5ZAcf3Tq2wvu6s5dy2CpVfHiuKb/k2FDOLqySFvpVn/sR9EGS91omYpMY91A85lV4eCItroh1htiRzBq2GtJxC+cm7GNBsU2qD6N1bZSESIuQm/57TN9yd+k0ZenB7XItGbScCm2ones1Sas1Ff/SnLYZCwVhIzC4KJt+B3CuNWmIWm6QDirYCi5gB2ZPg3/PlFRlRt+cRBMVGPuDV7h1VvktZkUC/8q/GUWw9NbW8QngBd1YmBcchBfBOfFdLogigr1W3ZLWge+zvXAQU3C2S8oEdRPLPnulaHe7lazBcmgvxH3SuH1pF96Tz+YBLS+IQvAb47NPhrcV/3YX22zPwT22ACAZh/ERRbL9BE0BlhZnky+zEnNbwegt9Q6d4P6VxZKDYzOgoyBbH4fm3Phvgz3rpTWofu1ROzZDTRq6uKjLZny/XA1MGayAoZEGyxqchJ8wkhThqiGxC1LDKq4lforSY2ZaRQJz9h7CJsPILOkmjHJuugt//wZH00hxkevo5DZZfQhr7EwJ5rWoaXDyYEKZ/9TvGfkDAqGFRkjASlM20GIgbHRgGOMKqaG7WxAtGx6uIA8seetbPuviLOPGNQ8BS4ej00FKRPP9KyvS5S9awUuy1o+XwlOi5D1EaF/uPApGopqJawC09w6W/mv+RMbPQgAAA==');
-  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(repeatX, repeatY);
-  roughnessMap.anisotropy = 4;
-  roughnessMap.generateMipmaps = true;
-  roughnessMap.minFilter = THREE.LinearMipmapLinearFilter;
 
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: albedo,
     roughnessMap,
-    bumpMap: roughnessMap,
-    roughness: 0.96,
+    bumpMap,
+    roughness: 0.92,
     metalness: 0.015,
-    bumpScale: 0.012 / Math.max(0.05, worldScale)
+    bumpScale: 0.004 / Math.max(0.05, worldScale)
   });
-  material.name = 'Poly Haven Asphalt 02 · archive-derived';
+  material.name = 'Original archive aggregate asphalt · Three.js PBR';
   material.userData.archiveDerivedAsphalt = true;
+  material.userData.sourcePackedChannels = { albedo: 'G', roughness: 'A', bump: 'B' };
   return material;
 }
