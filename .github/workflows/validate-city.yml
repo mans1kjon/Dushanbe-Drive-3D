@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Audit original vehicle fleet geometry and LODs
+        run: npm run audit:vehicles
       - run: npm run build
       - name: Audit Somoni corridor road-data coverage
         run: npm run audit:corridor
