@@ -262,6 +262,29 @@ for (const candidate of candidateWays) {
   candidate.geometryReviewClass = conflicts.size
     ? 'intersects mapped building footprint; do not integrate without correction'
     : 'no sampled building-footprint overlap; still requires topology review';
+  const connectorConflicts = new Set();
+  for (const endpoint of candidate.endpointAttachmentDetails) {
+    if (endpoint.distanceM > 25) continue;
+    const [ax, az] = endpoint.candidateEndpointM;
+    const [bx, bz] = endpoint.nearestGameRoadPointM;
+    const length = Math.hypot(bx - ax, bz - az);
+    const steps = Math.max(1, Math.ceil(length / 2));
+    for (let step = 0; step <= steps; step++) {
+      const t = step / steps;
+      const x = ax + (bx - ax) * t;
+      const z = az + (bz - az) * t;
+      for (const building of buildingFootprints) {
+        const [minX, maxX, minZ, maxZ] = building.box;
+        if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+        if (insideFootprint(x, z, building.polygon)) connectorConflicts.add(building.index);
+      }
+    }
+  }
+  candidate.endpointConnectorBuildingConflicts = [...connectorConflicts].sort((a, b) => a - b);
+  candidate.endpointConnectorConflictCount = connectorConflicts.size;
+  if (connectorConflicts.size) {
+    candidate.geometryReviewClass = 'endpoint connection crosses mapped building footprint; do not integrate';
+  }
 }
 
 const tierRank = tier => tier.startsWith('A') ? 0 : tier.startsWith('B') ? 1 : 2;
