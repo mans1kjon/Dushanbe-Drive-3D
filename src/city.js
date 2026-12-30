@@ -533,7 +533,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const terminalSignTexture = new THREE.CanvasTexture(terminalSignCanvas);
   terminalSignTexture.colorSpace = THREE.SRGBColorSpace;
   const terminalSign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.8), new THREE.MeshBasicMaterial({map:terminalSignTexture}));
-  terminalSign.position.set(0, 2.15, 3.82); bus8Terminal.add(terminalSign);
+  terminalSign.position.set(6.12, 2.15, 0); terminalSign.rotation.y = Math.PI/2; bus8Terminal.add(terminalSign);
   const terminalInfoCanvas = document.createElement('canvas');
   terminalInfoCanvas.width = 384; terminalInfoCanvas.height = 256;
   const terminalInfoCtx = terminalInfoCanvas.getContext('2d');
@@ -547,7 +547,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const terminalInfoTexture = new THREE.CanvasTexture(terminalInfoCanvas);
   terminalInfoTexture.colorSpace = THREE.SRGBColorSpace;
   const terminalInfo = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.1), new THREE.MeshBasicMaterial({map:terminalInfoTexture}));
-  terminalInfo.position.set(5.02, 1.95, 1.15); terminalInfo.rotation.y = -Math.PI/2; bus8Terminal.add(terminalInfo);
+  terminalInfo.position.set(5.02, 1.95, 1.15); terminalInfo.rotation.y = Math.PI/2; bus8Terminal.add(terminalInfo);
   // A small waste bin and passenger silhouettes complete the waiting forecourt.
   const terminalBin = new THREE.Mesh(new THREE.BoxGeometry(.42, .72, .42), stopMetal);
   terminalBin.position.set(4.8, .36, -2.9); bus8Terminal.add(terminalBin);
