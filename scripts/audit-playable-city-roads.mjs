@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { roads, buildings } from '../src/city-data.js';
+import { OSM_LANDMARKS } from '../src/landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const source = JSON.parse(readFileSync(new URL('../src/roads/osm-playable-city.json', import.meta.url), 'utf8'));
@@ -249,15 +250,36 @@ for (const candidate of candidateWays) {
       : 'manual geometry review';
 }
 // Flag candidate alignments that pass through existing building footprints.
-const buildingFootprints = buildings.map((building, index) => {
-  const xs = building.p.map(point => point[0]);
-  const zs = building.p.map(point => point[1]);
-  return {
+const buildingFootprints = [
+  ...buildings.map((building, index) => ({
     index,
+    name: building.n || `mapped building ${index}`,
     polygon: building.p,
-    box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
-  };
-});
+    box: [
+      Math.min(...building.p.map(point => point[0])),
+      Math.max(...building.p.map(point => point[0])),
+      Math.min(...building.p.map(point => point[1])),
+      Math.max(...building.p.map(point => point[1]))
+    ]
+  })),
+  ...Object.entries(OSM_LANDMARKS).map(([key, feature], offset) => {
+    const polygon = feature.geometry.map(([lat, lon]) => {
+      const point = projectWgs84(lat, lon);
+      return [point.x, point.z];
+    }).slice(0, -1);
+    return {
+      index: buildings.length + offset,
+      name: feature.name || key,
+      polygon,
+      box: [
+        Math.min(...polygon.map(point => point[0])),
+        Math.max(...polygon.map(point => point[0])),
+        Math.min(...polygon.map(point => point[1])),
+        Math.max(...polygon.map(point => point[1]))
+      ]
+    };
+  })
+];
 const insideFootprint = (x, z, polygon) => {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -289,6 +311,8 @@ for (const candidate of candidateWays) {
     }
   }
   candidate.buildingConflictIndices = [...conflicts].sort((a, b) => a - b);
+  candidate.buildingConflictNames = [...conflicts].sort((a, b) => a - b)
+    .map(index => buildingFootprints.find(building => building.index === index)?.name || `footprint ${index}`);
   candidate.buildingFootprintConflicts = conflicts.size;
   candidate.buildingConflictSamples = testedSamples;
   candidate.geometryReviewClass = conflicts.size
