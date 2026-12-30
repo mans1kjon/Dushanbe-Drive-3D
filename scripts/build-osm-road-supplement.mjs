@@ -44,7 +44,8 @@ for (const candidate of safeWays) {
 }
 const output = {
   source: 'OpenStreetMap contributors · ODbL 1.0',
-  generatedAt: source.generatedAt || null,
+  generatedAt: new Date().toISOString(),
+  sourceTimestamp: source.sourceTimestamp || null,
   sourceWayCount: source.candidateCount,
   acceptedWayCount: safeWays.length,
   roadPathCount: roads.length,
