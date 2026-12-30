@@ -2,12 +2,12 @@
 /**
  * Fetch OSM road geometry across the current playable Dushanbe map bounds.
  * Output is geographic audit data only; it is not integrated into the scene.\n * Road access and grade-separation tags are retained for candidate review.
- * Player bounds in local metres: X [-1100, 1100], Z [-2550, 1150].
+ * Player bounds in local metres: X [-1700, 1700], Z [-2600, 1400].
  * © OpenStreetMap contributors, ODbL 1.0.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 
-const BBOX = { south: 38.5507, west: 68.7726, north: 38.5843, east: 68.7980 };
+const BBOX = { south: 38.5507, west: 68.7655, north: 38.5858, east: 68.7980 };
 const HIGHWAY_CLASSES = [
   'motorway', 'motorway_link', 'trunk', 'trunk_link',
   'primary', 'primary_link', 'secondary', 'secondary_link',
