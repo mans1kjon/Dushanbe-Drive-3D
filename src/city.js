@@ -6,6 +6,7 @@ import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
 import { createAsphaltMaterial } from './asphalt.js';
+import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehicle-models.js';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 
@@ -1603,7 +1604,32 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
       }
     }
-    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null };
+    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null, originalModel: null, wheelPhase: 0 };
+  });
+
+  // Upgrade passenger traffic to the original packed Babylon.js fleet when the
+  // source asset is present. Keep the procedural fallback until it loads.
+  loadOriginalVehicleFleet('/assets/traffic.bin').then(fleet => {
+    cars.forEach(c => {
+      if (c.isBus) return; // retain the dedicated city-bus model
+      const vehicle = fleet[c.routeId % fleet.length];
+      const original = createOriginalVehicleInstance(vehicle);
+      for (const child of [...c.mesh.children]) {
+        c.mesh.remove(child);
+        child.traverse(object => {
+          if (object.geometry) object.geometry.dispose();
+        });
+      }
+      c.mesh.add(original);
+      c.originalModel = original;
+      c.wheelPhase = 0;
+      c.mesh.userData.originalVehicle = vehicle.name;
+    });
+    console.info('Original traffic fleet loaded:', fleet.map(v => v.name).join(', '));
+  }).catch(error => {
+    // The game remains playable with the existing procedural vehicles if the
+    // binary asset has not yet been uploaded to public/assets/traffic.bin.
+    console.warn('Original traffic fleet unavailable; using fallback vehicles.', error);
   });
   function place_(c) {
     const a = c.road.p[c.i], b = c.road.p[c.i + c.dir], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01;
@@ -1703,6 +1729,12 @@ export function initCity({ scene, car, camera, sun, toast }) {
         continue;
       }
       c.wait = 0;
+      if (c.originalModel) {
+        const radius = c.originalModel.userData.wheelRadius || .33;
+        c.wheelPhase += c.currentSpeed * dt / radius;
+        c.originalModel.updateWheelSpin(c.wheelPhase);
+        c.originalModel.setLod(Math.hypot(c.x - x, c.z - z) > 115 ? 1 : 0);
+      }
       const segmentLength = place_(c);
       // Approach mapped bus stops with progressive braking, then dwell briefly.
       // A stop is considered served once, preventing the bus from repeatedly
