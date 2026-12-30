@@ -256,3 +256,11 @@ Workflow `.github/workflows/validate-city.yml` изменён: обычный pu
 - Updated the code comment to state this limitation explicitly. The mismatch must be resolved by checking the source OSM road geometry, coordinate projection and corridor alignment before extending the terminal or claiming accurate Bus 8 route geography.
 - Reference: ADB Dushanbe Eco-Mobility ESMP, Figures 7–8 (page 85); Figure 8 is explicitly schematic and not to scale: https://www.adb.org/sites/default/files/project-documents/58427/58427-002-esamd-1179696-en.pdf
 - No vehicle routes, road widths, collision geometry, terminal mesh placement, or gameplay behavior were changed.
+
+## 24. Corridor-wide road-data coverage audit (30.12.2026)
+
+- Added `scripts/audit-somoni-corridor.mjs` and `npm run audit:corridor` to compare the current local road network with the approximate west/east endpoint anchors in ADB ESMP Figure 8.
+- The audit uses the game's Dusti Square projection anchor and reports the local road-data bounds, nearest road-segment distances to both corridor endpoints, and all road segments currently labelled Ismoili Somoni.
+- ADB Figure 8 is explicitly schematic and not to scale. Its coordinates are QA anchors only; the script does not generate road geometry or move the terminal based on the schematic.
+- This is a diagnostic guardrail, not a claim that the 7 km corridor is mapped. The current road dataset needs a verified OSM corridor extract before the bus-priority corridor and terminal can be accurately integrated.
+- No game geometry, vehicle routing, road widths, collisions or terminal placement changed.
