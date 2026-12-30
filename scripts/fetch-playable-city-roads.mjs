@@ -88,6 +88,6 @@ const output = {
 };
 const directory=new URL('../src/roads/',import.meta.url);
 await mkdir(directory,{recursive:true});
-await writeFile(new URL('osm-playable-city.json',directory),JSON.stringify(output,null,2)+'\\n');
+await writeFile(new URL('osm-playable-city.json',directory),JSON.stringify(output,null,2)+'\n');
 console.log(`Saved ${ways.length} OSM road ways (${summary.total_mapped_length_m.toLocaleString()} m total mapped length).`);
 console.log(JSON.stringify(summary,null,2));
