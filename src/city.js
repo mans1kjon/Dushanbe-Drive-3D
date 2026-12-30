@@ -1617,7 +1617,10 @@ export function initCity({ scene, car, camera, sun, toast }) {
       c.road = road;
       c.dir = Math.random() < .5 ? 1 : -1;
       c.i = c.dir === 1 ? Math.floor(Math.random() * (road.p.length - 1)) : 1 + Math.floor(Math.random() * (road.p.length - 1));
-      c.t = 0; place_(c);
+      c.t = 0;
+      // A respawn is a fresh vehicle placement, not a continuation of its previous turn.
+      c.visualH = null;
+      place_(c);
       const d = Math.hypot(c.x - x, c.z - z);
       if (d > 30 && d < 250 && cars.every(o => {
         if (o === c || !o.mesh.visible) return true;
