@@ -180,7 +180,7 @@ candidateWays.sort((a,b)=>tierRank(a.reviewTier)-tierRank(b.reviewTier) || a.ave
 const candidateOutput={
   source:'© OpenStreetMap contributors, ODbL 1.0',
   sourceTimestamp:source.overpass_timestamp,
-  note:'Unmatched major and residential OSM road candidates, clipped to current player bounds. Review tiers are triage hints based on sample count, mapped length and distance; all candidates still require geometry and topology review before integration.',
+  note:'Unmatched major and residential OSM road candidates, clipped to current player bounds. Review tiers are triage hints based on sample count, mapped length and distance; access, service, bridge, tunnel, layer and junction tags are retained for manual safety review; all candidates still require geometry and topology review before integration.',
   candidateCount:candidateWays.length,
   reviewTierCounts:Object.fromEntries(['A: inspect first','B: inspect next','C: low confidence / distant'].map(tier=>[tier,candidateWays.filter(candidate=>candidate.reviewTier===tier).length])),
   endpointReviewCounts:{
