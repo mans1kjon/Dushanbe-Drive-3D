@@ -2029,7 +2029,8 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
       if (c.originalModel) c.originalModel.setHeadlights(night);
       const nearbyHeadlights = night && Math.hypot(c.x - x, c.z - z) < 88;
       if (c.originalModel) c.originalModel.setHeadlightBeam(nearbyHeadlights);
-      if (c.busHeadlightBeams?.length) {
+      if (c.busHeadlightBeams?.length && c.busHeadlightsOn !== nearbyHeadlights) {
+        c.busHeadlightsOn = nearbyHeadlights;
         for (const beam of c.busHeadlightBeams) {
           beam.visible = nearbyHeadlights;
           beam.intensity = nearbyHeadlights ? 30 : 0;
