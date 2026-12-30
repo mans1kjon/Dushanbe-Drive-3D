@@ -74,6 +74,37 @@ for (const element of payload.elements ?? []) {
     });
   }
 }
+const boundarySegments = boundaryRelation?.members ?? [];
+const sameCoordinate = (a, b) => Math.abs(a[0] - b[0]) < 0.00002 && Math.abs(a[1] - b[1]) < 0.00002;
+const remainingBoundary = new Set(boundarySegments.map((_, index) => index));
+const boundaryRings = [];
+while (remainingBoundary.size) {
+  const firstIndex = remainingBoundary.values().next().value;
+  remainingBoundary.delete(firstIndex);
+  const ring = boundarySegments[firstIndex].map(point => [...point]);
+  const start = ring[0];
+  let end = ring[ring.length - 1];
+  let guard = 0;
+  while (!sameCoordinate(end, start) && guard++ < boundarySegments.length + 2) {
+    let match = -1, reverse = false;
+    for (const index of remainingBoundary) {
+      const segment = boundarySegments[index];
+      if (sameCoordinate(segment[0], end)) { match = index; break; }
+      if (sameCoordinate(segment[segment.length - 1], end)) { match = index; reverse = true; break; }
+    }
+    if (match < 0) break;
+    remainingBoundary.delete(match);
+    const segment = boundarySegments[match];
+    const points = reverse ? [...segment].reverse() : segment;
+    ring.push(...points.slice(1).map(point => [...point]));
+    end = ring[ring.length - 1];
+  }
+  if (!sameCoordinate(ring[ring.length - 1], start)) {
+    throw new Error(`Tajikistan country boundary has an unclosed outer ring starting at ${start.join(', ')}; remaining ways=${remainingBoundary.size}`);
+  }
+  boundaryRings.push(ring);
+}
+boundaryRelation.members = boundaryRings;
 const allPoints = [
   ...roads.flatMap(road => road.p),
   ...places.map(place => [place.lat, place.lon]),
