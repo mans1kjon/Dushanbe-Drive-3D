@@ -1,9 +1,11 @@
 import { roads, buildings } from '../src/city-data.js';
 import { OSM_LANDMARKS } from '../src/landmarks/osm-landmark-geometry.js';
 import osmRoadSupplement from '../src/roads/osm-road-supplement.json' with { type: 'json' };
+import osmBuildingSupplement from '../src/buildings/osm-building-supplement.json' with { type: 'json' };
 import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const completeRoads = [...roads, ...osmRoadSupplement.roads];
+const completeBuildings = [...buildings, ...osmBuildingSupplement.buildings];
 
 // Fresh OSM road candidates, shared-node traffic segments, connectors, and landmark footprints are validated before scene integration; refresh the generated network artifact.
 
@@ -17,7 +19,7 @@ let maxHeight = 0;
 let landmarkNodes = 0;
 
 if (!Array.isArray(completeRoads) || completeRoads.length === 0) errors.push('Road dataset is empty or invalid');
-if (!Array.isArray(buildings) || buildings.length === 0) errors.push('Building dataset is empty or invalid');
+if (!Array.isArray(completeBuildings) || completeBuildings.length === 0) errors.push('Building dataset is empty or invalid');
 
 for (const [index, road] of completeRoads.entries()) {
   if (!Array.isArray(road.p) || road.p.length < 2) {
@@ -63,7 +65,7 @@ for (const [name, landmark] of Object.entries(OSM_LANDMARKS)) {
   landmarkNodes += ring.length;
 }
 
-for (const [index, building] of buildings.entries()) {
+for (const [index, building] of completeBuildings.entries()) {
   if (!Array.isArray(building.p) || building.p.length < 3) {
     errors.push(`Building ${index}: footprint requires at least three points`);
     continue;
@@ -91,7 +93,7 @@ for (const [index, building] of buildings.entries()) {
 }
 
 // Cross-check the existing game road centerlines against building footprints.
-const buildingFootprints = buildings.map((building, index) => ({
+const buildingFootprints = completeBuildings.map((building, index) => ({
   index: `building:${index}`,
   polygon: building.p
 }));
@@ -149,8 +151,11 @@ console.log(JSON.stringify({
   roadSegments,
   roadLengthMetersApprox: Math.round(roadLength),
   nearZeroRoadSegments: zeroLengthSegments,
-  buildings: buildings.length,
+  completeBuildings: completeBuildings.length,
   baseRoads: roads.length,
+  baseBuildings: buildings.length,
+  OSMBuildingSupplement: osmBuildingSupplement.buildings.length,
+  OSMBuildingFootprintAreaM2: osmBuildingSupplement.totalFootprintAreaM2,
   OSMRoadSupplement: osmRoadSupplement.roads.length,
   OSMRoadSupplementLengthMeters: osmRoadSupplement.totalLengthM,
   OSMlandmarks: Object.keys(OSM_LANDMARKS).length,
