@@ -1,4 +1,7 @@
 name: Dushanbe Drive browser smoke test
+concurrency:
+  group: dushanbe-browser-smoke-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches:
