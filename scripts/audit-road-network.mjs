@@ -100,7 +100,8 @@ const disconnectedComponentDetails = components.slice(1).map(component => ({
 
 console.log(JSON.stringify({
   baseRoadCount: mappedRoads.length,
-  osmSupplementRoadCount: supplement.roads?.length || 0,\n  roadCount: roads.length,
+  osmSupplementRoadCount: supplement.roads?.length || 0,
+  roadCount: roads.length,
   totalRoadLengthM: Math.round(roadLengths.reduce((sum, road) => sum + road.length, 0)),
   uniqueEndpointCount: endpointRoads.size,
   connectedComponents: components.length,
