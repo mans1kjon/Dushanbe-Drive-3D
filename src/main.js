@@ -15,7 +15,7 @@ app.innerHTML = `
 <div class="topbar"><div class="brand">DUSHANBE <b>DRIVE</b><small>OPEN CITY · TAJIKISTAN <i class="build-tag">BUILD 2.1.1</i></small></div><div class="stats"><span id="speed">000</span><small>KM/H</small><span class="gear" id="gear">D</span></div><div class="extra-stats"><span>ДИСТАНЦИЯ <b id="distance">0.00</b> KM</span><span>СЧЁТ <b id="score">0</b></span></div></div>
 <div class="mission">ДУШАНБЕ · СВОБОДНАЯ ПОЕЗДКА <span>● LIVE</span></div>
 <div class="controls"><div class="steer"><button id="left">◀</button><button id="right">▶</button></div><div class="pedals"><button id="brake">ТОРМОЗ</button><button id="gas">ГАЗ</button></div></div>
-<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="mediaBtn">ЭКРАН</button><button id="lightsBtn">ФАРЫ</button><button id="qualityBtn">HQ / FPS</button><button id="reverseBtn">D / R</button><button id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
+<div class="hint">WASD / стрелки · R — задний ход · C — камера</div><div class="utility"><button id="cameraBtn">КАМЕРА</button><button id="mediaBtn">ЭКРАН</button><button id="lightsBtn">ФАРЫ</button><button id="garageBtn">АВТО</button><button id="qualityBtn">HQ / FPS</button><button id="reverseBtn">D / R</button><button id="pauseBtn">Ⅱ</button></div><div class="toast" id="toast">Добро пожаловать в Душанбе</div><button class="reset" id="reset">↻</button>`;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91b7ce);
@@ -422,10 +422,15 @@ for(const side of [-1,1]) {
 }
 let lightsOn=false, paused=false, reverse=false, cameraMode=0, highQuality=true, distance=0, score=0;
 let originalPlayerModel = null;
+let playerFleet = null;
+let playerVehicleIndex = 4;
 let playerWheelAngle = 0;
 let playerWheelRadius = .34;
 loadOriginalVehicleFleet('/assets/traffic.bin').then(fleet => {
-  const sedan = fleet.find(vehicle => vehicle.name === 'sedan') || fleet[4];
+  playerFleet = fleet;
+  const sedanIndex = Math.max(0, fleet.findIndex(vehicle => vehicle.name === 'sedan'));
+  playerVehicleIndex = sedanIndex;
+  const sedan = fleet[sedanIndex] || fleet[4];
   if (!sedan) throw new Error('Original sedan model is missing from traffic.bin');
   originalPlayerModel = createOriginalVehicleInstance(sedan, 2);
   originalPlayerModel.name = 'player-original-sedan';
@@ -464,6 +469,27 @@ try {
 document.querySelector('#mediaBtn').onclick=()=>media.open('map');
 document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%5;toast(['Камера: сзади','Камера: капот','Камера: дальняя','Вид из салона','Камера: боковая'][cameraMode]);};
 document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;if(originalPlayerModel){originalPlayerModel.setHeadlights(lightsOn);originalPlayerModel.setHeadlightBeam(lightsOn);originalPlayerModel.setRearLights(lightsOn);headLights.forEach(l=>l.intensity=0);}else headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
+document.querySelector('#garageBtn').onclick=()=>{
+ if(!playerFleet?.length){toast('Оригинальные автомобили загружаются');return;}
+ playerVehicleIndex=(playerVehicleIndex+1)%playerFleet.length;
+ const vehicle=playerFleet[playerVehicleIndex];
+ if(originalPlayerModel){
+  car.remove(originalPlayerModel);
+  originalPlayerModel.userData.dispose?.();
+ }
+ originalPlayerModel=createOriginalVehicleInstance(vehicle,2);
+ originalPlayerModel.name='player-'+vehicle.name;
+ car.add(originalPlayerModel);
+ playerWheelRadius=vehicle.wheelRadius||.34;
+ playerWheelAngle=0;
+ playerExterior.visible=false;
+ headLights.forEach(light=>{light.intensity=0;});
+ originalPlayerModel.setHeadlights(lightsOn);
+ originalPlayerModel.setHeadlightBeam(lightsOn);
+ originalPlayerModel.setRearLights(lightsOn);
+ originalPlayerModel.setCockpitMode(cameraMode===3);
+ toast('Автомобиль: '+vehicle.name.toUpperCase());
+};
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
 document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
 function toggleReverse(){dash.setGear(gear==='R'?'D':'R');}
