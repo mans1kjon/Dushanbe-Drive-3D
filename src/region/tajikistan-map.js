@@ -22,6 +22,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
   overlay.dataset.roadCount = String(data.roadCount);
   overlay.dataset.placeCount = String(data.placeCount);
   overlay.dataset.boundaryRings = String(data.boundary.length);
+  overlay.dataset.adminAreaCount = String(data.adminAreaCount ?? data.adminAreas?.length ?? 0);
   document.body.append(overlay);
   const close = () => {
     window.removeEventListener('resize', draw);
