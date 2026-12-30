@@ -1653,7 +1653,6 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Kokhi Navruz: verified 20-node OSM footprint, expanded western ground bounds,
   // and a detailed turquoise-dome architectural reconstruction.
-  const kokhiCenter = projectOsmRing(OSM_LANDMARKS.kokhiNavruz);
   const kokhiPoints = OSM_LANDMARKS.kokhiNavruz.geometry.map(([lat, lon]) => {
     const point = projectWgs84(lat, lon);
     return [point.x, point.z];
