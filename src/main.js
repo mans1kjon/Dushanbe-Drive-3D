@@ -76,6 +76,7 @@ for (let i=0;i<10;i++) {
 
 const facadeColors=[0xd5c5aa,0xc8c7bd,0xe0d5c2,0xb8c6c8,0xcbb99f,0xb9b4a8];
 const glass=material(0x35566a,.28,.18), darkGlass=material(0x243d4c,.25,.2), trim=material(0xeee4d2);
+const balconyConcrete=material(0xb7afa1,.82), balconyMetal=material(0x555e60,.48,.62);
 for (const side of [-1,1]) {
   for (let i=0;i<24;i++) {
     const z=65-i*39;
@@ -95,6 +96,17 @@ for (const side of [-1,1]) {
       block(1.12,1.45,.09,(row+col+i)%5===0?0x273f50:0x456579,wx,wy,-d/2-.07,building);
       block(.07,1.5,.12,0xe5dfd1,wx,wy,-d/2-.14,building);
       block(1.18,.07,.12,0xe5dfd1,wx,wy,-d/2-.14,building);
+      // Selective residential balconies add depth to the otherwise flat window grid.
+      if (h > 18 && row > 0 && (i + row + col) % 4 === 0) {
+        const balconyZ = -d/2 - .48;
+        block(1.62,.13,.82,balconyConcrete,wx,wy-.82,balconyZ,building);
+        block(1.58,.075,.075,balconyMetal,wx,wy-.24,balconyZ-.37,building);
+        block(.075,.075,.78,balconyMetal,wx-.76,wy-.24,balconyZ,building);
+        block(.075,.075,.78,balconyMetal,wx+.76,wy-.24,balconyZ,building);
+        for (let rail = 0; rail < 5; rail++) {
+          block(.035,.52,.035,balconyMetal,wx-.68+rail*.34,wy-.51,balconyZ-.37,building);
+        }
+      }
     }
     for(let row=0;row<rows;row++) for(let col=0;col<2;col++) {
       const wz=-d/2+2+col*(d-4);
