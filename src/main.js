@@ -474,6 +474,9 @@ document.querySelector('#garageBtn').onclick=()=>{
  if(!playerFleet?.length){toast('Оригинальные автомобили загружаются');return;}
  playerVehicleIndex=(playerVehicleIndex+1)%playerFleet.length;
  const vehicle=playerFleet[playerVehicleIndex];
+ const garageButton=document.querySelector('#garageBtn');
+ garageButton.dataset.selectedVehicle=vehicle.name;
+ garageButton.dataset.selectionCount=String(Number(garageButton.dataset.selectionCount||0)+1);
  if(originalPlayerModel){
   car.remove(originalPlayerModel);
   originalPlayerModel.userData.dispose?.();
