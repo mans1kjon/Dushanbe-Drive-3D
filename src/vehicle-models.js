@@ -464,13 +464,24 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
     if (instanceMaterials[2]) instanceMaterials[2].opacity = on ? 0.22 : 0.88;
   };
 
+  let brakeState = -1;
+  let rearLightsState = null;
+  let headlightsState = null;
+  let headlightBeamState = null;
+  let indicatorLeftState = null, indicatorRightState = null, indicatorBlinkState = null;
+
   group.setBrake = (amount) => {
     const pressure = THREE.MathUtils.clamp(Number(amount) || 0, 0, 1);
+    if (Math.abs(pressure - brakeState) < .015) return;
+    brakeState = pressure;
     instanceMaterials[6].emissiveIntensity = 0.12 + pressure * 1.35;
   };
 
   group.setRearLights = (enabled) => {
-    instanceMaterials[7].emissiveIntensity = enabled ? 0.72 : 0.12;
+    const on = !!enabled;
+    if (on === rearLightsState) return;
+    rearLightsState = on;
+    instanceMaterials[7].emissiveIntensity = on ? 0.72 : 0.12;
   };
 
   group.setPaintColor = (color) => {
@@ -479,12 +490,16 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
 
   group.setHeadlights = (enabled) => {
     const on = !!enabled;
+    if (on === headlightsState) return;
+    headlightsState = on;
     instanceMaterials[5].emissive.setHex(on ? 0xffe4a8 : 0xffe5ae);
     instanceMaterials[5].emissiveIntensity = on ? 2.1 : 0.32;
     instanceMaterials[5].color.setHex(on ? 0xffffff : 0xfff2d5);
   };
   group.setHeadlightBeam = (enabled) => {
     const on = !!enabled;
+    if (on === headlightBeamState) return;
+    headlightBeamState = on;
     for (const beam of headlightBeams) {
       beam.visible = on;
       beam.intensity = on ? 30 : 0;
@@ -499,10 +514,15 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
   };
 
   group.setIndicators = (left, right, on) => {
-    instanceMaterials[16].emissiveIntensity = left && on ? 1.65 : 0.03;
-    instanceMaterials[17].emissiveIntensity = right && on ? 1.65 : 0.03;
-    instanceMaterials[16].color.setHex(left && on ? 0xffb12a : 0xff9b20);
-    instanceMaterials[17].color.setHex(right && on ? 0xffb12a : 0xff9b20);
+    const leftOn = !!left && !!on, rightOn = !!right && !!on, blinkOn = !!on;
+    if (leftOn === indicatorLeftState && rightOn === indicatorRightState && blinkOn === indicatorBlinkState) return;
+    indicatorLeftState = leftOn;
+    indicatorRightState = rightOn;
+    indicatorBlinkState = blinkOn;
+    instanceMaterials[16].emissiveIntensity = leftOn ? 1.65 : 0.03;
+    instanceMaterials[17].emissiveIntensity = rightOn ? 1.65 : 0.03;
+    instanceMaterials[16].color.setHex(leftOn ? 0xffb12a : 0xff9b20);
+    instanceMaterials[17].color.setHex(rightOn ? 0xffb12a : 0xff9b20);
   };
 
   group.updateWheelSpin = (angle) => {
