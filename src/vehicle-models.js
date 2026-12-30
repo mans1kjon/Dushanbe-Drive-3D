@@ -352,18 +352,22 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
 
   const group = new THREE.Group();
   group.name = `original-vehicle-${vehicle.name}`;
-  // A single broad dipped-beam spotlight represents the paired low headlights.
-  // The traffic controller enables it only for nearby vehicles to limit draw cost.
-  const headlightTarget = new THREE.Object3D();
-  headlightTarget.position.set(0, .12, -28);
-  group.add(headlightTarget);
-  const headlightBeam = new THREE.SpotLight(0xffe6c4, 0, 62, Math.PI / 10, .78, 2);
-  headlightBeam.name = `${vehicle.name}-dipped-headlight-beam`;
-  headlightBeam.position.set(0, .76, -2.05);
-  headlightBeam.target = headlightTarget;
-  headlightBeam.castShadow = false;
-  headlightBeam.visible = false;
-  group.add(headlightBeam);
+  // Paired dipped-beam spotlights. The traffic controller enables them only
+  // for nearby vehicles at night to keep the mobile lighting budget bounded.
+  const headlightBeams = [];
+  for (const side of [-1, 1]) {
+    const target = new THREE.Object3D();
+    target.position.set(side * 1.35, .08, -28);
+    group.add(target);
+    const beam = new THREE.SpotLight(0xffe6c4, 0, 62, Math.PI / 13, .8, 2);
+    beam.name = `${vehicle.name}-${side < 0 ? 'left' : 'right'}-dipped-beam`;
+    beam.position.set(side * .64, .76, -2.05);
+    beam.target = target;
+    beam.castShadow = false;
+    beam.visible = false;
+    group.add(beam);
+    headlightBeams.push(beam);
+  }
   // Match the original fleet's minimum traffic-car width scaling.
   group.scale.x = Math.max(1.94, vehicle.width) / vehicle.width;
   const animated = [];
@@ -424,8 +428,10 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
   };
   group.setHeadlightBeam = (enabled) => {
     const on = !!enabled;
-    headlightBeam.visible = on;
-    headlightBeam.intensity = on ? 4.5 : 0;
+    for (const beam of headlightBeams) {
+      beam.visible = on;
+      beam.intensity = on ? 30 : 0;
+    }
   };
 
   group.setLod = (lodIndex) => {
