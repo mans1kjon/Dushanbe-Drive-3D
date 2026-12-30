@@ -72,6 +72,24 @@ try {
     return canvas && canvas.width > 0 && canvas.height > 0;
   }, { timeout: 15000 });
   await page.screenshot({ path: 'artifacts/tajikistan-country-map.png' });
+  const mapCanvas = page.locator('.country-map-canvas');
+  const initialMapPixels = await mapCanvas.evaluate(canvas => {
+    const context = canvas.getContext('2d');
+    return context.getImageData(0, 0, canvas.width, canvas.height).data;
+  });
+  await page.locator('.country-map-zoom-in').click();
+  await page.waitForTimeout(100);
+  const zoomedMapPixels = await mapCanvas.evaluate(canvas => {
+    const context = canvas.getContext('2d');
+    return context.getImageData(0, 0, canvas.width, canvas.height).data;
+  });
+  if (initialMapPixels.length !== zoomedMapPixels.length ||
+      initialMapPixels.every((value, index) => value === zoomedMapPixels[index])) {
+    throw new Error('Tajikistan atlas zoom control did not redraw the map');
+  }
+  await page.locator('.country-map-zoom-reset').click().catch(async () => {
+    await page.locator('.country-map-reset').click();
+  });
   await page.locator('.country-map-close').click();
   await page.locator('#tajikistanMapOverlay').waitFor({ state: 'detached' });
 
