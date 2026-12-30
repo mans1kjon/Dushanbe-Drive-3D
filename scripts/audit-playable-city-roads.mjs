@@ -46,6 +46,36 @@ const nearestExamples = [...distances].sort((a,b)=>a.distance-b.distance).slice(
 
 const includedClasses = new Set(['trunk','trunk_link','primary','primary_link','secondary','secondary_link','tertiary','tertiary_link','unclassified','residential','living_street','road']);
 const widthByClass = { motorway:20, trunk:18, primary:16, secondary:13, tertiary:10, unclassified:8, residential:7, living_street:6, road:7 };
+const topologyClasses = new Set(['trunk','trunk_link','primary','primary_link','secondary','secondary_link','tertiary','tertiary_link','unclassified','residential','living_street','road','busway']);
+const topologyPaths = [];
+for (const way of source.ways) {
+  if (!topologyClasses.has(way.highway)) continue;
+  const projected = way.geometry.map(point => projectWgs84(point.lat, point.lon));
+  let path = [];
+  projected.forEach(point => {
+    const inside = point.x >= bounds.minX && point.x <= bounds.maxX && point.z >= bounds.minZ && point.z <= bounds.maxZ;
+    if (inside) path.push(point);
+    else if (path.length >= 2) { topologyPaths.push({ wayId: way.osm_id, highway: way.highway, path }); path = []; }
+    else path = [];
+  });
+  if (path.length >= 2) topologyPaths.push({ wayId: way.osm_id, highway: way.highway, path });
+}
+const parent = topologyPaths.map((_, index) => index);
+const findRoot = index => { while (parent[index] !== index) { parent[index] = parent[parent[index]]; index = parent[index]; } return index; };
+const endpointOwners = new Map();
+const endpointKey = point => `${Math.round(point.x / 2)},${Math.round(point.z / 2)}`;
+topologyPaths.forEach((entry, index) => {
+  for (const point of [entry.path[0], entry.path.at(-1)]) {
+    const key = endpointKey(point);
+    if (endpointOwners.has(key)) {
+      const a = findRoot(index), b = findRoot(endpointOwners.get(key));
+      if (a !== b) parent[a] = b;
+    } else endpointOwners.set(key, index);
+  }
+});
+const componentSizes = new Map();
+topologyPaths.forEach((_, index) => { const root = findRoot(index); componentSizes.set(root, (componentSizes.get(root) ?? 0) + 1); });
+const componentDistribution = [...componentSizes.values()].sort((a, b) => b - a);
 const candidateWays = [];
 for (const way of source.ways) {
   if (!includedClasses.has(way.highway)) continue;
@@ -110,6 +140,13 @@ const result = {
       minZ:Number(Math.min(...somoniPoints.map(p=>p.z)).toFixed(1)),
       maxZ:Number(Math.max(...somoniPoints.map(p=>p.z)).toFixed(1))
     }:null
+  },
+  osmRoadTopology: {
+    includedWayCount: new Set(topologyPaths.map(path => path.wayId)).size,
+    clippedPathCount: topologyPaths.length,
+    connectedComponentCount: componentDistribution.length,
+    largestComponents: componentDistribution.slice(0, 10),
+    endpointSnapToleranceM: 2
   },
   unmatchedMajorRoadCandidates:candidateWays.length,
   nearestExamples:nearestExamples.map(item=>({
