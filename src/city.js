@@ -2349,7 +2349,10 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     g.moveTo(w / 2, h * .62 - 9); g.lineTo(w / 2 + 6, h * .62 + 7); g.lineTo(w / 2 - 6, h * .62 + 7); g.fill();
   }
 
+  const mapRoads = cityRoads.map(road => ({ ...road, p: road.p.map(([x, z]) => [OX + x, z]) }));
+
   return {
+    mapRoads,
     // Called once a frame after the boulevard logic; returns null outside the city
     update({ dt, speed, steer, reverse, cameraMode }) {
       if (!active) return null;
