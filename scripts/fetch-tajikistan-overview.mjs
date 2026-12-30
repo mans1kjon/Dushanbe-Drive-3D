@@ -6,6 +6,7 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 
+// OSM administrative relation for Tajikistan; major roads only keep the atlas layer lightweight.
 const COUNTRY_RELATION_ID = 214626;
 const QUERY = `[out:json][timeout:240];
 rel(${COUNTRY_RELATION_ID})->.country;
