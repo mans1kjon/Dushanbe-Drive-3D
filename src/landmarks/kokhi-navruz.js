@@ -21,6 +21,8 @@ export function createKokhiNavruz(points) {
   const centerZ = centroidZ / (3 * twiceArea);
   const local = ring.map(([x, z]) => [x - centerX, z - centerZ]);
   const group = new THREE.Group();
+  const architecture = new THREE.Group();
+  group.add(architecture);
   group.position.set(centerX, 0, centerZ);
   group.name = 'Kokhi Navruz · Dushanbe';
 
@@ -177,7 +179,7 @@ export function createKokhiNavruz(points) {
     }
   }
 
-  group.userData.landmark = 'Kokhi Navruz';
+  // The ceremonial entrance faces the Ismoili Somoni Avenue approach to the north.\n  architecture.rotation.y = Math.PI;\n\n  group.userData.landmark = 'Kokhi Navruz';
   group.userData.osmWayId = 520874359;
   group.userData.footprintAreaM2 = 7707;
   return group;
