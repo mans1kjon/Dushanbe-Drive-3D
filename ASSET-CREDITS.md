@@ -22,6 +22,7 @@
 - Geographic road and building data, including the expanded OSM road supplement and landmark outlines, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - License: [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - The game stores a local metric projection of the source geometry and renders it with Three.js. The original OSM data remains credited in the source data files.
+- The Tajikistan atlas additionally contains country, oblast, and district boundaries, 8,352 major-road geometries, and 2,039 settlement records from OpenStreetMap.
 
 ## Daylight cloud panorama
 
