@@ -5,6 +5,7 @@ import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
 import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
+import { createAsphaltMaterial } from './road-materials.js';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 
@@ -166,7 +167,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
 
   // Road bridges are generated where mapped road centerlines cross the aligned river.
   // This keeps each deck oriented to its real road segment rather than placing bridges by eye.
-  const bridgeConcrete=flat(0x777a78), bridgeAsphalt=flat(0x303438), bridgeWalk=flat(0xb9b5aa);
+  const bridgeConcrete=flat(0x777a78), bridgeAsphalt=createAsphaltMaterial(2,18), bridgeWalk=flat(0xb9b5aa);
   const bridgeRail=new THREE.MeshStandardMaterial({color:0x68716f,roughness:.72,metalness:.28});
   const bridgePostGeo=new THREE.BoxGeometry(.16,1.15,.16);
   const bridgePostMat=bridgeRail;

@@ -6,6 +6,7 @@ import { createInterior } from './interior.js';
 import { initMiniMap } from './minimap.js';
 import { initMediaCenter } from './media-center.js';
 import { initCity } from './city.js';
+import { createAsphaltMaterial } from './road-materials.js';
 
 const app = document.querySelector('#app');
 app.innerHTML = `
@@ -57,6 +58,8 @@ function block(w,h,d,color,x,y,z,parent=scene) {
 const ground = mesh(new THREE.PlaneGeometry(1200,1200), material(0x657c62), scene, 0,-.18,0);
 ground.rotation.x = -Math.PI/2;
 block(18,.22,1000,0x303338,0,-.04,-350);
+const boulevardAsphalt = mesh(new THREE.PlaneGeometry(18,1000), createAsphaltMaterial(2,70), scene, 0,.078,-350);
+boulevardAsphalt.rotation.x = -Math.PI/2;
 block(1.2,.16,1000,0x77766f, -9.4,-.02,-350);
 block(1.2,.16,1000,0x77766f, 9.4,-.02,-350);
 for (let z=100; z>-900; z-=13) block(.18,.025,6.2,0xf0e6c9,0,.085,z);
