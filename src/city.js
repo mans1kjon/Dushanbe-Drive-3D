@@ -655,6 +655,39 @@ export function initCity({ scene, car, camera, sun, toast }) {
   pedestrianHeads.instanceMatrix.needsUpdate = true;
   pedestrianLegs.instanceMatrix.needsUpdate = true;
   city.add(pedestrianBodies, pedestrianHeads, pedestrianLegs);
+  // Subtle idle motion keeps waiting pedestrians alive without extra draw calls.
+  const pedestrianClock = { value: 0 };
+  const updateWaitingPedestrians = dt => {
+    if (!waitingPedestrians.length || dt <= 0) return;
+    pedestrianClock.value += dt * 0.035;
+    waitingPedestrians.forEach(({ x, z, yaw }, i) => {
+      const phase = pedestrianClock.value + i * 1.73;
+      const sway = Math.sin(phase * 1.7) * 0.045;
+      const nod = Math.sin(phase * 1.15) * 0.025;
+      pedestrianDummy.position.set(x, 1.08, z);
+      pedestrianDummy.rotation.set(0, yaw + sway, 0);
+      pedestrianDummy.updateMatrix();
+      pedestrianBodies.setMatrixAt(i, pedestrianDummy.matrix);
+      pedestrianDummy.position.set(x, 1.76 + nod, z);
+      pedestrianDummy.rotation.set(0, yaw + sway * 1.35, 0);
+      pedestrianDummy.updateMatrix();
+      pedestrianHeads.setMatrixAt(i, pedestrianDummy.matrix);
+      for (let side = -1; side <= 1; side += 2) {
+        const leg = i * 2 + (side > 0 ? 1 : 0);
+        pedestrianDummy.position.set(
+          x + Math.cos(yaw) * .13 * side,
+          .31,
+          z - Math.sin(yaw) * .13 * side
+        );
+        pedestrianDummy.rotation.set(Math.sin(phase + (side > 0 ? Math.PI : 0)) * .025, yaw + sway, 0);
+        pedestrianDummy.updateMatrix();
+        pedestrianLegs.setMatrixAt(leg, pedestrianDummy.matrix);
+      }
+    });
+    pedestrianBodies.instanceMatrix.needsUpdate = true;
+    pedestrianHeads.instanceMatrix.needsUpdate = true;
+    pedestrianLegs.instanceMatrix.needsUpdate = true;
+  };
 
   // LED pedestrian-crossing projectors on roadside cantilever masts.
   // Dushanbe's October 2026 transport update describes illuminated crossings
@@ -1664,6 +1697,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     // Called once a frame after the boulevard logic; returns null outside the city
     update({ dt, speed, steer, reverse, cameraMode }) {
       if (!active) return null;
+      updateWaitingPedestrians(dt);
       const direction = reverse ? -1 : 1;
       heading += steer * Math.min(speed, .22) * .12 * dt * direction;
       const step = speed * .88 * dt * direction; // matches the speedometer in metres
