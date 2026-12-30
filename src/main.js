@@ -433,6 +433,7 @@ loadOriginalVehicleFleet('/assets/traffic.bin').then(fleet => {
   const sedan = fleet[sedanIndex] || fleet[4];
   if (!sedan) throw new Error('Original sedan model is missing from traffic.bin');
   originalPlayerModel = createOriginalVehicleInstance(sedan, 2);
+  originalPlayerModel.setPaintColor(0x174166);
   originalPlayerModel.name = 'player-original-sedan';
   car.add(originalPlayerModel);
   playerExterior.visible = false;
