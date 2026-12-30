@@ -59,8 +59,12 @@ button{touch-action:none;user-select:none;-webkit-user-select:none}
 .country-map-header strong{display:block;color:#f2c77e;font-size:17px;letter-spacing:3px}
 .country-map-header small{display:block;margin-top:5px;color:#9eb1b6;font-size:8px;letter-spacing:1.2px}
 .country-map-close{width:38px;height:38px;border:1px solid #65777c;border-radius:9px;background:#172a33;color:#fff;font-size:25px;line-height:1}
-.country-map-canvas-wrap{flex:1;min-height:0;padding:8px}
-.country-map-canvas{width:100%;height:100%;display:block;border-radius:8px}
+.country-map-canvas-wrap{position:relative;flex:1;min-height:0;padding:8px;overflow:hidden}
+.country-map-canvas{width:100%;height:100%;display:block;border-radius:8px;touch-action:none;cursor:grab}
+.country-map-canvas:active{cursor:grabbing}
+.country-map-zoom{position:absolute;right:18px;top:18px;display:flex;gap:5px;padding:5px;border:1px solid #49616a;border-radius:9px;background:#0b1620dd;backdrop-filter:blur(8px)}
+.country-map-zoom button{width:34px;height:34px;border:1px solid #516b73;border-radius:6px;background:#1b3039;color:#f3dfb8;font-size:22px;line-height:1;touch-action:manipulation}
+.country-map-zoom button:active{background:#36515a}
 .country-map-footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid #33464d;color:#b9c9c9;font-size:9px}
 .country-map-footer span{display:flex;align-items:center;gap:6px}
 .country-map-footer small{margin-left:auto;color:#83969a;font-size:8px}
