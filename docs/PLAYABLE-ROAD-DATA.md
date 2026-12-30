@@ -82,3 +82,24 @@ The candidate JSON now exports `endpointAttachmentDetails` for each clipped path
 The Overpass fetch now retains the following OSM tags on each road way when present: `bridge`, `tunnel`, `layer`, `access`, `vehicle`, `motor_vehicle`, `service`, `junction`, `area`, and `construction`, alongside the existing `oneway`, `lanes`, `maxspeed`, and `surface` fields. The candidate report carries these values forward so reviewers can distinguish ordinary roads from restricted service access, construction ways, areas, and potentially grade-separated structures.
 
 Missing tags are unknown, not proof that a road is unrestricted or at ground level. In particular, do not infer an at-grade junction from shared OSM node IDs alone when bridge, tunnel, or layer metadata indicates a possible vertical separation. Check access and motor-vehicle restrictions before enabling AI traffic or player routing. Candidate geometry remains review-only until these checks and visual junction inspection are complete.
+
+
+## Fresh playable-area refresh results (2026-12-30 10:07 UTC)
+
+The successful tagged workflow run #204 regenerated all three playable-area artifacts. The refreshed source still contains 1,168 OSM ways and 169,210 m of mapped geometry; 7,558 of 8,712 projected vertices are inside the player bounds. The current game graph remains at 700 segments. The alignment distribution is unchanged from the previous snapshot: 1,355 in-bounds vertices are within 25 m of a game road, 2,430 within 50 m, and 3,896 within 100 m. The topology report includes 272 ways with in-bounds nodes, 11 connected components, and 223 shared playable node IDs (343 shared references).
+
+The fresh candidate artifact contains 182 ways: 28 Tier A, 30 Tier B, and 124 Tier C. Endpoint triage reports only one candidate with both endpoints near the current graph, 15 with one endpoint near, and 166 requiring manual geometry review. This confirms that the candidate list is not ready for bulk integration.
+
+### First manual-review shortlist
+
+- OSM way 23648841 (unnamed residential, 393 m): Tier A; three shared in-bounds nodes; both endpoints are 15.3 m and 8.8 m from the current graph. This is the strongest endpoint-continuity candidate, but its route shape and junctions still need visual inspection.
+- OSM way 23350657 (кӯчаи Бухоро, 320 m): Tier A; three shared nodes; endpoints 47.1 m and 29.4 m away. It needs geometry review at both ends.
+- OSM way 1425281641 (хиёбони Абуабдуллои Рӯдакӣ, 464 m): Tier A; one endpoint 18.8 m away and the other 63.3 m away; tagged one-way. Review direction and continuity before any routing use.
+- OSM way 671213668 (хиёбони Абуабдуллои Рӯдакӣ, 455 m): Tier A; one endpoint 18.8 m away and the other 67.1 m away; tagged one-way. Review together with adjacent OSM ways and the existing road graph.
+- OSM way 671984930 (кӯчаи Шоҳтемур, 182 m): Tier A; one endpoint 9.3 m away and the other 80.8 m away. Check whether the apparent connection is a real junction or merely proximity.
+
+### Safety-tag coverage in the 182 candidates
+
+The refreshed candidates include 65 ways tagged `oneway=yes`, 8 tagged `oneway=no`, and 109 with no oneway value. One candidate carries `bridge=yes` and `layer=1`; three carry `access=destination`. No candidate has a populated `tunnel`, `vehicle`, `motor_vehicle`, `service`, `junction`, `area`, or `construction` field in this snapshot. These absent values remain unknown, not proof of unrestricted access or at-grade geometry. In particular, way 23648841 is not cleared for integration merely because both endpoints are close: its bridge/layer status and junction geometry must be checked against the full source and scene.
+
+The next integration step is a coordinate-level review of the shortlist against the current 3D scene, followed by explicit checks of one-way direction, access, grade separation, and connected-road continuity. Do not snap endpoints automatically, replace existing roads, or enable traffic on these paths based only on candidate tier or distance.
