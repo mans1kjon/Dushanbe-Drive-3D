@@ -60,15 +60,16 @@ try {
       '\\nPage errors:\\n' + errors.join('\\n'));
   }
 
-  const vehicleMessages = [];
   for (let index = 0; index < 5; index++) {
     await page.locator('#garageBtn').click();
-    await page.locator('#toast').waitFor({ state: 'visible', timeout: 5000 });
-    await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Автомобиль:'), { timeout: 5000 });
-    vehicleMessages.push(await page.locator('#toast').textContent());
+    await page.waitForTimeout(120);
   }
-  if (vehicleMessages.some(message => !message?.includes('Автомобиль:'))) {
-    throw new Error('Garage did not cycle through the original vehicle models: ' + JSON.stringify(vehicleMessages));
+  const vehicleMessages = messages
+    .filter(message => message.text.includes('Garage vehicle selected:'))
+    .map(message => message.text);
+  const selectedModels = ['van','suv','compact','estate','sedan'];
+  if (selectedModels.some(model => !vehicleMessages.some(message => message.endsWith(model)))) {
+    throw new Error('Garage did not cycle through all original vehicle models: ' + vehicleMessages.join(' | '));
   }
 
   await page.locator('#countryMapBtn').click();
