@@ -11,7 +11,7 @@
  */
 import { writeFile } from 'node:fs/promises';
 
-const WAY_IDS = [520892164, 528417503, 520892162, 520874359];
+const WAY_IDS = [520892164, 528417503, 520892162, 520874359, 520868770, 662687406];
 const QUERY = `[out:json][timeout:60];(\n${WAY_IDS.map(id => `  way(${id});`).join('\n')}\n);out geom;`;
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -51,7 +51,9 @@ const expected = {
   520892164: 'Palace of Nations (Қасри Миллат)',
   528417503: 'National Library of Tajikistan',
   520892162: 'Rudaki Park (Боғи Рӯдакӣ)',
-  520874359: 'Kokhi Navruz (Қасри Наврӯз)'
+  520874359: 'Kokhi Navruz (Қасри Наврӯз)',
+  520868770: 'Ayni Opera and Ballet Theatre (Театри опера ва балети ба номи Садриддин Айнӣ)',
+  662687406: 'National Museum of Antiquities of Tajikistan (Осорхонаи миллии ёдгориҳои бостонӣ)'
 };
 const features = [];
 for (const [idText, name] of Object.entries(expected)) {
