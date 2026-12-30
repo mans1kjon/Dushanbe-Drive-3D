@@ -1651,6 +1651,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
       c.currentSpeed = c.isBus ? Math.min(cruiseSpeed, (c.currentSpeed || 0) + acceleration) : cruiseSpeed;
       if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && o.mesh.visible && ahead(c, o.x, o.z, trafficGap))) {
         c.wait = (c.wait || 0) + dt;
+        if (c.isBus) c.currentSpeed = Math.max(0, (c.currentSpeed || 0) - .003 * dt);
         if (c.wait > 150 && !spawn(c)) c.wait = 150;
         continue;
       }
@@ -1675,7 +1676,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
           return point.remaining >= -.2 && point.remaining <= 16;
         });
         if (c.stopDwell > 0) {
-          c.stopDwell -= dt;
+          c.currentSpeed = 0;
+          c.stopDwell = Math.max(0, c.stopDwell - dt);
           continue;
         }
         if (stop) {
