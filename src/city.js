@@ -15,7 +15,7 @@ import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehic
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 // Merge the mapped base network with collision-audited OSM additions.
 const baseCityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
-// Merge the collision-audited OSM building footprints with the mapped core.
+// Merge up to 3,600 collision-audited OSM building footprints with the mapped core.
 const nationalMuseumFootprint = (osmBuildingSupplement.buildings || []).find(building => building.osmId === 1375031751);
 const cityBuildings = [...mappedBuildings, ...(osmBuildingSupplement.buildings || []).filter(building => building.osmId !== 1375031751)];
 // Prefer node-split OSM segments for junction routing; keep the render paths intact.
