@@ -501,7 +501,7 @@ addEventListener('keydown',e=>{const a=keyMap[e.key.toLowerCase()];if(a==='gas')
 addEventListener('keyup',e=>{const a=keyMap[e.key.toLowerCase()];if(a==='gas')gas=0;if(a==='brake')brake=0;if((a==='left'&&steer===-1)||(a==='right'&&steer===1))steer=0;});
 function hold(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch{}fn(true)});const release=e=>{try{if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);}catch{}fn(false)};el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);}
 hold('gas',v=>gas=v?1:0); hold('brake',v=>brake=v?1:0); hold('left',v=>{if(v)steer=-1;else if(steer===-1)steer=0;}); hold('right',v=>{if(v)steer=1;else if(steer===1)steer=0;});
-document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;distance=0;score=0;car.rotation.y=0;dash.setGear('D');dash.reset();camera.position.set(2.2,5.7,20);toast('Автомобиль возвращён на дорогу');};
+document.querySelector('#reset').onclick=()=>{speed=0;heading=city.reset();distance=0;score=0;dash.setGear('D');dash.reset();toast('Автомобиль возвращён на дорогу');};
 
 miniMap=initMiniMap(city.trafficMarkers||[],()=>({x:car.position.x,z:car.position.z,heading}),city.mapRoads||[]);
 let last=performance.now();
