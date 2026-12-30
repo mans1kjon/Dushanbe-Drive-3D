@@ -15,7 +15,9 @@
     "audit:vehicles": "node scripts/audit-vehicle-fleet.mjs",
     "audit:city": "node scripts/audit-city-data.mjs",
     "audit:road-network": "node scripts/audit-road-network.mjs",
-    "build:osm-road-supplement": "node scripts/build-osm-road-supplement.mjs"
+    "build:osm-road-supplement": "node scripts/build-osm-road-supplement.mjs",
+    "fetch:playable-buildings": "node scripts/fetch-playable-city-buildings.mjs",
+    "build:osm-building-supplement": "node scripts/build-osm-building-supplement.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",
