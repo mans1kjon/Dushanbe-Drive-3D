@@ -1770,9 +1770,9 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   const routeTexture = new THREE.CanvasTexture(routeCanvas);
   routeTexture.colorSpace = THREE.SRGBColorSpace;
   const routeMaterial = new THREE.MeshBasicMaterial({map:routeTexture});
-  const cars = Array.from({ length: 24 }, (_, n) => {
+  const cars = Array.from({ length: 36 }, (_, n) => {
     const mesh = new THREE.Group(); city.add(mesh);
-    const isBus = n % 8 === 0;
+    const isBus = n % 12 === 0;
     let busLights = null;
     const busWheels = [];
     const busHeadlightBeams = [];
