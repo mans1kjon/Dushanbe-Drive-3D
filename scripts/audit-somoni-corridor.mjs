@@ -51,7 +51,14 @@ const osmBounds = osmPoints.length ? {
   maxZ: Math.max(...osmPoints.map(point => point.z))
 } : null;
 const osmVertexDistances = osmPoints.map(point => nearest(point).nearestRoadDistanceM);
+const playableBounds = { minX: -1100, maxX: 1100, minZ: -2550, maxZ: 1150 };
+const osmPlayablePoints = osmPoints.filter(point =>
+  point.x >= playableBounds.minX && point.x <= playableBounds.maxX &&
+  point.z >= playableBounds.minZ && point.z <= playableBounds.maxZ
+);
+const playableDistances = osmPlayablePoints.map(point => nearest(point).nearestRoadDistanceM);
 const osmNearest = osmPoints.length ? Math.min(...osmVertexDistances) : null;
+const playableNearest = playableDistances.length ? Math.min(...playableDistances) : null;
 const osmCoverage = {
   sourceWayCount: osmCorridor.ways?.length ?? 0,
   sourceMappedLengthM: osmCorridor.summary?.total_mapped_length_m ?? null,
@@ -59,10 +66,15 @@ const osmCoverage = {
   projectedBoundsMeters: osmBounds && Object.fromEntries(
     Object.entries(osmBounds).map(([key, value]) => [key, Number(value.toFixed(1))])
   ),
+  playerWorldBoundsMeters: playableBounds,
+  verticesInsidePlayerWorldBounds: osmPlayablePoints.length,
+  verticesOutsidePlayerWorldBounds: osmPoints.length - osmPlayablePoints.length,
   nearestExistingCityRoadDistanceM: osmNearest == null ? null : Number(osmNearest.toFixed(1)),
   verticesWithin100MOfCityRoadNetwork: osmVertexDistances.filter(distance => distance <= 100).length,
   verticesOutside100MOfCityRoadNetwork: osmVertexDistances.filter(distance => distance > 100).length,
-  interpretation: 'OSM vertices are projected with the shared WGS84 transform and compared with the current playable city-road graph; diagnostic only, no geometry is relocated or integrated.'
+  nearestRoadDistanceForPlayableVerticesM: playableNearest == null ? null : Number(playableNearest.toFixed(1)),
+  playableVerticesWithin100MOfCityRoadNetwork: playableDistances.filter(distance => distance <= 100).length,
+  interpretation: 'OSM vertices are projected with the shared WGS84 transform. Coverage is reported both for all source vertices and for vertices inside the player movement bounds; diagnostic only, no geometry is relocated or integrated.'
 };
 // Build a topology-only graph for named Somoni road segments. Endpoints within
 // 3 m are treated as connected for QA; this does not modify or invent road geometry.
