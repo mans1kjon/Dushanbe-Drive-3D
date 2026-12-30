@@ -1125,6 +1125,63 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   add(geometry(shops), shopMat); add(geometry(cornice), corniceMat);
   add(geometry(roof), flat(0x8d8478));
 
+  // Residential OSM footprints receive restrained, low-poly balconies.
+  // Instancing keeps the added facade detail inexpensive across thousands
+  // of buildings and avoids inventing balconies on industrial/commercial lots.
+  const balconyDecks = [], balconyRails = [], balconySupports = [];
+  const residentialKinds = new Set(['apartments','residential','house','detached','semidetached_house','terrace','dormitory']);
+  for (const { p, h, kind } of solids) {
+    if (!residentialKinds.has(String(kind || '').toLowerCase()) || h < 9.5) continue;
+    const floorCount = Math.min(5, Math.max(1, Math.floor((h - 1.2) / 3.1)));
+    let cx = 0, cz = 0;
+    for (const point of p) { cx += point[0]; cz += point[1]; }
+    cx /= p.length; cz /= p.length;
+    for (let edge = 0; edge < p.length; edge++) {
+      const a = p[edge], b = p[(edge + 1) % p.length];
+      const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+      if (length < 9) continue;
+      const nx = -dz / length, nz = dx / length;
+      const mx = (a[0] + b[0]) * .5, mz = (a[1] + b[1]) * .5;
+      const outwardSign = (nx * (mx - cx) + nz * (mz - cz)) >= 0 ? 1 : -1;
+      const outwardX = nx * outwardSign, outwardZ = nz * outwardSign;
+      const yaw = Math.atan2(-outwardZ, -outwardX) + Math.PI / 2;
+      const count = Math.min(3, Math.max(1, Math.floor(length / 13)));
+      for (let slot = 0; slot < count; slot++) {
+        const t = (slot + 1) / (count + 1);
+        const x = a[0] + dx * t + outwardX * .48;
+        const z = a[1] + dz * t + outwardZ * .48;
+        const deckWidth = Math.min(3.0, length / (count + 1) * .62);
+        for (let floor = 0; floor < floorCount; floor++) {
+          const y = 1.15 + floor * 3.05;
+          balconyDecks.push({ x, y, z, yaw, width: deckWidth });
+          balconyRails.push({ x: x + outwardX * .39, y: y + .62, z: z + outwardZ * .39, yaw, width: deckWidth });
+          balconySupports.push({ x: x - outwardX * .08, y: y - .38, z: z - outwardZ * .08, yaw, width: deckWidth });
+        }
+      }
+    }
+  }
+  const makeBalconyInstances = (items, geometry, material, rail = false) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+    const dummy = new THREE.Object3D();
+    items.forEach((item, index) => {
+      dummy.position.set(item.x, item.y, item.z);
+      dummy.rotation.set(0, item.yaw, 0);
+      dummy.scale.set(item.width / 3, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    city.add(mesh);
+  };
+  if (balconyDecks.length) {
+    makeBalconyInstances(balconyDecks, new THREE.BoxGeometry(3, .16, .95), flat(0xb8b4aa));
+    makeBalconyInstances(balconyRails, new THREE.BoxGeometry(3, .72, .07), flat(0x777f83));
+    makeBalconyInstances(balconySupports, new THREE.BoxGeometry(3, .10, .10), flat(0x8a8d8d));
+  }
+
   // Low-profile rooftop HVAC units and ventilation caps add depth to the
   // mapped mid-rise blocks while remaining a pair of instanced mobile meshes.
   const roofUnits = [], roofVents = [];
