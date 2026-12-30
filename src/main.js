@@ -148,6 +148,24 @@ for (const side of [-1,1]) {
       block(.09,2.05,.09,shopFrame,-shopWidth*.48,.98,-d/2-.58,building);
       block(.09,2.05,.09,shopFrame,shopWidth*.48,.98,-d/2-.58,building);
       block(shopWidth*.82,.28,.07,0x183a39,0,2.63,-d/2-.31,building);
+      const shopNames=['МАГАЗИН','МЕВА • ФРУКТ','НОН • НОНВОЙХОНА','МАҲСУЛОТИ ХӮРОКА'];
+      const shopCanvas=document.createElement('canvas');
+      shopCanvas.width=512;shopCanvas.height=128;
+      const shopCtx=shopCanvas.getContext('2d');
+      shopCtx.fillStyle='#174b3b';shopCtx.fillRect(0,0,512,128);
+      shopCtx.fillStyle='#f5e8c9';shopCtx.font='bold 48px sans-serif';
+      shopCtx.textAlign='center';shopCtx.textBaseline='middle';
+      shopCtx.fillText(shopNames[(i+2)%shopNames.length],256,65,480);
+      const shopTexture=new THREE.CanvasTexture(shopCanvas);
+      shopTexture.colorSpace=THREE.SRGBColorSpace;
+      const shopSign=new THREE.Mesh(new THREE.PlaneGeometry(shopWidth*.78,.23),new THREE.MeshBasicMaterial({map:shopTexture}));
+      shopSign.position.set(0,2.63,-d/2-.352);
+      building.add(shopSign);
+      const awningStripe=material(0xe7d7b6,.9);
+      for(let stripe=-3;stripe<=3;stripe++){
+        const stripeX=stripe*(shopWidth/7);
+        block(.075,.045,.72,awningStripe,stripeX,2.11,-d/2-.58,building);
+      }
     }
   }
 }
