@@ -13,9 +13,9 @@ export function createAmphitheater(footprint) {
   group.name='Dushanbe Amphitheatre — OSM way 520877990';
   group.position.set(centerX,0,centerZ);
 
-  const stone=new THREE.MeshStandardMaterial({color:0xd1c7b5,roughness:.88});
-  const pale=new THREE.MeshStandardMaterial({color:0xe6ddcc,roughness:.82});
-  const seatMat=new THREE.MeshStandardMaterial({color:0x77766f,roughness:.9});
+  const stone=new THREE.MeshStandardMaterial({color:0xd1c7b5,roughness:.88,side:THREE.DoubleSide});
+  const pale=new THREE.MeshStandardMaterial({color:0xe6ddcc,roughness:.82,side:THREE.DoubleSide});
+  const seatMat=new THREE.MeshStandardMaterial({color:0x77766f,roughness:.9,side:THREE.DoubleSide});
   const stageMat=new THREE.MeshStandardMaterial({color:0x9b8d78,roughness:.86});
   const dark=new THREE.MeshStandardMaterial({color:0x3a4242,roughness:.8});
 
