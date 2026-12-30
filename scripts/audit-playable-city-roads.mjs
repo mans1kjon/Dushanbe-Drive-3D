@@ -78,7 +78,8 @@ const nodeOwners = new Map();
 const nodeWayCounts = new Map();
 let sharedNodeReferences = 0;
 topologyWays.forEach((entry, index) => {
-  for (const nodeId of entry.nodeIds) {
+  // Count each OSM node once per way so closed/repeated-node ways cannot inflate shared references.
+  for (const nodeId of new Set(entry.nodeIds)) {
     nodeWayCounts.set(nodeId, (nodeWayCounts.get(nodeId) ?? 0) + 1);
     if (nodeOwners.has(nodeId)) {
       sharedNodeReferences++;
