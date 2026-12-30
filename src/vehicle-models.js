@@ -381,7 +381,7 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
   group.scale.x = Math.max(1.94, vehicle.width) / vehicle.width;
   const animated = [];
   const lodMeshes = [];
-  const dynamicMaterialIndices = [1, 5, 6, 7, 16, 17];
+  const dynamicMaterialIndices = [1, 2, 5, 6, 7, 16, 17];
   const instanceMaterials = vehicle.materials.slice();
   for (const index of dynamicMaterialIndices) {
     if (vehicle.materials[index]) instanceMaterials[index] = vehicle.materials[index].clone();
@@ -437,6 +437,14 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
       rearAxleZ: source.rearAxleZ
     });
   }
+
+  let cockpitMode = false;
+  group.setCockpitMode = (enabled) => {
+    const on = !!enabled;
+    if (on === cockpitMode) return;
+    cockpitMode = on;
+    if (instanceMaterials[2]) instanceMaterials[2].opacity = on ? 0.22 : 0.88;
+  };
 
   group.setBrake = (amount) => {
     const pressure = THREE.MathUtils.clamp(Number(amount) || 0, 0, 1);
