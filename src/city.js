@@ -1144,7 +1144,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
       const mx = (a[0] + b[0]) * .5, mz = (a[1] + b[1]) * .5;
       const outwardSign = (nx * (mx - cx) + nz * (mz - cz)) >= 0 ? 1 : -1;
       const outwardX = nx * outwardSign, outwardZ = nz * outwardSign;
-      const yaw = Math.atan2(-outwardZ, -outwardX) + Math.PI / 2;
+      const yaw = Math.atan2(outwardX, outwardZ);
       const count = Math.min(3, Math.max(1, Math.floor(length / 13)));
       for (let slot = 0; slot < count; slot++) {
         const t = (slot + 1) / (count + 1);
