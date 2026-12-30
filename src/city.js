@@ -2328,7 +2328,13 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   if (!start) throw new Error('No road geometry available to place the player vehicle');
   let x = start.x, z = start.z, heading = start.h, active = true, named = '';
   city.visible = true;
-  const reset = () => { x = start.x; z = start.z; heading = start.h; };
+  const reset = () => {
+    x = start.x; z = start.z; heading = start.h;
+    car.position.set(OX + x,0,z);
+    car.rotation.y = -heading;
+    drawMap();
+    return heading;
+  };
 
   const app = document.querySelector('#app');
   document.querySelector('.utility').insertAdjacentHTML('beforeend', '<button id="cityBtn">ГОРОД</button>');
@@ -2380,6 +2386,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   return {
     mapRoads,
     trafficMarkers,
+    reset,
     // Called once a frame after the boulevard logic; returns null outside the city
     update({ dt, speed, steer, reverse, cameraMode }) {
       if (!active) return null;
