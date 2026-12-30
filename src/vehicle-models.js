@@ -392,6 +392,13 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
     instanceMaterials[7].emissiveIntensity = 0.12 + pressure * 0.62;
   };
 
+  group.setHeadlights = (enabled) => {
+    const on = !!enabled;
+    instanceMaterials[5].emissive.setHex(on ? 0xffe4a8 : 0xffe5ae);
+    instanceMaterials[5].emissiveIntensity = on ? 2.1 : 0.32;
+    instanceMaterials[5].color.setHex(on ? 0xffffff : 0xfff2d5);
+  };
+
   group.setLod = (lodIndex) => {
     const selected = lodIndex === 1 ? 1 : 0;
     lodMeshes.forEach((mesh, index) => {
