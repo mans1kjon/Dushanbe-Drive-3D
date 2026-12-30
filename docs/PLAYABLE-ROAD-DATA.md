@@ -76,3 +76,9 @@ The candidate export now adds `endpointReviewClass` and aggregate `endpointRevie
 ## Exact endpoint attachment geometry
 
 The candidate JSON now exports `endpointAttachmentDetails` for each clipped path endpoint. Each record contains the candidate endpoint coordinate, nearest point on the existing game-road segment, the gap vector, the matched game-road name, and distance in metres. These values are diagnostic only. A short gap is not a snapping instruction: review lane alignment, road width, intersection shape, grade separation, access, one-way direction and turn restrictions before editing playable geometry.
+
+## Access and grade-separation safety tags
+
+The Overpass fetch now retains the following OSM tags on each road way when present: `bridge`, `tunnel`, `layer`, `access`, `vehicle`, `motor_vehicle`, `service`, `junction`, `area`, and `construction`, alongside the existing `oneway`, `lanes`, `maxspeed`, and `surface` fields. The candidate report carries these values forward so reviewers can distinguish ordinary roads from restricted service access, construction ways, areas, and potentially grade-separated structures.
+
+Missing tags are unknown, not proof that a road is unrestricted or at ground level. In particular, do not infer an at-grade junction from shared OSM node IDs alone when bridge, tunnel, or layer metadata indicates a possible vertical separation. Check access and motor-vehicle restrictions before enabling AI traffic or player routing. Candidate geometry remains review-only until these checks and visual junction inspection are complete.
