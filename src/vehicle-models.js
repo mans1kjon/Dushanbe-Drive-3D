@@ -39,18 +39,30 @@ function makeMaterials() {
   const materials = [];
   for (let id = 0; id <= 15; id++) {
     const [color, roughness, metalness] = MATERIALS[id] || [0x34383b, 0.7, 0.05];
-    const material = new THREE.MeshStandardMaterial({
-      color, roughness, metalness,
-      side: THREE.DoubleSide
-    });
+    const material = id === 1
+      ? new THREE.MeshPhysicalMaterial({
+          color, roughness: 0.25, metalness: 0.58,
+          clearcoat: 0.92, clearcoatRoughness: 0.16,
+          envMapIntensity: 1.25, side: THREE.DoubleSide
+        })
+      : id === 2
+        ? new THREE.MeshPhysicalMaterial({
+            color: 0x172b40, roughness: 0.14, metalness: 0.08,
+            transparent: true, opacity: 0.88, depthWrite: false,
+            clearcoat: 0.48, clearcoatRoughness: 0.12,
+            side: THREE.DoubleSide
+          })
+        : new THREE.MeshStandardMaterial({
+            color, roughness, metalness, side: THREE.DoubleSide
+          });
     if (id === 1) {
       material.metalness = 0.58;
-      material.roughness = 0.27;
+      material.roughness = 0.25;
       material.envMapIntensity = 1.25;
     } else if (id === 2) {
       material.color.setHex(0x172b40);
       material.roughness = 0.14;
-      material.metalness = 0.18;
+      material.metalness = 0.08;
     } else if (id === 5) {
       material.emissive.setHex(0xffe5ae);
       material.emissiveIntensity = 0.32;
