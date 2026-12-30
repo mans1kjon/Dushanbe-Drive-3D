@@ -453,6 +453,7 @@ function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearT
 const dash=initDash({car,setSteer:value=>{steer=value;},setGear:value=>{gear=value;if(value!=='N')reverse=value==='R';if(value==='P')speed=0;},getState:()=>({speed,gear}),toast});
 const media=initMediaCenter({toast});
 let city = { update() { return null; } };
+console.info('Scene background before city init:', scene.background?.constructor?.name, scene.background?.getHex?.());
 try {
   city = initCity({scene,car,camera,sun,toast,setEnvironmentNight:environmentController.setNight}) || city;
 } catch (error) {
