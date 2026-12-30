@@ -1699,16 +1699,28 @@ export function initCity({ scene, car, camera, sun, toast }) {
       }
       const nextPoint = c.road.p[c.i + c.dir];
       const junction = junctions.get(key(nextPoint));
-      const cyclePhase = signalClock % 18;
-      // A bus approaching a junction on the EcoMobility corridor requests an early green.
+      // A bus approaching this exact junction receives priority over ordinary traffic.
       const busPriority = !!(junction && junction.arms.length >= 3 &&
         busApproaching(nextPoint));
-      // During bus priority, conflicting ordinary traffic must still yield.
-      // Otherwise vehicles could cross while the bus-facing signal is green.
-      const mustYield = !c.isBus && junction && junction.arms.length >= 3 &&
-        (cyclePhase < 10 || busPriority);
-      if (mustYield && c.t < segmentLength - 7 && segmentLength - c.t < 18) {
-        c.t = Math.min(c.t + (c.isBus ? c.currentSpeed : cruiseSpeed) * dt, Math.max(0, segmentLength - 7));
+      // Serialize entry into a junction: the closest vehicle to the node gets
+      // first access; ties are resolved by stable fleet order to prevent deadlock.
+      // Vehicles already clearing the node keep their place until outside its radius.
+      const junctionDistance = segmentLength - c.t;
+      const junctionOccupied = !!(junction && junction.arms.length >= 3 &&
+        cars.some(other => {
+          if (other === c || !other.mesh.visible || !other.road) return false;
+          const distance = Math.hypot(other.x - nextPoint[0], other.z - nextPoint[1]);
+          if (distance >= 13) return false;
+          const ownDistance = Math.hypot(c.x - nextPoint[0], c.z - nextPoint[1]);
+          if (distance < ownDistance - 1) return true;
+          return Math.abs(distance - ownDistance) <= 1 &&
+            cars.indexOf(other) < cars.indexOf(c);
+        }));
+      const mustYield = junction && junction.arms.length >= 3 &&
+        ((busPriority && !c.isBus) || junctionOccupied);
+      if (mustYield && c.t < segmentLength - 7 && junctionDistance < 18) {
+        c.t = Math.min(c.t + (c.isBus ? c.currentSpeed : cruiseSpeed) * dt,
+          Math.max(0, segmentLength - 7));
         place_(c);
         continue;
       }
