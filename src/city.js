@@ -1611,15 +1611,16 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const segmentLength = place_(c);
       const nextPoint = c.road.p[c.i + c.dir];
       const junction = junctions.get(key(nextPoint));
-      let phase = signalClock % 18;
+      const cyclePhase = signalClock % 18;
       // A bus approaching a junction on the EcoMobility corridor requests an early green.
-      if (junction && junction.arms.length >= 3) {
-        const busApproaching = cars.some(bus=>bus.isBus && bus.road?.n.includes('Исмоили Сомонӣ') &&
-          Math.hypot(bus.x-nextPoint[0],bus.z-nextPoint[1])<58);
-        if(busApproaching) phase=12;
-      }
-      // Ordinary traffic yields during red/yellow; corridor buses receive signal priority.
-      if (!c.isBus && junction && junction.arms.length >= 3 && phase < 10 && c.t < segmentLength - 7 && segmentLength - c.t < 18) {
+      const busPriority = !!(junction && junction.arms.length >= 3 &&
+        cars.some(bus=>bus.isBus && bus.road?.n.includes('Исмоили Сомонӣ') &&
+          Math.hypot(bus.x-nextPoint[0],bus.z-nextPoint[1])<58));
+      // During bus priority, conflicting ordinary traffic must still yield.
+      // Otherwise vehicles could cross while the bus-facing signal is green.
+      const mustYield = !c.isBus && junction && junction.arms.length >= 3 &&
+        (cyclePhase < 10 || busPriority);
+      if (mustYield && c.t < segmentLength - 7 && segmentLength - c.t < 18) {
         c.t = Math.min(c.t + .15 * dt, Math.max(0, segmentLength - 7));
         place_(c);
         continue;
