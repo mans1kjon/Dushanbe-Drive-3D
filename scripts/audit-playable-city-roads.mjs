@@ -10,7 +10,7 @@ import { roads, buildings } from '../src/city-data.js';
 import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const source = JSON.parse(readFileSync(new URL('../src/roads/osm-playable-city.json', import.meta.url), 'utf8'));
-const bounds = { minX: -1100, maxX: 1100, minZ: -2550, maxZ: 1150 };
+const bounds = { minX: -1700, maxX: 1700, minZ: -2600, maxZ: 1400 };
 const segments = roads.flatMap(road => road.p.slice(1).map((point, index) => ({
   a: road.p[index], b: point, name: road.n || '(unnamed)'
 })));
