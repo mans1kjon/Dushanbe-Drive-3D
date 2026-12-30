@@ -135,14 +135,15 @@ export function openTajikistanMap(data, onClose = () => {}) {
       secondary: ['#8da9b0', .85],
       tertiary: ['#526f7b', .55]
     };
-    for (const road of data.roads) {
-      const style = roadStyle[road.highway];
-      if (!style || !road.p || road.p.length < 2) continue;
+    for (const [highway, style] of Object.entries(roadStyle)) {
       ctx.beginPath();
-      road.p.forEach(([lat, lon], index) => {
-        const [x, y] = project(lat, lon, viewScale, left, top);
-        if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-      });
+      for (const road of data.roads) {
+        if (road.highway !== highway || !road.p || road.p.length < 2) continue;
+        road.p.forEach(([lat, lon], index) => {
+          const [x, y] = project(lat, lon, viewScale, left, top);
+          if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        });
+      }
       ctx.strokeStyle = style[0];
       ctx.lineWidth = style[1];
       ctx.stroke();
