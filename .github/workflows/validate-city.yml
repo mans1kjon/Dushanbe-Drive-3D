@@ -35,6 +35,8 @@ jobs:
         run: npm run audit:vehicles
       - name: Audit mapped roads and building footprints
         run: npm run audit:city
+      - name: Audit road endpoint connectivity
+        run: npm run audit:road-network
       - run: npm run build
       - name: Audit Somoni corridor road-data coverage
         run: npm run audit:corridor
