@@ -59,7 +59,7 @@ const ways = (payload.elements ?? [])
       name: way.tags?.name ?? way.tags?.['name:ru'] ?? way.tags?.['name:tg'] ?? null,
       highway: way.tags?.highway ?? null, oneway: way.tags?.oneway ?? null,
       lanes: way.tags?.lanes ?? null, maxspeed: way.tags?.maxspeed ?? null,
-      surface: way.tags?.surface ?? null, length_m: Math.round(lengthM), geometry
+      surface: way.tags?.surface ?? null,\n      bridge: way.tags?.bridge ?? null, tunnel: way.tags?.tunnel ?? null,\n      layer: way.tags?.layer ?? null, access: way.tags?.access ?? null,\n      vehicle: way.tags?.vehicle ?? null, motor_vehicle: way.tags?.motor_vehicle ?? null,\n      service: way.tags?.service ?? null, junction: way.tags?.junction ?? null,\n      area: way.tags?.area ?? null, construction: way.tags?.construction ?? null,\n      length_m: Math.round(lengthM), geometry
     };
   }).sort((a,b)=>a.osm_id-b.osm_id);
 if (!ways.length) throw new Error('Overpass returned no road ways inside playable map bounds.');
