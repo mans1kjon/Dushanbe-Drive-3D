@@ -13,6 +13,7 @@ import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehic
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 // Merge the mapped base network with collision-audited OSM additions.
 const baseCityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
+// Prefer node-split OSM segments for junction routing; keep the render paths intact.
 const baseTrafficRoads = [...mappedRoads, ...(osmRoadSupplement.trafficRoads || osmRoadSupplement.roads || [])];
 
 export function initCity({ scene, car, camera, sun, toast }) {
