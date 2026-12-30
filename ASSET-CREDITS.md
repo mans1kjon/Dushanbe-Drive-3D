@@ -16,3 +16,9 @@
 
 - Five original traffic vehicle models by [Tevy](https://tevy.dev/models), licensed CC0 1.0: [delivery van](https://tevy.dev/models/delivery-van), [SUV](https://tevy.dev/models/suv), [hatchback](https://tevy.dev/models/hatchback), [estate car](https://tevy.dev/models/estate-car), and [family sedan](https://tevy.dev/models/family-sedan).
 - The source `traffic.bin` contains two LOD levels per vehicle type. The Three.js port retains the packed geometry and wheel-animation metadata.
+
+## Dushanbe streets, buildings, and landmark footprints
+
+- Geographic road and building data, including the expanded OSM road supplement and landmark outlines, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+- License: [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- The game stores a local metric projection of the source geometry and renders it with Three.js. The original OSM data remains credited in the source data files.
