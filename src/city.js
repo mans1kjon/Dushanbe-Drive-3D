@@ -1654,7 +1654,19 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const cars = Array.from({ length: 24 }, (_, n) => {
     const mesh = new THREE.Group(); city.add(mesh);
     const isBus = n % 8 === 0;
+    let busLights = null;
     if (isBus) {
+      // Separate per-bus lamp materials allow independent night and brake states.
+      const busHead = new THREE.MeshStandardMaterial({
+        color: 0xfff1c9, emissive: 0xffdfa0, emissiveIntensity: .22, roughness: .3
+      });
+      const busRear = new THREE.MeshStandardMaterial({
+        color: 0x8f1714, emissive: 0x4a0805, emissiveIntensity: .12, roughness: .35
+      });
+      const busBrake = new THREE.MeshStandardMaterial({
+        color: 0xe52a20, emissive: 0x7e0804, emissiveIntensity: .12, roughness: .3
+      });
+      busLights = { head: busHead, rear: busRear, brake: busBrake };
       // Refined city bus: destination display, passenger doors, mirrors and lower lighting.
       box(2.45, 1.65, 8.2, busBody, 0, 1.15, 0, mesh);
       box(2.47, .42, 8.18, busGreen, 0, .57, 0, mesh);
@@ -1670,9 +1682,10 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.045, 1.35, .06, busGreen, 1.245, 1.25, 2.55, mesh);
         for (const pz of [-2.65, 2.65]) {
           box(.38, .55, .68, tyre, side * 1.05, .38, pz, mesh);
-          box(.18, .18, .08, side < 0 ? tail : head, side * .72, .85, pz, mesh);
         }
-        box(.34,.16,.07,head,side*.73,.68,-4.14,mesh);
+        box(.34,.16,.07,busHead,side*.73,.68,-4.14,mesh);
+        box(.34,.16,.07,busRear,side*.73,.68,4.14,mesh);
+        box(.26,.13,.07,busBrake,side*.73,.88,4.14,mesh);
       }
       box(2.0,.12,.12,busGreen,0,.34,-4.16,mesh);
     } else {
@@ -1684,7 +1697,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
       }
     }
-    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null, originalModel: null, wheelPhase: 0 };
+    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, busLights, currentSpeed: 0, stopDwell: 0, lastStop: null, originalModel: null, wheelPhase: 0 };
   });
 
   // Upgrade passenger traffic to the original packed Babylon.js fleet when the
@@ -1808,6 +1821,11 @@ export function initCity({ scene, car, camera, sun, toast }) {
       if (c.originalModel) c.originalModel.setBrake(c.wait > 0 || c.stopDwell > 0 || (c.isBus && c.currentSpeed < cruiseSpeed * .72) ? 1 : 0);
       if (c.originalModel) c.originalModel.setHeadlights(night);
       if (c.originalModel) c.originalModel.setRearLights(night);
+      if (c.busLights) {
+        c.busLights.head.emissiveIntensity = night ? 1.85 : .22;
+        c.busLights.rear.emissiveIntensity = night ? .78 : .12;
+        c.busLights.brake.emissiveIntensity = c.wait > 0 || c.stopDwell > 0 ? 1.75 : .12;
+      }
       if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && o.mesh.visible && ahead(c, o.x, o.z, trafficGap))) {
         c.wait = (c.wait || 0) + dt;
         if (c.isBus) c.currentSpeed = Math.max(0, (c.currentSpeed || 0) - .003 * dt);
