@@ -26,7 +26,7 @@ for(const [index,b] of accepted.entries()){
   }
   const box=bounds(b.p),center=centerOf(b.p),area=areaOf(b.p);
   if(area<12||area>12000){invalid++;errors.push(`Building ${index}: area outside accepted range`);}
-  if(base.some(old=>overlaps(box,old.box,1.5)&&(Math.hypot(center[0]-old.center[0],center[1]-old.center[1])<4.5||inside(center[0],center[1],old.p)||old.p.some(p=>inside(p[0],p[1],b.p))))) {
+  if(base.some(old=>overlaps(box,old.box,1.5)&&(Math.hypot(center[0]-old.center[0],center[1]-old.center[1])<6||inside(center[0],center[1],old.p)||old.p.some(p=>inside(p[0],p[1],b.p))))) {
     baseDuplicates++;errors.push(`Building ${index}: duplicates an existing mapped footprint`);
   }
   if(landmarkPolygons.some(p=>overlaps(box,bounds(p),1)&& (inside(center[0],center[1],p)||p.some(q=>inside(q[0],q[1],b.p))))) {
