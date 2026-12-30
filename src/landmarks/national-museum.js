@@ -102,9 +102,11 @@ export function createNationalMuseum(footprint) {
       cylinder(.9,.9,.55,trimMat,x,height-.15,z,16);
     }
     const midX=(front.a[0]+front.b[0])/2,midZ=(front.a[1]+front.b[1])/2;
+    const normalX=-dz,normalZ=dx;
     box(front.len*.62,1.4,1.1,stoneMat,midX,height+.55,midZ);
-    // Four broad entrance steps remain outside the exact building footprint.
-    for(let i=0;i<4;i++) box(front.len*.34, .32, 1.15, stoneMat,midX,.16+i*.32,midZ+dz*(i+1)*1.15);
+    // Four broad entrance steps project outward from the southern facade.
+    for(let i=0;i<4;i++) box(front.len*.34, .32, 1.15, stoneMat,
+      midX+normalX*(i+1)*1.05,.16+i*.32,midZ+normalZ*(i+1)*1.05);
     // Tall dark glazing behind the column line.
     for(let i=0;i<count;i++){
       const t=(i+.5)/count,x=front.a[0]+(front.b[0]-front.a[0])*t,z=front.a[1]+(front.b[1]-front.a[1])*t;
