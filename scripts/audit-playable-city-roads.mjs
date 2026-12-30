@@ -14,18 +14,17 @@ const bounds = { minX: -1100, maxX: 1100, minZ: -2550, maxZ: 1150 };
 const segments = roads.flatMap(road => road.p.slice(1).map((point, index) => ({
   a: road.p[index], b: point, name: road.n || '(unnamed)'
 })));
-const distanceToSegment = (p, a, b) => {
-  const dx=b[0]-a[0], dz=b[1]-a[1];
-  const t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.z-a[1])*dz)/(dx*dx+dz*dz||1)));
-  return Math.hypot(p.x-a[0]-dx*t,p.z-a[1]-dz*t);
-};
 const nearestRoadDistance = point => {
-  let best=Infinity, name=null;
+  let best=Infinity, name=null, nearestPoint=null, segmentA=null, segmentB=null;
   for(const segment of segments){
-    const distance=distanceToSegment(point,segment.a,segment.b);
-    if(distance<best){best=distance;name=segment.name;}
+    const [ax,az]=segment.a, [bx,bz]=segment.b;
+    const dx=bx-ax, dz=bz-az;
+    const t=Math.max(0,Math.min(1,((point.x-ax)*dx+(point.z-az)*dz)/(dx*dx+dz*dz||1)));
+    const projected={x:ax+dx*t,z:az+dz*t};
+    const distance=Math.hypot(point.x-projected.x,point.z-projected.z);
+    if(distance<best){best=distance;name=segment.name;nearestPoint=projected;segmentA=segment.a;segmentB=segment.b;}
   }
-  return {distance:best,name};
+  return {distance:best,name,nearestPoint,segmentA,segmentB};
 };
 const allPoints = source.ways.flatMap(way => way.geometry.map(point => ({
   ...projectWgs84(point.lat,point.lon), wayId:way.osm_id, name:way.name, highway:way.highway
@@ -159,6 +158,16 @@ for (const candidate of candidateWays) {
   candidate.connectedOsmWayIds = [...connectedWayIds].sort((a,b)=>a-b);
   candidate.endpointNearestGameRoadDistanceM = endpointChecks.map(item=>Number(item.distance.toFixed(1)));
   candidate.endpointNearestGameRoadNames = endpointChecks.map(item=>item.name);
+  candidate.endpointAttachmentDetails = endpoints.map(([x,z], index) => {
+    const match = endpointChecks[index];
+    return {
+      candidateEndpointM:[x,z],
+      nearestGameRoadPointM:match.nearestPoint.map(value=>Number(value.toFixed(1))),
+      gapVectorM:[Number((match.nearestPoint.x-x).toFixed(1)),Number((match.nearestPoint.z-z).toFixed(1))],
+      nearestGameRoadName:match.name,
+      distanceM:Number(match.distance.toFixed(1))
+    };
+  });
   const nearEndpointCount = endpointChecks.filter(item => item.distance <= 25).length;
   candidate.endpointReviewClass = candidate.sharedOsmNodeCount >= 2 && nearEndpointCount === endpointChecks.length
     ? 'both endpoints near; inspect junction geometry'
