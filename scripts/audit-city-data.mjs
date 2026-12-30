@@ -91,6 +91,7 @@ console.log(JSON.stringify({
   nearZeroRoadSegments: zeroLengthSegments,
   buildings: buildings.length,
   OSMlandmarks: Object.keys(OSM_LANDMARKS).length,
+  OSMlandmarkNames: Object.values(OSM_LANDMARKS).map(landmark => landmark.name),
   OSMlandmarkNodes: landmarkNodes,
   buildingFootprintArea: Math.round(buildingArea),
   buildingHeightRange: [minHeight, maxHeight]
