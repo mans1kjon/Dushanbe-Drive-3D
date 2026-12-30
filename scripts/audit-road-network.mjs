@@ -99,10 +99,12 @@ const disconnectedComponentDetails = components.slice(1).map(component => ({
 }));
 
 console.log(JSON.stringify({
-  baseRoadCount: mappedRoads.length,\n  osmSupplementRoadCount: supplement.roads?.length || 0,\n  roadCount: roads.length,
+  baseRoadCount: mappedRoads.length,
+  osmSupplementRoadCount: supplement.roads?.length || 0,\n  roadCount: roads.length,
   totalRoadLengthM: Math.round(roadLengths.reduce((sum, road) => sum + road.length, 0)),
   uniqueEndpointCount: endpointRoads.size,
-  connectedComponents: components.length,\n  oneWayRoadCount: roads.filter(road => road.oneway === 'yes' || road.oneway === '1' || road.oneway === '-1').length,
+  connectedComponents: components.length,
+  oneWayRoadCount: roads.filter(road => road.oneway === 'yes' || road.oneway === '1' || road.oneway === '-1').length,
   largestComponents: components.slice(0, 10).map(component => component.length),
   disconnectedComponentDetails,
   deadEndCount: degreeOne.length,
