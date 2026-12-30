@@ -60,19 +60,19 @@ try {
       '\\nPage errors:\\n' + errors.join('\\n'));
   }
 
-  for (let index = 0; index < 5; index++) {
-    await page.locator('#garageBtn').click();
-    await page.waitForTimeout(120);
-  }
   const selectedModels = [];
+  const garageButton = page.locator('#garageBtn');
   for (let index = 0; index < 5; index++) {
-    await page.locator('#garageBtn').evaluate(button => button.click());
-    await page.waitForTimeout(150);
-    selectedModels.push(await page.locator('#garageBtn').getAttribute('data-selected-vehicle'));
+    await garageButton.click();
+    await page.waitForFunction(expected => {
+      const button = document.querySelector('#garageBtn');
+      return Number(button?.dataset.selectionCount || 0) === expected;
+    }, index + 1, { timeout: 5000 });
+    selectedModels.push(await garageButton.getAttribute('data-selected-vehicle'));
   }
   const expectedModels = ['van','suv','compact','estate','sedan'];
-  if (expectedModels.some(model => !selectedModels.includes(model))) {
-    throw new Error('Garage did not cycle through all original vehicle models: ' + JSON.stringify(selectedModels));
+  if (expectedModels.some((model, index) => selectedModels[index] !== model)) {
+    throw new Error('Garage model sequence mismatch: ' + JSON.stringify(selectedModels));
   }
 
   await page.locator('#countryMapBtn').click();
