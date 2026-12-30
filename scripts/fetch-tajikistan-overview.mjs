@@ -176,3 +176,5 @@ console.log(JSON.stringify({
   bounds,
   timestamp: output.overpassTimestamp
 }, null, 2));
+
+// [refresh country atlas trigger]
