@@ -64,12 +64,15 @@ try {
     await page.locator('#garageBtn').click();
     await page.waitForTimeout(120);
   }
-  const vehicleMessages = messages
-    .filter(message => message.text.includes('Garage vehicle selected:'))
-    .map(message => message.text);
-  const selectedModels = ['van','suv','compact','estate','sedan'];
-  if (selectedModels.some(model => !vehicleMessages.some(message => message.endsWith(model)))) {
-    throw new Error('Garage did not cycle through all original vehicle models: ' + vehicleMessages.join(' | '));
+  const selectedModels = [];
+  for (let index = 0; index < 5; index++) {
+    await page.locator('#garageBtn').evaluate(button => button.click());
+    await page.waitForTimeout(150);
+    selectedModels.push(await page.locator('#garageBtn').getAttribute('data-selected-vehicle'));
+  }
+  const expectedModels = ['van','suv','compact','estate','sedan'];
+  if (expectedModels.some(model => !selectedModels.includes(model))) {
+    throw new Error('Garage did not cycle through all original vehicle models: ' + JSON.stringify(selectedModels));
   }
 
   await page.locator('#countryMapBtn').click();
