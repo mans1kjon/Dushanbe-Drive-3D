@@ -493,7 +493,16 @@ export function initCity({ scene, car, camera, sun, toast }) {
           // Two low-poly waiting passengers, positioned outside the boarding side.
           addPassenger(shelter,-.72,-1.18,Math.floor(travelled/170));
           addPassenger(shelter,.55,-1.22,Math.floor(travelled/170)+1);
-          busStopPoints.push({x,z,road});
+          // The traffic lane is offset to the same side as this boarding platform.
+          // Store a road-aligned target so buses stop beside the curb, not at the shelter centre.
+          if (side === 1) {
+            const busLane = road.w / 2 - 1.45;
+            busStopPoints.push({
+              x, z, road,
+              laneX: px - dz / len * busLane,
+              laneZ: pz + dx / len * busLane
+            });
+          }
         }
         travelled += 170;
       }
@@ -1642,6 +1651,35 @@ export function initCity({ scene, car, camera, sun, toast }) {
       }
       c.wait = 0;
       const segmentLength = place_(c);
+      // Approach mapped bus stops with progressive braking, then dwell briefly.
+      // A stop is considered served once, preventing the bus from repeatedly
+      // braking at the same platform after it pulls away.
+      if (c.isBus && c.road.n.includes('Исмоили Сомонӣ')) {
+        if (c.lastStop && Math.hypot(c.x - c.lastStop.laneX, c.z - c.lastStop.laneZ) > 22) {
+          c.lastStop = null;
+        }
+        const stop = busStopPoints.find(point =>
+          point.road === c.road && point !== c.lastStop &&
+          ahead(c, point.laneX, point.laneZ, 16)
+        );
+        if (c.stopDwell > 0) {
+          c.stopDwell -= dt;
+          continue;
+        }
+        if (stop) {
+          const distance = Math.hypot(c.x - stop.laneX, c.z - stop.laneZ);
+          if (distance < 1.15) {
+            c.lastStop = stop;
+            c.stopDwell = 72;
+            continue;
+          }
+          const approachSpeed = Math.max(.025, Math.min(cruiseSpeed, distance * .018));
+          c.t += approachSpeed * dt;
+          if (c.t >= segmentLength) c.t = segmentLength - .05;
+          place_(c);
+          continue;
+        }
+      }
       const nextPoint = c.road.p[c.i + c.dir];
       const junction = junctions.get(key(nextPoint));
       const cyclePhase = signalClock % 18;
