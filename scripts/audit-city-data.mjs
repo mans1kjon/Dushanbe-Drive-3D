@@ -86,6 +86,50 @@ for (const [index, building] of buildings.entries()) {
   buildingArea += area;
 }
 
+// Cross-check the existing game road centerlines against building footprints.
+const footprints = buildings.map((building, index) => {
+  const xs = building.p.map(point => point[0]);
+  const zs = building.p.map(point => point[1]);
+  return {
+    index,
+    polygon: building.p,
+    box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+  };
+});
+const pointInside = (x, z, polygon) => {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i], b = polygon[j];
+    if ((a[1] > z) !== (b[1] > z) &&
+        x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+};
+const roadBuildingConflicts = [];
+for (const [roadIndex, road] of roads.entries()) {
+  const hits = new Set();
+  for (let i = 1; i < road.p.length; i++) {
+    const a = road.p[i - 1], b = road.p[i];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const steps = Math.max(1, Math.ceil(length / 3));
+    for (let step = 0; step <= steps; step++) {
+      const t = step / steps;
+      const x = a[0] + (b[0] - a[0]) * t;
+      const z = a[1] + (b[1] - a[1]) * t;
+      for (const footprint of footprints) {
+        const [minX, maxX, minZ, maxZ] = footprint.box;
+        if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+        if (pointInside(x, z, footprint.polygon)) hits.add(footprint.index);
+      }
+    }
+  }
+  if (hits.size) roadBuildingConflicts.push({
+    roadIndex,
+    name: road.n || '(unnamed)',
+    buildingFootprintCount: hits.size
+  });
+}
+
 console.log(JSON.stringify({
   roads: roads.length,
   roadSegments,
@@ -96,7 +140,9 @@ console.log(JSON.stringify({
   OSMlandmarkNames: Object.values(OSM_LANDMARKS).map(landmark => landmark.name),
   OSMlandmarkNodes: landmarkNodes,
   buildingFootprintArea: Math.round(buildingArea),
-  buildingHeightRange: [minHeight, maxHeight]
+  buildingHeightRange: [minHeight, maxHeight],
+  existingRoadsIntersectingBuildingFootprints: roadBuildingConflicts.length,
+  existingRoadBuildingConflictDetails: roadBuildingConflicts.slice(0, 20)
 }, null, 2));
 
 if (errors.length) {
