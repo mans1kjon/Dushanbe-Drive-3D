@@ -207,3 +207,14 @@ Workflow `.github/workflows/validate-city.yml` изменён: обычный pu
 - The treatment is informed by the documented Ismoili Somoni Avenue bridge renovation, which included concrete side structures, metal railings and renewed pedestrian paths, and by Tajikistan road-safety guidance on bridge-edge protection.
 - The model is a visual safety treatment, not a certified engineering design. Exact barrier transitions, structural ratings and site-specific standards remain outside the scope of this game asset.
 - Pending browser/Android visual inspection for clear pedestrian width, vehicle clearance, orientation and performance.
+
+
+## 19. Accessible boarding platforms at generated Somoni Avenue stops (30.12.2026)
+
+- Added a shallow raised boarding platform beneath each generated shelter on the Ismoili Somoni corridor, with a tactile warning strip along the boarding edge and shallow access ramps at both ends.
+- The platform and ramps are placed on the sidewalk side of the existing road edge. Existing carriageway width, bus-priority lane width, road geometry, vehicle routes and collision logic are unchanged.
+- The treatment is aligned with the ADB Dushanbe Eco-Mobility ESMP, which identifies barrier-free bus stops, curb ramps and localized sidewalk/curb adjustments as accessibility measures, while keeping works within the existing right-of-way and avoiding road widening. Sources:
+  - https://www.adb.org/sites/default/files/project-documents/58427/58427-002-esamd-1179696-en.pdf
+  - https://www.adb.org/projects/58427-002/main
+- These shelters remain generated visual placeholders along the mapped Somoni corridor; they are not a verified reconstruction of the 26 existing stop locations. Final placement, sidewalk clearance, ramp gradients and tactile layout require visual and site-specific review.
+- Pending browser/Android visual inspection and mobile performance check.
