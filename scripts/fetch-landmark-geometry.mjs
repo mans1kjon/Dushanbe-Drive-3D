@@ -107,7 +107,7 @@ const output = {
 };
 const path = new URL('../src/landmarks/osm-landmark-geometry.json', import.meta.url);
 await writeFile(path, JSON.stringify(output, null, 2) + '\n');
-console.log(`Saved ${features.length} verified landmark and park polygons:`);
+console.log(`Saved ${features.length} verified landmark, park and museum polygons:`);
 for (const feature of features) {
   console.log('- ' + feature.name + ': way/' + feature.osm_id + ', ' + feature.node_count + ' vertices, ~' + feature.approximate_area_m2.toLocaleString() + ' m²');
 }
