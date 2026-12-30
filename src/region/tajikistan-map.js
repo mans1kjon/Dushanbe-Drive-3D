@@ -15,6 +15,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
         <span><i class="map-dot city"></i> Города и районные центры</span>
         <span><i class="map-line primary"></i> Основные дороги</span>
         <span><i class="map-line local"></i> Местные дороги</span>
+        <span><i class="map-line admin"></i> Границы областей и районов</span>
         <small>© OpenStreetMap contributors · ODbL 1.0</small>
       </footer>
     </div>`;
@@ -80,6 +81,23 @@ export function openTajikistanMap(data, onClose = () => {}) {
       ctx.lineWidth = 1.15;
       ctx.stroke();
     }
+    // Administrative oblast and district outlines provide geographic context
+    // without pretending the country overview is a fully drivable 3D world.
+    for (const area of data.adminAreas || []) {
+      if (!area.boundary || area.boundary.length < 3) continue;
+      ctx.beginPath();
+      area.boundary.forEach(([lat, lon], index) => {
+        const [x, y] = project(lat, lon, scale, left, top);
+        if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = area.adminLevel === '4'
+        ? 'rgba(224,190,130,.82)' : 'rgba(135,165,168,.36)';
+      ctx.lineWidth = area.adminLevel === '4' ? 1.05 : .48;
+      ctx.setLineDash(area.adminLevel === '6' ? [3, 3] : []);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
     const roadStyle = {
       trunk: ['#e8b85f', 1.55],
       primary: ['#d99b50', 1.35],
