@@ -1590,19 +1590,31 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Cache the designated bus corridor once instead of rebuilding it on every respawn.
   const busRoads = roads.filter(r => r.n.includes('Исмоили Сомонӣ') && r.w >= 10);
   function spawn(c) {
-    for (let tries = 0; tries < 40; tries++) {
+    // Hide and detach the previous route while searching; failed retries must never
+    // leave a vehicle visible at an overlapping or stale position.
+    c.road = null;
+    c.mesh.visible = false;
+    for (let tries = 0; tries < 80; tries++) {
       const pool = c.isBus && busRoads.length ? busRoads : roads;
-      c.road = pool[Math.floor(Math.random() * pool.length)];
+      const road = pool[Math.floor(Math.random() * pool.length)];
+      if (!road || road.p.length < 2) continue;
+      c.road = road;
       c.dir = Math.random() < .5 ? 1 : -1;
-      c.i = c.dir === 1 ? Math.floor(Math.random() * (c.road.p.length - 1)) : 1 + Math.floor(Math.random() * (c.road.p.length - 1));
+      c.i = c.dir === 1 ? Math.floor(Math.random() * (road.p.length - 1)) : 1 + Math.floor(Math.random() * (road.p.length - 1));
       c.t = 0; place_(c);
       const d = Math.hypot(c.x - x, c.z - z);
       if (d > 30 && d < 250 && cars.every(o => {
-        if (o === c) return true;
+        if (o === c || !o.mesh.visible) return true;
         const gap = c.isBus || o.isBus ? 14 : 10;
         return Math.hypot(o.x - c.x, o.z - c.z) > gap;
-      })) return;
+      })) {
+        c.wait = 0;
+        c.mesh.visible = true;
+        return true;
+      }
     }
+    c.road = null;
+    return false;
   }
   const ahead = (c, px, pz, range) => {
     const dx = px - c.x, dz = pz - c.z, f = dx * Math.sin(c.h) - dz * Math.cos(c.h);
@@ -1610,12 +1622,18 @@ export function initCity({ scene, car, camera, sun, toast }) {
   };
   function drive(dt) {
     for (const c of cars) {
-      if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) spawn(c);
+      if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) {
+        if (!spawn(c)) continue;
+      }
       const playerGap = c.isBus ? 12 : 9;
       const trafficGap = c.isBus ? 14 : 10;
       // Buses accelerate and cruise more gently than passenger cars.
       const cruiseSpeed = c.isBus ? .12 : .15;
-      if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && ahead(c, o.x, o.z, trafficGap))) { c.wait = (c.wait || 0) + dt; if (c.wait > 150) { c.wait = 0; spawn(c); } continue; }
+      if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && o.mesh.visible && ahead(c, o.x, o.z, trafficGap))) {
+        c.wait = (c.wait || 0) + dt;
+        if (c.wait > 150 && !spawn(c)) c.wait = 150;
+        continue;
+      }
       c.wait = 0;
       const segmentLength = place_(c);
       const nextPoint = c.road.p[c.i + c.dir];
