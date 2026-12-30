@@ -10,7 +10,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
         <div><strong>ТАДЖИКИСТАН</strong><small>НАЦИОНАЛЬНАЯ КАРТА ДОРОГ И НАСЕЛЁННЫХ ПУНКТОВ</small></div>
         <button type="button" class="country-map-close" aria-label="Закрыть карту">×</button>
       </header>
-      <div class="country-map-canvas-wrap"><canvas class="country-map-canvas" aria-label="Карта Таджикистана"></canvas></div>
+      <div class="country-map-canvas-wrap"><canvas class="country-map-canvas" aria-label="Карта Таджикистана. Масштабирование колесом или щипком, перемещение перетаскиванием"></canvas><div class="country-map-zoom"><button type="button" class="country-map-zoom-out" aria-label="Уменьшить масштаб">−</button><button type="button" class="country-map-zoom-in" aria-label="Увеличить масштаб">+</button><button type="button" class="country-map-reset" aria-label="Сбросить масштаб">↺</button></div></div>
       <footer class="country-map-footer">
         <span><i class="map-dot city"></i> Города и районные центры</span>
         <span><i class="map-line primary"></i> Основные дороги</span>
@@ -24,6 +24,11 @@ export function openTajikistanMap(data, onClose = () => {}) {
   document.body.append(overlay);
   const close = () => {
     window.removeEventListener('resize', draw);
+    canvas.removeEventListener('wheel', onWheel);
+    canvas.removeEventListener('pointerdown', onPointerDown);
+    canvas.removeEventListener('pointermove', onPointerMove);
+    canvas.removeEventListener('pointerup', onPointerUp);
+    canvas.removeEventListener('pointercancel', onPointerUp);
     overlay.remove();
     onClose();
   };
@@ -31,6 +36,10 @@ export function openTajikistanMap(data, onClose = () => {}) {
   overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
   const canvas = overlay.querySelector('canvas');
   const ctx = canvas.getContext('2d');
+  let zoom = 1, offsetX = 0, offsetY = 0;
+  let pointer = null;
+  const pointers = new Map();
+  let pinchStart = null;
   const bounds = data.bounds;
   const middleLatitude = (bounds.south + bounds.north) * .5 * Math.PI / 180;
   const longitudeScale = Math.cos(middleLatitude);
@@ -53,14 +62,15 @@ export function openTajikistanMap(data, onClose = () => {}) {
     const geoHeight = bounds.north - bounds.south;
     const scale = Math.min((width - pad * 2) / geoWidth, (height - pad * 2) / geoHeight);
     const drawnWidth = geoWidth * scale, drawnHeight = geoHeight * scale;
-    const left = (width - drawnWidth) * .5, top = (height - drawnHeight) * .5;
+    const left = (width - drawnWidth) * .5 + offsetX, top = (height - drawnHeight) * .5 + offsetY;
+    const viewScale = scale * zoom;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     for (const ring of data.boundary) {
       if (!ring || ring.length < 3) continue;
       ctx.beginPath();
       ring.forEach(([lat, lon], index) => {
-        const [x, y] = project(lat, lon, scale, left, top);
+        const [x, y] = project(lat, lon, viewScale, left, top);
         if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       });
       ctx.closePath();
@@ -92,7 +102,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
       .filter(place => place.place === 'city' || place.place === 'town')
       .sort((a, b) => (b.population || 0) - (a.population || 0));
     for (const place of data.places) {
-      const [x, y] = project(place.lat, place.lon, scale, left, top);
+      const [x, y] = project(place.lat, place.lon, viewScale, left, top);
       if (place.place === 'village') {
         ctx.fillStyle = 'rgba(185,202,194,.68)';
         ctx.beginPath(); ctx.arc(x, y, .8, 0, Math.PI * 2); ctx.fill();
@@ -118,6 +128,57 @@ export function openTajikistanMap(data, onClose = () => {}) {
       ctx.strokeStyle = '#f4b95f'; ctx.lineWidth = 1.4; ctx.stroke();
     }
   }
+  const clampZoom = value => Math.max(1, Math.min(8, value));
+  const setZoom = (next, anchorX, anchorY) => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = anchorX ?? rect.width * .5, cy = anchorY ?? rect.height * .5;
+    const previous = zoom;
+    zoom = clampZoom(next);
+    const ratio = zoom / previous;
+    offsetX = cx - (cx - offsetX) * ratio;
+    offsetY = cy - (cy - offsetY) * ratio;
+    draw();
+  };
+  const onWheel = event => {
+    event.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    setZoom(zoom * (event.deltaY < 0 ? 1.18 : 1 / 1.18), event.clientX - rect.left, event.clientY - rect.top);
+  };
+  const onPointerDown = event => {
+    canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+    if (pointers.size === 1) pointer = {x:event.clientX,y:event.clientY};
+    if (pointers.size === 2) {
+      const pair=[...pointers.values()];
+      pinchStart={distance:Math.hypot(pair[0].x-pair[1].x,pair[0].y-pair[1].y),zoom};
+    }
+  };
+  const onPointerMove = event => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if (pointers.size === 2 && pinchStart) {
+      const pair=[...pointers.values()];
+      const distance=Math.hypot(pair[0].x-pair[1].x,pair[0].y-pair[1].y);
+      const rect=canvas.getBoundingClientRect();
+      setZoom(pinchStart.zoom*distance/Math.max(1,pinchStart.distance), (pair[0].x+pair[1].x)*.5-rect.left, (pair[0].y+pair[1].y)*.5-rect.top);
+    } else if (pointers.size === 1 && pointer) {
+      offsetX += event.clientX-pointer.x; offsetY += event.clientY-pointer.y;
+      pointer={x:event.clientX,y:event.clientY}; draw();
+    }
+  };
+  const onPointerUp = event => {
+    pointers.delete(event.pointerId);
+    pointer=pointers.size===1?[...pointers.values()][0]:null;
+    pinchStart=null;
+  };
+  canvas.addEventListener('wheel',onWheel,{passive:false});
+  canvas.addEventListener('pointerdown',onPointerDown);
+  canvas.addEventListener('pointermove',onPointerMove);
+  canvas.addEventListener('pointerup',onPointerUp);
+  canvas.addEventListener('pointercancel',onPointerUp);
+  overlay.querySelector('.country-map-zoom-out').addEventListener('click',()=>setZoom(zoom/1.35));
+  overlay.querySelector('.country-map-zoom-in').addEventListener('click',()=>setZoom(zoom*1.35));
+  overlay.querySelector('.country-map-reset').addEventListener('click',()=>{zoom=1;offsetX=0;offsetY=0;draw();});
   draw();
   window.addEventListener('resize', draw);
   return close;
