@@ -25,6 +25,7 @@ try {
   await page.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
   await page.locator('#game canvas').waitFor({ timeout: 20000 });
   await page.locator('#garageBtn').waitFor({ timeout: 10000 });
+  // Static scene batching must not throw on multi-material original vehicle meshes.
   await page.waitForTimeout(16000);
 
   await page.screenshot({ path: 'artifacts/dushanbe-drive-initial.png' });
