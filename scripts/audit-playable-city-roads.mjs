@@ -157,7 +157,7 @@ const result = {
     connectedComponentCount: componentDistribution.length,
     largestComponents: componentDistribution.slice(0, 10),
     sharedOsmNodeReferences: sharedNodeCount,
-    waysWithoutUsableNodeIds,
+    waysWithoutUsableNodeIds: waysWithoutNodeIds,
     connectivityMethod: 'shared OSM node IDs within playable bounds'
   },
   unmatchedMajorRoadCandidates:candidateWays.length,
