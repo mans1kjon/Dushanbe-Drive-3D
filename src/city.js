@@ -522,6 +522,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         return lamp;
       });
       signalHeads.push(overheadLamps);
+      signalJunctions.push({p,arms,lamps:overheadLamps});
     }
   }
   // Blue pedestrian-crossing signs on the approaches to marked junctions.
