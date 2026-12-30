@@ -1587,7 +1587,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
       }
     }
-    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null };
+    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null };
   });
   function place_(c) {
     const a = c.road.p[c.i], b = c.road.p[c.i + c.dir], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01;
@@ -1771,17 +1771,29 @@ export function initCity({ scene, car, camera, sun, toast }) {
             const previous = c.road.p[c.i - c.dir];
             const inX = end[0] - previous[0], inZ = end[1] - previous[1];
             const inLen = Math.hypot(inX, inZ) || 1;
-            let next = options[0], bestScore = -Infinity;
-            for (const option of options) {
+            const candidates = options.map(option => {
               const nextIndex = option.dir === 1 ? 1 : option.road.p.length - 2;
               const target = option.road.p[nextIndex];
               const outX = target[0] - end[0], outZ = target[1] - end[1];
               const outLen = Math.hypot(outX, outZ) || 1;
-              let score = (inX * outX + inZ * outZ) / (inLen * outLen);
-              // Buses should remain on the designated Somoni corridor when it connects.
-              if (c.isBus && option.road.n.includes('Исмоили Сомонӣ')) score += .12;
-              if (score > bestScore) { bestScore = score; next = option; }
+              const score = (inX * outX + inZ * outZ) / (inLen * outLen);
+              // Prefer continuing straight, but allow believable left/right turns.
+              // Keep U-turns as a last resort when the junction has no alternative.
+              let weight = score > .82 ? 4.2 : score > .2 ? 1.7 : score > -.45 ? .8 : .08;
+              if (c.isBus && option.road.n.includes('Исмоили Сомонӣ')) weight *= 2.4;
+              return { option, weight };
+            });
+            const totalWeight = candidates.reduce((sum, item) => sum + item.weight, 0);
+            // Stable per-vehicle route rolls keep traffic varied without changing
+            // a vehicle's decision every frame or relying on global randomness.
+            const routeRoll = ((c.routeId * 73 + c.routeStep * 191 + 37) % 997) / 997;
+            let pick = routeRoll * totalWeight;
+            let next = candidates[candidates.length - 1].option;
+            for (const candidate of candidates) {
+              pick -= candidate.weight;
+              if (pick <= 0) { next = candidate.option; break; }
             }
+            c.routeStep++;
             const incomingHeading = c.h;
             c.turnBlend = {
               x: c.x, z: c.z,
