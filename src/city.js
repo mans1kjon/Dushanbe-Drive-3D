@@ -488,6 +488,41 @@ export function initCity({ scene, car, camera, sun, toast }) {
       lamp.position.set(sx, 5.95 - i * .6, sz + .255); city.add(lamp); return lamp;
     });
     signalHeads.push(lamps); signalJunctions.push({p,arms,lamps});
+
+    // Overhead signal gantry on wider arterial approaches, matching the
+    // suspended traffic lights recently introduced on Dushanbe's main roads.
+    if (arm.width >= 10) {
+      const gantry = new THREE.Group();
+      gantry.position.set(p[0] - arm.dx * 5.8, 0, p[1] - arm.dz * 5.8);
+      gantry.rotation.y = Math.atan2(arm.dx, -arm.dz);
+      city.add(gantry);
+      const gantryMat = flat(0x465057);
+      const postX = arm.width / 2 + 2.0;
+      for (const side of [-1, 1]) {
+        const support = new THREE.Mesh(new THREE.CylinderGeometry(.11, .16, 6.4, 8), gantryMat);
+        support.position.set(side * postX, 3.2, 0);
+        support.castShadow = true;
+        gantry.add(support);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(.65, .22, .65), gantryMat);
+        foot.position.set(side * postX, .11, 0);
+        gantry.add(foot);
+      }
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(arm.width + 4.0, .22, .24), gantryMat);
+      crossbar.position.y = 6.25;
+      crossbar.castShadow = true;
+      gantry.add(crossbar);
+      const overheadCase = new THREE.Mesh(new THREE.BoxGeometry(.82, 2.05, .52), signalCaseMat);
+      overheadCase.position.set(0, 5.15, .34);
+      gantry.add(overheadCase);
+      const overheadLamps = signalColors.map((color, i) => {
+        const mat = new THREE.MeshStandardMaterial({color:signalDark[i],emissive:0x000000,roughness:.45});
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), mat);
+        lamp.position.set(0, 5.78 - i * .62, .62);
+        gantry.add(lamp);
+        return lamp;
+      });
+      signalHeads.push(overheadLamps);
+    }
   }
   // Blue pedestrian-crossing signs on the approaches to marked junctions.
   // Instanced meshes keep the additional street furniture inexpensive on mobile.
