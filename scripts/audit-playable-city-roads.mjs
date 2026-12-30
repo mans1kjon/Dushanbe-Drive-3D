@@ -83,7 +83,7 @@ const candidateOutput={
 };
 const roadsDirectory=new URL('../src/roads/',import.meta.url);
 await mkdir(roadsDirectory,{recursive:true});
-await writeFile(new URL('osm-playable-road-candidates.json',roadsDirectory),JSON.stringify(candidateOutput,null,2)+'\\n');
+await writeFile(new URL('osm-playable-road-candidates.json',roadsDirectory),JSON.stringify(candidateOutput,null,2)+'\n');
 
 const result = {
   audit:'Fresh OSM playable-area road network vs current game graph',
