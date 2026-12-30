@@ -398,6 +398,10 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
     const axle = geometry.getAttribute('sourceAxleCode');
     const basePositions = new Float32Array(position.array);
     const baseNormals = new Float32Array(normal.array);
+    const wheelVertexIndices = [];
+    for (let vertex = 0; vertex < axle.count; vertex++) {
+      if (axle.getX(vertex) >= 32) wheelVertexIndices.push(vertex);
+    }
     position.setUsage(THREE.DynamicDrawUsage);
     normal.setUsage(THREE.DynamicDrawUsage);
     const mesh = new THREE.Mesh(geometry, instanceMaterials);
@@ -414,6 +418,7 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
       axle,
       basePositions,
       baseNormals,
+      wheelVertexIndices,
       wheelRadius: source.wheelRadius,
       frontAxleZ: source.frontAxleZ,
       rearAxleZ: source.rearAxleZ
@@ -463,20 +468,10 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
     const cos = Math.cos(angle);
 
     for (const data of animated) {
-      const { position, normal, axle, basePositions, baseNormals } = data;
-      for (let i = 0; i < axle.count; i++) {
+      const { position, normal, axle, basePositions, baseNormals, wheelVertexIndices } = data;
+      for (const i of wheelVertexIndices) {
         const code = axle.getX(i);
         const start = i * 3;
-        if (code < 32) {
-          position.array[start] = basePositions[start];
-          position.array[start + 1] = basePositions[start + 1];
-          position.array[start + 2] = basePositions[start + 2];
-          normal.array[start] = baseNormals[start];
-          normal.array[start + 1] = baseNormals[start + 1];
-          normal.array[start + 2] = baseNormals[start + 2];
-          continue;
-        }
-
         const axleZ = code >= 64 ? data.rearAxleZ : data.frontAxleZ;
         const dy = basePositions[start + 1] - data.wheelRadius;
         const dz = basePositions[start + 2] - axleZ;
