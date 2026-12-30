@@ -2292,15 +2292,26 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   }
 
   // Night mode
-  const hemi = scene.children.find(o => o.isHemisphereLight);
-  const day = { sun: sun.intensity, hemi: hemi.intensity, sky: scene.background.getHex(), environmentIntensity: scene.environmentIntensity };
+  const hemi = scene.children.find(o => o.isHemisphereLight) || new THREE.HemisphereLight(0xe4f3ff, 0x5d594b, 1.65);
+  if (!hemi.parent) scene.add(hemi);
+  const daySky = scene.background?.isColor && typeof scene.background.getHex === 'function'
+    ? scene.background.getHex() : 0x91b7ce;
+  if (!scene.background?.isColor) scene.background = new THREE.Color(daySky);
+  if (!scene.fog?.color?.isColor) scene.fog = new THREE.Fog(daySky, 105, 430);
+  const day = {
+    sun: sun?.intensity ?? 2.4,
+    hemi: hemi.intensity,
+    sky: daySky,
+    environmentIntensity: Number.isFinite(scene.environmentIntensity) ? scene.environmentIntensity : .82
+  };
   let night = false;
   document.querySelector('.utility').insertAdjacentHTML('beforeend', '<button id="nightBtn">НОЧЬ</button>');
   const nightButton = document.querySelector('#nightBtn');
   nightButton.addEventListener('click', () => {
     night = !night; nightButton.textContent = night ? 'ДЕНЬ' : 'НОЧЬ';
     const sky = night ? 0x0b1426 : day.sky;
-    scene.background.setHex(sky); scene.fog.color.setHex(sky);
+    if (scene.background?.isColor) scene.background.setHex(sky); else scene.background = new THREE.Color(sky);
+    if (scene.fog?.color?.setHex) scene.fog.color.setHex(sky);
     skyMaterial.color.setHex(night ? 0x35445e : 0xffffff);
     if (setEnvironmentNight) setEnvironmentNight(night);
     else scene.environmentIntensity = night ? .52 : day.environmentIntensity;
