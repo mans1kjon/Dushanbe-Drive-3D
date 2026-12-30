@@ -26,11 +26,14 @@ try {
   await page.locator('#game canvas').waitFor({ timeout: 20000 });
   await page.locator('#garageBtn').waitFor({ timeout: 10000 });
   // Static scene batching must not throw on multi-material original vehicle meshes.
-  await page.waitForTimeout(16000);
-
+  const loadingDeadline = Date.now() + 45000;
+  let playerLoaded = false, trafficLoaded = false;
+  while (Date.now() < loadingDeadline && (!playerLoaded || !trafficLoaded)) {
+    playerLoaded = messages.some(message => message.text.includes('Original sedan installed as player vehicle'));
+    trafficLoaded = messages.some(message => message.text.includes('Original traffic fleet loaded'));
+    if (!playerLoaded || !trafficLoaded) await page.waitForTimeout(500);
+  }
   await page.screenshot({ path: 'artifacts/dushanbe-drive-initial.png' });
-  const playerLoaded = messages.some(message => message.text.includes('Original sedan installed as player vehicle'));
-  const trafficLoaded = messages.some(message => message.text.includes('Original traffic fleet loaded'));
   if (!playerLoaded || !trafficLoaded) {
     throw new Error('Original vehicle loading incomplete. playerLoaded=' + playerLoaded +
       ', trafficLoaded=' + trafficLoaded + '\\nConsole messages:\\n' +
@@ -61,7 +64,7 @@ try {
   await page.locator('#lightsBtn').click();
   await page.locator('#nightBtn').click();
   await page.waitForTimeout(500);
-  await page.locator('#nightButton').click();
+  await page.locator('#nightBtn').click();
   await page.locator('#cityBtn').click();
   await page.waitForTimeout(300);
   await page.locator('#cityBtn').click();
