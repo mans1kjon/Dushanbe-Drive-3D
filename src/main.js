@@ -272,7 +272,14 @@ for (const { mat, geos } of batches.values()) {
 }
 
 const car=new THREE.Group(); scene.add(car);
-const paint=material(0x102f50,.24,.62), paintDark=material(0x091c2b,.28,.55);
+const paint=new THREE.MeshPhysicalMaterial({
+  color:0x102f50,roughness:.22,metalness:.68,
+  clearcoat:1,clearcoatRoughness:.1,envMapIntensity:1.55
+});
+const paintDark=new THREE.MeshPhysicalMaterial({
+  color:0x091c2b,roughness:.26,metalness:.58,
+  clearcoat:.88,clearcoatRoughness:.14,envMapIntensity:1.2
+});
 const windowMat=new THREE.MeshPhysicalMaterial({color:0x142a39,roughness:.12,metalness:.25,clearcoat:1,transparent:true,opacity:.94});
 const chrome=material(0xaebbc2,.22,.8), rubber=material(0x101214,.95), red=material(0x9e1717,.3);
 mesh(new THREE.BoxGeometry(2.02,.48,4.35),paint,car,0,.78,0);
