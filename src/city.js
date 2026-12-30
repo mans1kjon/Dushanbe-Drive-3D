@@ -1555,13 +1555,21 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i], d = Math.hypot(ax, az);
     if (!start || d < start.d) start = { d, x: ax, z: az, h: Math.atan2(bx - ax, -(bz - az)) };
   }
-  let x = start.x, z = start.z, heading = start.h, active = false, named = '';
+  if (!start && roads.length && roads[0].p.length > 1) {
+    const a = roads[0].p[0], b = roads[0].p[1];
+    start = { x: a[0], z: a[1], h: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };
+  }
+  if (!start) throw new Error('No road geometry available to place the player vehicle');
+  let x = start.x, z = start.z, heading = start.h, active = true, named = '';
+  city.visible = true;
   const reset = () => { x = start.x; z = start.z; heading = start.h; };
 
   const app = document.querySelector('#app');
   app.insertAdjacentHTML('beforeend', '<div class="osm">© OpenStreetMap contributors</div>');
   document.querySelector('.utility').insertAdjacentHTML('beforeend', '<button id="cityBtn">ГОРОД</button>');
   const button = document.querySelector('#cityBtn'), mission = document.querySelector('.mission'), title = mission.innerHTML;
+  button.textContent = 'БУЛЬВАР';
+  app.classList.add('city');
   button.addEventListener('click', () => {
     active = !active; city.visible = active; app.classList.toggle('city', active); named = '';
     button.textContent = active ? 'БУЛЬВАР' : 'ГОРОД';
