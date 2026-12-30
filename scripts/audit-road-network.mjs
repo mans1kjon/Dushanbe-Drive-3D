@@ -27,6 +27,19 @@ roads.push({
   n: '', w: 8, highway: 'residential', oneway: null, osmId: 'rudaki-istaravshan-link',
   p: [[40, 843.4], [43, 834], [46.1, 824.6]]
 });
+const connectors = [
+  { id: 'pulodi-kurbonov-link', p: [[764.9, 285.7], [776.5, 276], [788.3, 266.6]] },
+  { id: 'somoni-bukhoro-link', p: [[-416.8, -535.8], [-402, -525], [-384.9, -514.7]] },
+  { id: 'shokhtemur-abdulloev-link', p: [[-264.1, -374], [-257, -367], [-250.4, -361.3]] },
+  { id: 'kurbon-rahimov-link', p: [[960.5, 1167.6], [960.8, 1158.5], [961, 1149.4]] },
+  { id: 'pulodi-kurbonov-east-link', p: [[661.9, -11.9], [656, -25], [650.1, -38.2]] },
+  { id: 'huseynzoda-service-link', p: [[-239.2, 1041.8], [-226.5, 1042.3], [-214.4, 1042.9]] },
+  { id: 'rudaki-gurminj-link', p: [[614.3, -524.4], [600, -531], [587.1, -538]] }
+];
+for (const connector of connectors) roads.push({
+  n: '', w: 7, highway: 'residential', oneway: null,
+  osmId: connector.id, p: connector.p
+});
 
 const errors = [];
 const endpointRoads = new Map();
