@@ -6,6 +6,7 @@ import { createInterior } from './interior.js';
 import { initMiniMap } from './minimap.js';
 import { initMediaCenter } from './media-center.js';
 import { initCity } from './city.js';
+import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehicle-models.js';
 import { createAsphaltMaterial } from './asphalt.js';
 
 const app = document.querySelector('#app');
@@ -272,6 +273,7 @@ for (const { mat, geos } of batches.values()) {
 }
 
 const car=new THREE.Group(); scene.add(car);
+const playerExterior=new THREE.Group(); playerExterior.name='procedural-player-exterior'; car.add(playerExterior);
 const paint=new THREE.MeshPhysicalMaterial({
   color:0x102f50,roughness:.22,metalness:.68,
   clearcoat:1,clearcoatRoughness:.1,envMapIntensity:1.55
@@ -282,11 +284,11 @@ const paintDark=new THREE.MeshPhysicalMaterial({
 });
 const windowMat=new THREE.MeshPhysicalMaterial({color:0x142a39,roughness:.12,metalness:.25,clearcoat:1,transparent:true,opacity:.94});
 const chrome=material(0xaebbc2,.22,.8), rubber=material(0x101214,.95), red=material(0x9e1717,.3);
-mesh(new THREE.BoxGeometry(2.02,.48,4.35),paint,car,0,.78,0);
-mesh(new THREE.BoxGeometry(1.98,.22,1.05),paint,car,0,1.08,-1.58);
-mesh(new THREE.BoxGeometry(1.98,.22,1.05),paint,car,0,1.08,1.58);
-mesh(new THREE.BoxGeometry(1.94,.18,3.9),paintDark,car,0,.55,0);
-const cabin=new THREE.Group(); car.add(cabin);
+mesh(new THREE.BoxGeometry(2.02,.48,4.35),paint,playerExterior,0,.78,0);
+mesh(new THREE.BoxGeometry(1.98,.22,1.05),paint,playerExterior,0,1.08,-1.58);
+mesh(new THREE.BoxGeometry(1.98,.22,1.05),paint,playerExterior,0,1.08,1.58);
+mesh(new THREE.BoxGeometry(1.94,.18,3.9),paintDark,playerExterior,0,.55,0);
+const cabin=new THREE.Group(); playerExterior.add(cabin);
 mesh(new THREE.BoxGeometry(1.68,.78,2.05),windowMat,cabin,0,1.42,.08);
 mesh(new THREE.BoxGeometry(1.72,.12,2.12),paint,cabin,0,1.84,.08);
 for(const side of [-1,1]) {
@@ -294,23 +296,23 @@ for(const side of [-1,1]) {
   mesh(new THREE.BoxGeometry(.1,.72,.08),chrome,cabin,side*.88,1.43,-.94);
   mesh(new THREE.BoxGeometry(.1,.72,.08),chrome,cabin,side*.88,1.43,1.1);
   mesh(new THREE.BoxGeometry(.16,.18,.3),paint,cabin,side*1.02,1.38,-1.03);
-  mesh(new THREE.BoxGeometry(.2,.16,.28),chrome,car,side*1.02,1.13,-1.1);
-  for(const z of [-.55,.72]) mesh(new THREE.BoxGeometry(.08,.07,.28),chrome,car,side*1.025,.93,z);
-  mesh(new THREE.BoxGeometry(.035,.08,2.5),chrome,car,side*1.02,.63,0);
+  mesh(new THREE.BoxGeometry(.2,.16,.28),chrome,playerExterior,side*1.02,1.13,-1.1);
+  for(const z of [-.55,.72]) mesh(new THREE.BoxGeometry(.08,.07,.28),chrome,playerExterior,side*1.025,.93,z);
+  mesh(new THREE.BoxGeometry(.035,.08,2.5),chrome,playerExterior,side*1.02,.63,0);
 }
 mesh(new THREE.BoxGeometry(1.55,.08,1.82),paintDark,cabin,0,1.91,.08);
 const windshield=mesh(new THREE.BoxGeometry(1.55,.56,.06),windowMat.clone(),cabin,0,1.47,-.99); windshield.rotation.x=-.18;
 mesh(new THREE.BoxGeometry(1.55,.56,.06),windowMat,cabin,0,1.47,1.14).rotation.x=.18;
-mesh(new THREE.BoxGeometry(.88,.24,.07),material(0x171b1d,.5),car,0,.76,-2.2);
-mesh(new THREE.BoxGeometry(2.02,.2,.16),paintDark,car,0,.54,-2.18);
+mesh(new THREE.BoxGeometry(.88,.24,.07),material(0x171b1d,.5),playerExterior,0,.76,-2.2);
+mesh(new THREE.BoxGeometry(2.02,.2,.16),paintDark,playerExterior,0,.54,-2.18);
 for(const side of [-1,1]) {
-  mesh(new THREE.BoxGeometry(.48,.22,.08),new THREE.MeshStandardMaterial({color:0xe8e5d8,emissive:0x5b5747}),car,side*.68,.94,-2.2);
-  mesh(new THREE.BoxGeometry(.42,.2,.08),red,car,side*.7,.91,2.2);
-  mesh(new THREE.BoxGeometry(.18,.12,.08),chrome,car,side*.7,.7,-2.2);
+  mesh(new THREE.BoxGeometry(.48,.22,.08),new THREE.MeshStandardMaterial({color:0xe8e5d8,emissive:0x5b5747}),playerExterior,side*.68,.94,-2.2);
+  mesh(new THREE.BoxGeometry(.42,.2,.08),red,playerExterior,side*.7,.91,2.2);
+  mesh(new THREE.BoxGeometry(.18,.12,.08),chrome,playerExterior,side*.7,.7,-2.2);
 }
 const wheels=[];
 for(const side of [-1,1]) for(const z of [-1.38,1.38]) {
-  const wheel=new THREE.Group(); car.add(wheel); wheels.push(wheel); wheel.position.set(side*1.02,.48,z);
+  const wheel=new THREE.Group(); playerExterior.add(wheel); wheels.push(wheel); wheel.position.set(side*1.02,.48,z);
   const tyre=mesh(new THREE.CylinderGeometry(.43,.43,.27,24),rubber,wheel,0,0,0); tyre.rotation.z=Math.PI/2;
   const rim=mesh(new THREE.CylinderGeometry(.25,.25,.29,16),chrome,wheel,0,0,0); rim.rotation.z=Math.PI/2;
   const hub=mesh(new THREE.CylinderGeometry(.09,.09,.3,12),paintDark,wheel,0,0,0); hub.rotation.z=Math.PI/2;
@@ -382,6 +384,26 @@ for(const side of [-1,1]) {
  car.add(lamp); car.add(lamp.target); headLights.push(lamp);
 }
 let lightsOn=false, paused=false, reverse=false, cameraMode=0, highQuality=true, distance=0, score=0;
+let originalPlayerModel = null;
+let playerWheelAngle = 0;
+let playerWheelRadius = .34;
+loadOriginalVehicleFleet('/assets/traffic.bin').then(fleet => {
+  const sedan = fleet.find(vehicle => vehicle.name === 'sedan') || fleet[4];
+  if (!sedan) throw new Error('Original sedan model is missing from traffic.bin');
+  originalPlayerModel = createOriginalVehicleInstance(sedan, 2);
+  originalPlayerModel.name = 'player-original-sedan';
+  car.add(originalPlayerModel);
+  playerExterior.visible = false;
+  playerWheelRadius = sedan.wheelRadius || .34;
+  headLights.forEach(light => { light.intensity = 0; });
+  originalPlayerModel.setHeadlights(lightsOn);
+  originalPlayerModel.setHeadlightBeam(lightsOn);
+  originalPlayerModel.setRearLights(lightsOn);
+  console.info('Original sedan installed as player vehicle.');
+}).catch(error => {
+  console.warn('Original player sedan unavailable; retaining procedural exterior.', error);
+});
+
 let gas=0,brake=0,steer=0,speed=0,heading=0,gear='D';
 let miniMap;
 const toastEl=document.querySelector('#toast');
@@ -404,7 +426,7 @@ try {
 }
 document.querySelector('#mediaBtn').onclick=()=>media.open('map');
 document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%5;toast(['Камера: сзади','Камера: капот','Камера: дальняя','Вид из салона','Камера: боковая'][cameraMode]);};
-document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
+document.querySelector('#lightsBtn').onclick=()=>{lightsOn=!lightsOn;if(originalPlayerModel){originalPlayerModel.setHeadlights(lightsOn);originalPlayerModel.setHeadlightBeam(lightsOn);originalPlayerModel.setRearLights(lightsOn);headLights.forEach(l=>l.intensity=0);}else headLights.forEach(l=>l.intensity=lightsOn?90:0);toast(lightsOn?'Фары включены':'Фары выключены');};
 document.querySelector('#qualityBtn').onclick=()=>{highQuality=!highQuality;renderer.setPixelRatio(Math.min(devicePixelRatio||1,highQuality?2:1));sun.castShadow=highQuality;toast(highQuality?'Высокое качество':'Производительный режим');};
 document.querySelector('#pauseBtn').onclick=()=>{paused=!paused;document.querySelector('#pauseBtn').textContent=paused?'▶':'Ⅱ';toast(paused?'Пауза':'Продолжаем поездку');};
 function toggleReverse(){dash.setGear(gear==='R'?'D':'R');}
@@ -435,6 +457,11 @@ function animate(now){
   if (loop) { car.position.z += loop; camera.position.z += loop; traffic.forEach(t => t.position.z += loop); }
   sun.position.z = car.position.z + 22; sun.target.position.z = car.position.z - 8; sun.target.updateMatrixWorld();
   wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*direction;});
+  if(originalPlayerModel){
+   playerWheelAngle-=speed*1.55*dt*direction/playerWheelRadius;
+   originalPlayerModel.updateWheelSpin(playerWheelAngle);
+   originalPlayerModel.setBrake(brake);
+  }
   cabin.visible=cameraMode!==3;
   if(cameraMode===3){
    interior.setVisible(true);
