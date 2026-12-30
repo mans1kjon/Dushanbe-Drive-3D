@@ -3,6 +3,7 @@ import { roads, buildings } from './city-data.js';
 import { createNationalLibrary } from './landmarks/national-library.js';
 import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
 import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
+import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
@@ -1364,10 +1365,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Dusti Square anchor is tied to the mapped road point (-76.6, 179.9).
   // OSM coordinates are WGS84; X points east and +Z points north.
   const projectOsmRing = feature => {
-    const projected = feature.geometry.map(([lat, lon]) => ({
-      x: -76.6 + (lon - 68.78528) * 111320 * Math.cos(38.57389 * Math.PI / 180),
-      z: 179.9 + (lat - 38.57389) * 111320
-    }));
+    const projected = feature.geometry.map(([lat, lon]) => projectWgs84(lat, lon));
     let twiceArea = 0, cx = 0, cz = 0;
     for (let i = 0; i < projected.length - 1; i++) {
       const a = projected[i], b = projected[i + 1], cross = a.x * b.z - b.x * a.z;
