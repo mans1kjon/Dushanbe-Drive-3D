@@ -7,16 +7,12 @@
  * © OpenStreetMap contributors, ODbL 1.0.
  */
 import { roads } from '../src/city-data.js';
-
-const anchor = { lat: 38.57389, lon: 68.78528, x: -76.6, z: 179.9 };
+import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 const corridor = {
   west: { lat: 38.5829, lon: 68.7060 },
   east: { lat: 38.5829, lon: 68.7865 }
 };
-const project = ({ lat, lon }) => ({
-  x: anchor.x + (lon - anchor.lon) * 111320 * Math.cos(anchor.lat * Math.PI / 180),
-  z: anchor.z + (lat - anchor.lat) * 111320
-});
+const project = ({ lat, lon }) => projectWgs84(lat, lon);
 const distanceToSegment = (p, a, b) => {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const denom = dx * dx + dz * dz || 1;
