@@ -1587,13 +1587,34 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
       }
     }
-    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null };
+    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null };
   });
   function place_(c) {
     const a = c.road.p[c.i], b = c.road.p[c.i + c.dir], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01;
     const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
     const lane = c.isBus && c.road.n.includes('Исмоили Сомонӣ') ? c.road.w / 2 - 1.45 : c.road.w / 4;
-    c.x = a[0] + dx * c.t - dz * lane; c.z = a[1] + dz * c.t + dx * lane; c.h = Math.atan2(dx, -dz);
+    const laneX = a[0] + dx * c.t - dz * lane;
+    const laneZ = a[1] + dz * c.t + dx * lane;
+    c.x = laneX; c.z = laneZ;
+    if (c.turnBlend) {
+      const turn = c.turnBlend;
+      if (turn.road !== c.road || turn.i !== c.i || turn.dir !== c.dir || c.t >= turn.length) {
+        c.turnBlend = null;
+      } else {
+        // A short cubic transition joins the incoming lane position to the
+        // outgoing lane centerline, avoiding the lateral snap at road nodes.
+        const u = Math.max(0, Math.min(1, c.t / turn.length));
+        const u2 = u * u, u3 = u2 * u;
+        const endX = a[0] + dx * turn.length - dz * lane;
+        const endZ = a[1] + dz * turn.length + dx * lane;
+        const p1x = turn.x + turn.dx * 4, p1z = turn.z + turn.dz * 4;
+        const p2x = endX - dx * 4, p2z = endZ - dz * 4;
+        const v = 1 - u;
+        c.x = v*v*v*turn.x + 3*v*v*u*p1x + 3*v*u2*p2x + u3*endX;
+        c.z = v*v*v*turn.z + 3*v*v*u*p1z + 3*v*u2*p2z + u3*endZ;
+      }
+    }
+    c.h = Math.atan2(dx, -dz);
     // Blend the rendered heading across connected road segments instead of snapping the body at a turn.
     if (c.visualH == null) c.visualH = c.h;
     else {
@@ -1620,6 +1641,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
       c.t = 0;
       // A respawn is a fresh vehicle placement, not a continuation of its previous turn.
       c.visualH = null;
+      c.turnBlend = null;
       place_(c);
       const d = Math.hypot(c.x - x, c.z - z);
       if (d > 30 && d < 250 && cars.every(o => {
@@ -1760,6 +1782,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
               if (c.isBus && option.road.n.includes('Исмоили Сомонӣ')) score += .12;
               if (score > bestScore) { bestScore = score; next = option; }
             }
+            const incomingHeading = c.h;
+            c.turnBlend = {
+              x: c.x, z: c.z,
+              dx: Math.sin(incomingHeading), dz: -Math.cos(incomingHeading),
+              road: next.road, dir: next.dir,
+              i: next.dir === 1 ? 0 : next.road.p.length - 1,
+              length: 14
+            };
             c.road = next.road; c.dir = next.dir;
             c.i = next.dir === 1 ? 0 : next.road.p.length - 1;
           } else c.dir = -c.dir;
