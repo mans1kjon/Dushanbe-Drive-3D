@@ -1393,7 +1393,8 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     trees.setMatrixAt(i,treeDummy.matrix);
   });
   trees.instanceMatrix.needsUpdate = true;
-  trees.castShadow = true; trees.receiveShadow = true;
+  trees.castShadow = false; trees.receiveShadow = false;
+  trees.computeBoundingSphere();
   trees.frustumCulled = false; city.add(trees);
 
   // Street lamps: poles all day, glowing heads at night
