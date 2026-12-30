@@ -200,3 +200,10 @@ Workflow `.github/workflows/validate-city.yml` изменён: обычный pu
 - https://www.adb.org/sites/default/files/project-documents/58427/58427-002-esamd-1179696-en.pdf
 
 Проверка сборки для коммитов с подвесными светофорами завершилась успешно (`52684783635`, `52684794901`, `52684817012`). Разметка стрелок добавлена после этих проверок; её актуальная сборка должна быть подтверждена новым GitHub Actions run. Визуальный осмотр в браузере/на Android ещё не выполнен.\n## 17. Illuminated pedestrian-crossing projector supports\n\n- Added paired roadside cantilever projector units to mapped junction crossings on approaches at least 10 m wide.\n- The units are kept outside the carriageway and use instanced pole, bracket, housing and emissive lens meshes to limit draw calls on mobile.\n- The treatment follows the LED-projector concept described by NIAT Khovar on 3 October 2026; it is a visual approximation, not a claim that every mapped Dushanbe crossing has this equipment.\n- Existing zebra geometry, lane widths, traffic-signal phases and vehicle collision logic are unchanged.\n- Pending browser/Android visual inspection for placement, orientation and performance.\n
+## 18. Bridge-edge vehicle parapets and reflective markers
+
+- Added a continuous low concrete vehicle-containment parapet at the road/footway interface on generated river-crossing bridges, with a metal cap and traffic-facing reflective markers.
+- Parapets sit outside each mapped road width; lane widths and bridge-deck carriageway dimensions are unchanged.
+- The treatment is informed by the documented Ismoili Somoni Avenue bridge renovation, which included concrete side structures, metal railings and renewed pedestrian paths, and by Tajikistan road-safety guidance on bridge-edge protection.
+- The model is a visual safety treatment, not a certified engineering design. Exact barrier transitions, structural ratings and site-specific standards remain outside the scope of this game asset.
+- Pending browser/Android visual inspection for clear pedestrian width, vehicle clearance, orientation and performance.
