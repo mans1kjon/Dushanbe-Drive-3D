@@ -127,7 +127,7 @@ export function decodeOriginalVehicleFleet(arrayBuffer) {
         ...type,
         wheelRadius: header[lod * 6 + 2],
         frontAxleZ: header[lod * 6 + 3],
-        rearAxleZ: header[lod * 6 + 5],
+        rearAxleZ: -header[lod * 6 + 5],
         materials,
         lods: []
       };
