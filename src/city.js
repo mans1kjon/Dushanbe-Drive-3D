@@ -1770,6 +1770,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const isBus = n % 8 === 0;
     let busLights = null;
     const busWheels = [];
+    const busHeadlightBeams = [];
     if (isBus) {
       // Separate per-bus lamp materials allow independent night and brake states.
       const busHead = new THREE.MeshStandardMaterial({
@@ -1818,6 +1819,18 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.16,.12,.06,indicator,side*1.02,.72,4.15,mesh);
       }
       box(2.0,.12,.12,busGreen,0,.34,-4.16,mesh);
+      for (const side of [-1, 1]) {
+        const target = new THREE.Object3D();
+        target.position.set(side * 1.25, .08, -38);
+        mesh.add(target);
+        const beam = new THREE.SpotLight(0xffe6c4, 0, 72, Math.PI / 12, .82, 2);
+        beam.position.set(side * .73, .72, -4.14);
+        beam.target = target;
+        beam.castShadow = false;
+        beam.visible = false;
+        mesh.add(beam);
+        busHeadlightBeams.push(beam);
+      }
     } else {
       box(1.9, .65, 4, flat([0xb03a2e, 0xe8e6df, 0x2c4a6e, 0xc99a3c, 0x55705c, 0x2b2b2e][n % 6]), 0, .8, 0, mesh);
       box(1.7, .55, 2, glass, 0, 1.38, .2, mesh);
@@ -1827,7 +1840,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
       }
     }
-    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, busLights, busWheels, currentSpeed: 0, stopDwell: 0, lastStop: null, originalModel: null, wheelPhase: 0 };
+    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, busLights, busWheels, busHeadlightBeams, currentSpeed: 0, stopDwell: 0, lastStop: null, originalModel: null, wheelPhase: 0 };
   });
 
   // Upgrade passenger traffic to the original packed Babylon.js fleet when the
@@ -1969,7 +1982,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
       c.currentSpeed = c.isBus ? Math.min(cruiseSpeed, (c.currentSpeed || 0) + acceleration) : cruiseSpeed;
       if (c.originalModel) c.originalModel.setBrake(c.wait > 0 || c.stopDwell > 0 || c.signalStopped || (c.isBus && c.currentSpeed < cruiseSpeed * .72) ? 1 : 0);
       if (c.originalModel) c.originalModel.setHeadlights(night);
-      if (c.originalModel) c.originalModel.setHeadlightBeam(night && Math.hypot(c.x - x, c.z - z) < 88);
+      const nearbyHeadlights = night && Math.hypot(c.x - x, c.z - z) < 88;
+      if (c.originalModel) c.originalModel.setHeadlightBeam(nearbyHeadlights);
+      if (c.busHeadlightBeams?.length) {
+        for (const beam of c.busHeadlightBeams) {
+          beam.visible = nearbyHeadlights;
+          beam.intensity = nearbyHeadlights ? 30 : 0;
+        }
+      }
       if (c.originalModel) c.originalModel.setRearLights(night);
       if (c.busLights) {
         c.busLights.head.emissiveIntensity = night ? 1.85 : .22;
@@ -1995,7 +2015,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
       }
       if (c.busWheels?.length) {
         const wheelRotation = c.currentSpeed * dt / .34;
-        for (const wheel of c.busWheels) wheel.rotateY(wheelRotation);
+        for (const wheel of c.busWheels) wheel.rotateX(wheelRotation);
       }
       const segmentLength = place_(c);
       updateTurnSignals(c);
