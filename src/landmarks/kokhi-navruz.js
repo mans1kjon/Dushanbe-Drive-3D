@@ -177,7 +177,10 @@ export function createKokhiNavruz(points) {
     }
   }
 
-  // The ceremonial entrance faces the Ismoili Somoni Avenue approach to the north.\n  architecture.rotation.y = Math.PI;\n\n  group.userData.landmark = 'Kokhi Navruz';
+  // The ceremonial entrance faces the Ismoili Somoni Avenue approach to the north.
+  architecture.rotation.y = Math.PI;
+
+  group.userData.landmark = 'Kokhi Navruz';
   group.userData.osmWayId = 520874359;
   group.userData.footprintAreaM2 = 7707;
   return group;
