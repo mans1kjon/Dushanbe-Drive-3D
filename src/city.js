@@ -470,6 +470,43 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(zebra), crossingMat);
   add(geometry(stopBars), flat(0xe0d8c4));
 
+  // Direction arrows on broad junction approaches. These are surface markings,
+  // not extra lanes: the existing road width and traffic layout remain unchanged.
+  const directionArrowVertices = [];
+  const addArrowPolygon = (cx, cz, dx, dz, points) => {
+    const nx = -dz, nz = dx;
+    const world = points.map(([side, forward]) => [cx + nx * side + dx * forward, cz + nz * side + dz * forward]);
+    for (let i = 1; i < world.length - 1; i++) {
+      const a = world[0], b = world[i], d = world[i + 1];
+      directionArrowVertices.push(a[0], .096, a[1], b[0], .096, b[1], d[0], .096, d[1]);
+    }
+  };
+  const straightArrow = [
+    [-.22,-2.1],[.22,-2.1],[.22,.85],[.82,.85],[0,3.1],[-.82,.85],[-.22,.85]
+  ];
+  const leftArrow = [
+    [-.22,-2.1],[.22,-2.1],[.22,-.05],[1.15,.85],[.52,1.48],[-.48,.48],[-.22,.48]
+  ];
+  for (const { p, arms } of junctions.values()) if (arms.length >= 2) {
+    for (const arm of arms) {
+      if (arm.width < 10) continue;
+      const { dx, dz, width } = arm, nx = -dz, nz = dx;
+      const cx = p[0] - dx * 17, cz = p[1] - dz * 17;
+      if (width >= 13) {
+        const leftLane = -Math.min(2.8, width * .19);
+        addArrowPolygon(cx + nx * leftLane, cz + nz * leftLane, dx, dz, leftArrow);
+        const throughLane = Math.min(2.8, width * .19);
+        addArrowPolygon(cx + nx * throughLane, cz + nz * throughLane, dx, dz, straightArrow);
+      } else {
+        addArrowPolygon(cx, cz, dx, dz, straightArrow);
+      }
+    }
+  }
+  const directionArrowGeometry = geometry(directionArrowVertices);
+  add(directionArrowGeometry, new THREE.MeshStandardMaterial({
+    color: 0xf2efe5, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1
+  }));
+
   // Compact animated traffic signals at major mapped junctions.
   const signalHeads = [], signalJunctions = [];
   const signalColors = [0xff5148,0xffd45b,0x53ed83], signalDark = [0x551411,0x55400d,0x12451f], signalGlow = [0xff2118,0xffb51b,0x20e65b];
