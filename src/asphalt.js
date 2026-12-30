@@ -84,7 +84,7 @@ export function createAsphaltMaterial(THREE, { repeatX = 1, repeatY = 1, worldSc
     roughness: 0.96,
     metalness: 0.015,
     bumpMap: texture,
-    bumpScale: 0.025 / Math.max(0.05, worldScale)
+    bumpScale: 0.025
   });
   material.name = 'Dushanbe procedural asphalt';
   material.userData.proceduralAsphalt = true;
