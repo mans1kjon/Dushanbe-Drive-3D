@@ -59,6 +59,21 @@ const degreeOne = [...endpointRoads.entries()]
 const junctions = [...endpointRoads.entries()]
   .filter(([, owners]) => owners.size >= 3)
   .map(([point, owners]) => ({ point, connectedRoadCount: owners.size }));
+const mainEndpointPoints = [...endpointRoads.entries()]
+  .filter(([, owners]) => [...owners].some(index => components[0]?.includes(index)))
+  .map(([point]) => point.split(':').map(Number));
+const disconnectedComponentDetails = components.slice(1).map(component => ({
+  roadIndices: component,
+  roads: component.map(index => ({
+    index,
+    name: roads[index].n || '(unnamed)',
+    start: roads[index].p[0],
+    end: roads[index].p.at(-1),
+    nearestMainEndpointDistanceM: Math.min(...[roads[index].p[0], roads[index].p.at(-1)].flatMap(point =>
+      mainEndpointPoints.map(main => Math.hypot(point[0] - main[0], point[1] - main[1]))
+    )).toFixed(1)
+  }))
+}));
 
 console.log(JSON.stringify({
   roadCount: roads.length,
@@ -66,6 +81,7 @@ console.log(JSON.stringify({
   uniqueEndpointCount: endpointRoads.size,
   connectedComponents: components.length,
   largestComponents: components.slice(0, 10).map(component => component.length),
+  disconnectedComponentDetails,
   deadEndCount: degreeOne.length,
   deadEnds: degreeOne.slice(0, 30),
   junctionCount: junctions.length,
