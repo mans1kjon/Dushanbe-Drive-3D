@@ -87,7 +87,7 @@ const output = {
   generated_at:new Date().toISOString(),
   coordinate_reference_system:'WGS84 (EPSG:4326)',
   bounding_box_south_west_north_east:BBOX,
-  player_world_bounds_meters:{minX:-1100,maxX:1100,minZ:-2550,maxZ:1150},
+  player_world_bounds_meters:{minX:-1700,maxX:1700,minZ:-2600,maxZ:1400},
   highway_classes:HIGHWAY_CLASSES,
   summary,
   note:'Raw OSM roads covering the current playable map extent. This artifact is for comparison and QA only; do not replace city-data.js or project geometry into the scene until topology and alignment are validated.',
