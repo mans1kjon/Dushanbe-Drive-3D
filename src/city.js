@@ -1671,7 +1671,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const busBrake = new THREE.MeshStandardMaterial({
         color: 0xe52a20, emissive: 0x7e0804, emissiveIntensity: .12, roughness: .3
       });
-      busLights = { head: busHead, rear: busRear, brake: busBrake };
+      const busIndicatorLeft = new THREE.MeshStandardMaterial({
+        color: 0xffad35, emissive: 0x8c4d0a, emissiveIntensity: .08, roughness: .3
+      });
+      const busIndicatorRight = busIndicatorLeft.clone();
+      busLights = {
+        head: busHead, rear: busRear, brake: busBrake,
+        indicatorLeft: busIndicatorLeft, indicatorRight: busIndicatorRight
+      };
       // Refined city bus: destination display, passenger doors, mirrors and lower lighting.
       box(2.45, 1.65, 8.2, busBody, 0, 1.15, 0, mesh);
       box(2.47, .42, 8.18, busGreen, 0, .57, 0, mesh);
@@ -1691,6 +1698,9 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.34,.16,.07,busHead,side*.73,.68,-4.14,mesh);
         box(.34,.16,.07,busRear,side*.73,.68,4.14,mesh);
         box(.26,.13,.07,busBrake,side*.73,.88,4.14,mesh);
+        const indicator = side < 0 ? busIndicatorLeft : busIndicatorRight;
+        box(.16,.12,.06,indicator,side*1.02,.72,-4.15,mesh);
+        box(.16,.12,.06,indicator,side*1.02,.72,4.15,mesh);
       }
       box(2.0,.12,.12,busGreen,0,.34,-4.16,mesh);
     } else {
@@ -1830,6 +1840,8 @@ export function initCity({ scene, car, camera, sun, toast }) {
         c.busLights.head.emissiveIntensity = night ? 1.85 : .22;
         c.busLights.rear.emissiveIntensity = night ? .78 : .12;
         c.busLights.brake.emissiveIntensity = c.wait > 0 || c.stopDwell > 0 ? 1.75 : .12;
+        c.busLights.indicatorLeft.emissiveIntensity = .08;
+        c.busLights.indicatorRight.emissiveIntensity = .08;
       }
       if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && o.mesh.visible && ahead(c, o.x, o.z, trafficGap))) {
         c.wait = (c.wait || 0) + dt;
@@ -1845,13 +1857,18 @@ export function initCity({ scene, car, camera, sun, toast }) {
         c.originalModel.setLod(Math.hypot(c.x - x, c.z - z) > 115 ? 1 : 0);
       }
       const segmentLength = place_(c);
-      if (c.originalModel && c.turnBlend) {
+      if (c.turnBlend) {
         const a = c.road.p[c.i], b = c.road.p[c.i + c.dir];
         const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
         const dx = (b[0] - a[0]) / length, dz = (b[1] - a[1]) / length;
         const cross = c.turnBlend.dx * dz - c.turnBlend.dz * dx;
+        const left = cross < -.08, right = cross > .08;
         const blinkOn = Math.floor(trafficBlinkClock / 28) % 2 === 0;
-        c.originalModel.setIndicators(cross < -.08, cross > .08, blinkOn);
+        if (c.originalModel) c.originalModel.setIndicators(left, right, blinkOn);
+        if (c.busLights) {
+          c.busLights.indicatorLeft.emissiveIntensity = left && blinkOn ? 1.8 : .08;
+          c.busLights.indicatorRight.emissiveIntensity = right && blinkOn ? 1.8 : .08;
+        }
       }
       // Approach mapped bus stops with progressive braking, then dwell briefly.
       // A stop is considered served once, preventing the bus from repeatedly
