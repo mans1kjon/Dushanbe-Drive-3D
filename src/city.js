@@ -825,7 +825,29 @@ export function initCity({ scene, car, camera, sun, toast }) {
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), mat);
       lamp.position.set(sx, 5.95 - i * .6, sz + .255); city.add(lamp); return lamp;
     });
-    signalHeads.push(lamps); signalJunctions.push({p,arms,lamps});
+    signalHeads.push(lamps);
+    // Pedestrian signal mounted beside the vehicle signal.
+    const pedestrianCase = new THREE.Mesh(
+      new THREE.BoxGeometry(.48,.82,.38), signalCaseMat
+    );
+    pedestrianCase.position.set(sx + .62, 3.85, sz + .12);
+    city.add(pedestrianCase);
+    const pedestrianRedMat = new THREE.MeshStandardMaterial({
+      color:0x5a1715, emissive:0x000000, roughness:.42
+    });
+    const pedestrianGreenMat = new THREE.MeshStandardMaterial({
+      color:0x164c2a, emissive:0x000000, roughness:.42
+    });
+    const pedestrianRed = new THREE.Mesh(
+      new THREE.SphereGeometry(.13,8,6), pedestrianRedMat
+    );
+    pedestrianRed.position.set(sx + .62, 4.04, sz + .325);
+    const pedestrianGreen = new THREE.Mesh(
+      new THREE.SphereGeometry(.13,8,6), pedestrianGreenMat
+    );
+    pedestrianGreen.position.set(sx + .62, 3.66, sz + .325);
+    city.add(pedestrianRed,pedestrianGreen);
+    signalJunctions.push({p,arms,lamps,pedestrianLamps:[pedestrianRed,pedestrianGreen]});
 
     // Overhead signal gantry on wider arterial approaches, matching the
     // suspended traffic lights recently introduced on Dushanbe's main roads.
@@ -1707,9 +1729,19 @@ export function initCity({ scene, car, camera, sun, toast }) {
       drive(dt);
       signalClock += dt / 60;
       const basePhase = signalClock % 18 < 8 ? 0 : signalClock % 18 < 10 ? 1 : 2;
-      signalJunctions.forEach(({p,arms,lamps})=>{
+      signalJunctions.forEach(signalJunction=>{
+        const {p,arms,lamps}=signalJunction;
         const busApproaching = cars.some(bus=>bus.isBus && bus.road?.n.includes('Исмоили Сомонӣ') && Math.hypot(bus.x-p[0],bus.z-p[1])<58);
-        setSignalHeadPhase(lamps,busApproaching?2:basePhase);
+        const phase = busApproaching ? 2 : basePhase;
+        setSignalHeadPhase(lamps,phase);
+        const [red,green] = signalJunction.pedestrianLamps || [];
+        if (red && green) {
+          const crossingAllowed = phase === 0;
+          red.material.emissive.setHex(crossingAllowed ? 0x000000 : 0x8a1812);
+          red.material.color.setHex(crossingAllowed ? 0x551411 : 0xff5148);
+          green.material.emissive.setHex(crossingAllowed ? 0x18a84a : 0x000000);
+          green.material.color.setHex(crossingAllowed ? 0x53ed83 : 0x12451f);
+        }
       });
       flagClock += dt / 60;
       const flagAttr=flagGeometry.attributes.position;
