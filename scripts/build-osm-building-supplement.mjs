@@ -116,6 +116,7 @@ for(const candidate of candidates){
   }
   accepted.push(candidate);
   if(accepted.length>=3600) break;
+// The 3,600 cap is above the current filtered candidate count to retain small residential blocks.
 }
 const outputBuildings=accepted.map(item=>({
   h:Number(item.height.toFixed(1)),
