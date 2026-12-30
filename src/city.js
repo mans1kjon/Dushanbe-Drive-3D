@@ -659,7 +659,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Geometry is batched into two meshes to keep draw calls low on mobile.
   const keyPoint = p => Math.round(p[0]) + ':' + Math.round(p[1]);
   const junctions = new Map();
-  for (const road of cityRoads) if (road.w >= 8) {
+  for (const road of trafficRoads) if (road.w >= 8) {
     for (const end of [0, road.p.length - 1]) {
       const p = road.p[end], k = keyPoint(p);
       if (!junctions.has(k)) junctions.set(k, { p, arms: [] });
@@ -1702,7 +1702,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
   const ends = new Map();
-  for (const road of cityRoads) {
+  for (const road of trafficRoads) {
     const allowedDirections = road.oneway === 'yes' || road.oneway === '1'
       ? [1]
       : road.oneway === '-1' ? [-1] : [1, -1];
@@ -1855,14 +1855,16 @@ export function initCity({ scene, car, camera, sun, toast }) {
     return len;
   }
   // Cache the designated bus corridor once instead of rebuilding it on every respawn.
-  const busRoads = cityRoads.filter(r => r.n.includes('Исмоили Сомонӣ') && r.w >= 10);
+  const roadLength = road => road.p.slice(1).reduce((sum, point, index) => sum + Math.hypot(point[0] - road.p[index][0], point[1] - road.p[index][1]), 0);
+  const spawnRoads = trafficRoads.filter(road => roadLength(road) >= 55);
+  const busRoads = spawnRoads.filter(r => r.n.includes('Исмоили Сомонӣ') && r.w >= 10);
   function spawn(c) {
     // Hide and detach the previous route while searching; failed retries must never
     // leave a vehicle visible at an overlapping or stale position.
     c.road = null;
     c.mesh.visible = false;
     for (let tries = 0; tries < 80; tries++) {
-      const pool = c.isBus && busRoads.length ? busRoads : cityRoads;
+      const pool = c.isBus && busRoads.length ? busRoads : spawnRoads;
       const road = pool[Math.floor(Math.random() * pool.length)];
       if (!road || road.p.length < 2) continue;
       c.road = road;
