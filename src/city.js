@@ -1789,7 +1789,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   // Project verified OSM building outlines into the local scene coordinate system.
   // Dusti Square anchor is tied to the mapped road point (-76.6, 179.9).
   // OSM coordinates are WGS84; X points east and +Z points north.
-  const projectOsmRing = feature => {
+  const projectOsmRing = (feature, addCollision = true) => {
     const projected = feature.geometry.map(([lat, lon]) => projectWgs84(lat, lon));
     let twiceArea = 0, cx = 0, cz = 0;
     for (let i = 0; i < projected.length - 1; i++) {
@@ -1800,10 +1800,12 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     // Register the real building perimeter as a driving obstacle, not just a visual mesh.
     const collisionRing = projected.slice(0, -1).map(p => [p.x, p.z]);
     const xs = collisionRing.map(p => p[0]), zs = collisionRing.map(p => p[1]);
-    solids.push({
-      p: collisionRing,
-      box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
-    });
+    if (addCollision) {
+      solids.push({
+        p: collisionRing,
+        box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+      });
+    }
     const shape = new THREE.Shape();
     projected.forEach((p, i) => {
       const x = p.x - center.x, y = -(p.z - center.z);
@@ -1823,7 +1825,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
 
   // National Library: the plinth follows the 43-node OSM outline (way 528417503).
   // The model is scaled to the mapped 155 x 77 m envelope; entrance faces south.
-  projectOsmRing(OSM_LANDMARKS.library);
+  projectOsmRing(OSM_LANDMARKS.library, false);
   const nationalLibrary = createNationalLibrary();
   nationalLibrary.name = 'National Library of Tajikistan — OSM way 528417503';
   nationalLibrary.position.set(libraryCenter.x, 0, libraryCenter.z);
