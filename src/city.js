@@ -1840,16 +1840,17 @@ export function initCity({ scene, car, camera, sun, toast }) {
       // Buses use a gradual throttle ramp after spawning, yielding and dwell stops.
       const acceleration = c.isBus ? .0018 * dt : cruiseSpeed;
       c.currentSpeed = c.isBus ? Math.min(cruiseSpeed, (c.currentSpeed || 0) + acceleration) : cruiseSpeed;
-      if (c.originalModel) c.originalModel.setBrake(c.wait > 0 || c.stopDwell > 0 || (c.isBus && c.currentSpeed < cruiseSpeed * .72) ? 1 : 0);
+      if (c.originalModel) c.originalModel.setBrake(c.wait > 0 || c.stopDwell > 0 || c.signalStopped || (c.isBus && c.currentSpeed < cruiseSpeed * .72) ? 1 : 0);
       if (c.originalModel) c.originalModel.setHeadlights(night);
       if (c.originalModel) c.originalModel.setRearLights(night);
       if (c.busLights) {
         c.busLights.head.emissiveIntensity = night ? 1.85 : .22;
         c.busLights.rear.emissiveIntensity = night ? .78 : .12;
-        c.busLights.brake.emissiveIntensity = c.wait > 0 || c.stopDwell > 0 ? 1.75 : .12;
+        c.busLights.brake.emissiveIntensity = c.wait > 0 || c.stopDwell > 0 || c.signalStopped ? 1.75 : .12;
         c.busLights.indicatorLeft.emissiveIntensity = .08;
         c.busLights.indicatorRight.emissiveIntensity = .08;
       }
+      c.signalStopped = false;
       if (ahead(c, x, z, playerGap) || cars.some(o => o !== c && o.mesh.visible && ahead(c, o.x, o.z, trafficGap))) {
         c.wait = (c.wait || 0) + dt;
         if (c.isBus) c.currentSpeed = Math.max(0, (c.currentSpeed || 0) - .003 * dt);
@@ -1926,10 +1927,19 @@ export function initCity({ scene, car, camera, sun, toast }) {
       // A bus approaching this exact junction receives priority over ordinary traffic.
       const busPriority = !!(junction && junction.arms.length >= 3 &&
         busApproaching(nextPoint));
+      // Traffic signals control the same junctions shown in the scene:
+      // red holds at the stop line; yellow stops unless the vehicle has entered.
+      const activeSignal = junction && signalJunctions.find(signal =>
+        key(signal.p) === key(nextPoint)
+      );
+      const junctionDistance = segmentLength - c.t;
+      const baseSignalPhase = signalClock % 18 < 8 ? 0 : signalClock % 18 < 10 ? 1 : 2;
+      const signalPhase = busPriority ? 2 : baseSignalPhase;
+      const redSignal = !!activeSignal && signalPhase === 0;
+      const yellowSignal = !!activeSignal && signalPhase === 1 && junctionDistance > 6.5;
       // Serialize entry into a junction: the closest vehicle to the node gets
       // first access; ties are resolved by stable fleet order to prevent deadlock.
       // Vehicles already clearing the node keep their place until outside its radius.
-      const junctionDistance = segmentLength - c.t;
       const junctionOccupied = !!(junction && junction.arms.length >= 3 &&
         cars.some(other => {
           if (other === c || !other.mesh.visible || !other.road) return false;
@@ -1945,11 +1955,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
             cars.indexOf(other) < cars.indexOf(c);
         }));
       const mustYield = junction && junction.arms.length >= 3 &&
-        ((busPriority && !c.isBus) || junctionOccupied);
-      if (mustYield && c.t < segmentLength - 7 && junctionDistance < 18) {
+        ((busPriority && !c.isBus) || junctionOccupied || redSignal || yellowSignal);
+      if (mustYield && junctionDistance < 18 && junctionDistance > 6.5) {
         c.t = Math.min(c.t + (c.isBus ? c.currentSpeed : cruiseSpeed) * dt,
           Math.max(0, segmentLength - 7));
         place_(c);
+        c.signalStopped = true;
+        if (c.originalModel) c.originalModel.setBrake(1);
+        if (c.busLights) c.busLights.brake.emissiveIntensity = 1.75;
         continue;
       }
       c.t += (c.isBus ? c.currentSpeed : cruiseSpeed) * dt;
