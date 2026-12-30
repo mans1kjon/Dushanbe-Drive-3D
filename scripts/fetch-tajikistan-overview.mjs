@@ -3,6 +3,7 @@
  * Fetch a lightweight, country-wide road and settlement overview for Tajikistan.
  * This is an atlas layer, not a promise of fully drivable nationwide terrain.
  * © OpenStreetMap contributors, ODbL 1.0.
+ * [fetch-tajikistan] [commit-tajikistan] Refresh the full country overview and admin boundaries.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 
