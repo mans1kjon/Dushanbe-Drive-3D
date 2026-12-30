@@ -521,13 +521,7 @@ function animate(now){
   const loop = car.position.z < -304 ? 312 : car.position.z > 40 ? -312 : 0;
   if (loop) { car.position.z += loop; camera.position.z += loop; traffic.forEach(t => t.position.z += loop); }
   sun.position.z = car.position.z + 22; sun.target.position.z = car.position.z - 8; sun.target.updateMatrixWorld();
-  wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*direction;});
-  if(originalPlayerModel){
-   playerWheelAngle-=speed*1.55*dt*direction/playerWheelRadius;
-   originalPlayerModel.updateWheelSpin(playerWheelAngle);
-   originalPlayerModel.setBrake(brake);
-   originalPlayerModel.setCockpitMode(cameraMode === 3);
-  }
+  if(!originalPlayerModel) wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*direction;});
   cabin.visible=cameraMode!==3;
   if(cameraMode===3){
    interior.setVisible(true);
@@ -560,8 +554,17 @@ function animate(now){
  document.querySelector('#gear').textContent=gear;
  dash.update(now);
  miniMap.update();
- const drive=city.update({dt:paused||media.isOpen()?0:dt,speed,steer,reverse,cameraMode});
+ const effectiveDt=paused||media.isOpen()?0:dt;
+ const drive=city.update({dt:effectiveDt,speed,steer,reverse,cameraMode});
  if(drive)({speed,heading}=drive);
+ if(originalPlayerModel){
+  const wheelDirection=reverse?-1:1;
+  const wheelDistance=speed*(drive ? .88 : 1.55)*effectiveDt*wheelDirection;
+  playerWheelAngle-=wheelDistance/playerWheelRadius;
+  originalPlayerModel.updateWheelSpin(playerWheelAngle);
+  originalPlayerModel.setBrake(brake);
+  originalPlayerModel.setCockpitMode(cameraMode===3);
+ }
  document.querySelector('#distance').textContent=distance.toFixed(2);
  document.querySelector('#score').textContent=String(Math.floor(score));
  renderer.render(scene,camera);
