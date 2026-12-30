@@ -162,7 +162,7 @@ for (const candidate of candidateWays) {
     const match = endpointChecks[index];
     return {
       candidateEndpointM:[x,z],
-      nearestGameRoadPointM:match.nearestPoint.map(value=>Number(value.toFixed(1))),
+      nearestGameRoadPointM:[Number(match.nearestPoint.x.toFixed(1)),Number(match.nearestPoint.z.toFixed(1))],
       gapVectorM:[Number((match.nearestPoint.x-x).toFixed(1)),Number((match.nearestPoint.z-z).toFixed(1))],
       nearestGameRoadName:match.name,
       distanceM:Number(match.distance.toFixed(1))
