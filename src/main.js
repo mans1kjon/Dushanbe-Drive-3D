@@ -229,8 +229,14 @@ let city = { update() { return null; } };
 try {
   city = initCity({scene,car,camera,sun,toast}) || city;
 } catch (error) {
-  console.error('City initialization failed; using lightweight driving scene.', error);
-  toast('Городская сцена не загрузилась: включён базовый режим');
+  console.error('City initialization failed.', error);
+  const message = error instanceof Error ? (error.stack || error.message) : String(error);
+  const panel = document.createElement('div');
+  panel.id = 'city-error-diagnostic';
+  panel.style.cssText = 'position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;max-height:38vh;overflow:auto;padding:14px 16px;border:1px solid #e2a43c;border-radius:12px;background:rgba(12,20,29,.96);color:#fff;font:12px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 8px 30px #0008';
+  panel.textContent = 'ГОРОД НЕ ЗАГРУЗИЛСЯ — ДИАГНОСТИКА\\n' + message;
+  document.body.appendChild(panel);
+  toast('Ошибка запуска города: откройте диагностику внизу экрана');
 }
 document.querySelector('#mediaBtn').onclick=()=>media.open('map');
 document.querySelector('#cameraBtn').onclick=()=>{cameraMode=(cameraMode+1)%5;toast(['Камера: сзади','Камера: капот','Камера: дальняя','Вид из салона','Камера: боковая'][cameraMode]);};
