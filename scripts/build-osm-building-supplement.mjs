@@ -115,7 +115,7 @@ for(const candidate of candidates){
     overlaps++;continue;
   }
   accepted.push(candidate);
-  if(accepted.length>=3000) break;
+  if(accepted.length>=3600) break;
 }
 const outputBuildings=accepted.map(item=>({
   h:Number(item.height.toFixed(1)),
