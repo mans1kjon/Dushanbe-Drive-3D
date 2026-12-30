@@ -66,3 +66,8 @@ The candidate artifact now includes additional diagnostic fields for each candid
 These fields help identify candidate segments that may connect to the existing road graph. They do not certify a drivable junction: verify exact geometry, level/layer tags, bridges and tunnels, access restrictions, one-way direction, and turn rules before integration. A candidate with zero shared OSM nodes may still meet a game road geometrically, while a shared node can be grade-separated.
 
 Refresh the tagged playable-road workflow to regenerate the candidate artifact with these fields before reviewing or integrating any new roads.
+
+
+## Endpoint attachment triage
+
+The candidate export now adds `endpointReviewClass` and aggregate `endpointReviewCounts`. A candidate is marked for closer inspection when it has at least two shared in-bounds OSM nodes and both clipped path endpoints are within 25 m of the current game graph; a one-endpoint-near class is used when only one endpoint meets that distance. All other candidates remain manual geometry review. This is a prioritization signal only: nearest-road proximity is not a snap instruction, and shared-node connectivity does not prove an at-grade, legal, drivable connection. Confirm the actual junction geometry and road rules before any scene integration.
