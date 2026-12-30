@@ -411,11 +411,6 @@ function createTrafficVehicle(index) {
  }
  return v;
 }
-const traffic=[];
-for(let i=0;i<10;i++) {
- const v=createTrafficVehicle(i);scene.add(v);
- v.position.set(i%2?5.1:-5.1,0,-42-i*62);traffic.push(v);
-}
 
 const headLights=[];
 for(const side of [-1,1]) {
@@ -507,7 +502,7 @@ function hold(id,fn){const el=document.getElementById(id);el.addEventListener('p
 hold('gas',v=>gas=v?1:0); hold('brake',v=>brake=v?1:0); hold('left',v=>{if(v)steer=-1;else if(steer===-1)steer=0;}); hold('right',v=>{if(v)steer=1;else if(steer===1)steer=0;});
 document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;distance=0;score=0;car.rotation.y=0;dash.setGear('D');dash.reset();camera.position.set(2.2,5.7,20);toast('Автомобиль возвращён на дорогу');};
 
-miniMap=initMiniMap(city.trafficMarkers||traffic,()=>({x:car.position.x,z:car.position.z,heading}),city.mapRoads||[]);
+miniMap=initMiniMap(city.trafficMarkers||[],()=>({x:car.position.x,z:car.position.z,heading}),city.mapRoads||[]);
 let last=performance.now();
 function animate(now){
  requestAnimationFrame(animate);
@@ -545,12 +540,6 @@ function animate(now){
    camera.position.z=offset.z;
    camera.lookAt(car.position.x,cameraMode===1?1.15:1.25,car.position.z-(cameraMode===1?12:6));
   }
-  traffic.forEach((t,i)=>{
-   t.position.z-=((.12+(i%3)*.035)*dt);
-   if(t.position.z>car.position.z+35)t.position.z=car.position.z-480-i*18;
-   const dx=Math.abs(t.position.x-car.position.x),dz=Math.abs(t.position.z-car.position.z);
-   if(dx<1.75&&dz<2.8&&speed>.18){speed*=.91;score=Math.max(0,score-1);}
-  });
   score+=speed*dt*.4;
  }
  document.querySelector('#speed').textContent=String(Math.round(speed*190)).padStart(3,'0');
