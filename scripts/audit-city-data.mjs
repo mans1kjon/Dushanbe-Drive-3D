@@ -1,7 +1,7 @@
 import { roads, buildings } from '../src/city-data.js';
 import { OSM_LANDMARKS } from '../src/landmarks/osm-landmark-geometry.js';
 
-// Fresh OSM road candidates and landmark outlines are checked separately before scene integration.
+// Fresh OSM road candidates and expanded landmark outlines are checked before scene integration.
 
 const errors = [];
 let roadSegments = 0;
