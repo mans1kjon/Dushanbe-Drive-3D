@@ -5,7 +5,7 @@ import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const completeRoads = [...roads, ...osmRoadSupplement.roads];
 
-// Fresh OSM road candidates, connectors, and landmark footprints are checked before scene integration; the validated supplement is generated separately.
+// Fresh OSM road candidates, shared-node traffic segments, connectors, and landmark footprints are validated before scene integration.
 
 const errors = [];
 let roadSegments = 0;
