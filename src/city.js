@@ -1224,6 +1224,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   civicBox(25,.65,12,darkStone,9,8.65,-10);
   civicBox(21,.35,10,civicMat(0xf1e6d2),9,9.12,-10);
   civicBox(18,4.7,.55,civicMat(0x526f7b),9,4.1,-4.25);
+  const monumentStone = civicMat(0xd8c8a8), monumentShadow = civicMat(0x9e8b70);
   // Parliament-like civic frontage opposite the memorial: central pediment and broad stairs.
   civicBox(28,.55,5,paleStone,9,1.05,-17);
   civicBox(24,1.1,3.5,monumentShadow,9,1.85,-17.2);
@@ -1246,7 +1247,6 @@ export function initCity({ scene, car, camera, sun, toast }) {
   civicCylinder(.18,.22,2.2,civicMat(0xb89555,.35,.6),9,13,-10,10);
   // Ismoil Somoni memorial ensemble: monumental arch, raised statue and golden crown.
   // The 43 m arch and 13 m figure are represented at near-real-world proportions.
-  const monumentStone = civicMat(0xd8c8a8), monumentShadow = civicMat(0x9e8b70);
   const gold = civicMat(0xd2a33b,.34,.62), bronze = civicMat(0x8b6844,.55,.28);
   // broad stepped plinth
   civicBox(24,.7,8,monumentShadow,0,.55,14);
