@@ -46,6 +46,57 @@ sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 75; sun.shadow.camera.bottom = -75;
 scene.add(sun);
 
+// Outdoor equirectangular environment: gives vehicle clearcoat and metal trim
+// a soft Dushanbe sky/horizon reflection without a heavy external HDR asset.
+function createOutdoorEnvironment() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, 256);
+  sky.addColorStop(0, '#527fa5');
+  sky.addColorStop(.38, '#8eb0c3');
+  sky.addColorStop(.62, '#e5c6a5');
+  sky.addColorStop(1, '#58656a');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 512, 256);
+
+  const sunGlow = ctx.createRadialGradient(382, 66, 2, 382, 66, 92);
+  sunGlow.addColorStop(0, 'rgba(255,246,218,.96)');
+  sunGlow.addColorStop(.12, 'rgba(255,222,172,.48)');
+  sunGlow.addColorStop(1, 'rgba(255,214,170,0)');
+  ctx.fillStyle = sunGlow; ctx.fillRect(280, 0, 220, 180);
+
+  ctx.fillStyle = 'rgba(247,246,235,.16)';
+  for (const cloud of [[72,54,48,9],[148,83,65,8],[280,43,55,7],[444,112,44,7]]) {
+    ctx.beginPath(); ctx.ellipse(cloud[0], cloud[1], cloud[2], cloud[3], 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Distant mountain silhouettes and a restrained low-rise skyline at the horizon.
+  ctx.beginPath(); ctx.moveTo(0, 166);
+  for (let x = 0; x <= 512; x += 16) {
+    const y = 148 + 10 * Math.sin(x * .021) + 6 * Math.sin(x * .047 + 1.2);
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(512, 256); ctx.lineTo(0, 256); ctx.closePath();
+  ctx.fillStyle = '#687c83'; ctx.fill();
+
+  ctx.fillStyle = 'rgba(39,55,62,.56)';
+  for (let x = 0; x < 512; x += 17) {
+    const h = 5 + ((x * 13) % 17);
+    ctx.fillRect(x, 178 - h, 8 + (x % 7), h + 22);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const environment = pmrem.fromEquirectangular(texture).texture;
+  scene.environment = environment;
+  scene.environmentIntensity = .82;
+  texture.dispose();
+  pmrem.dispose();
+}
+createOutdoorEnvironment();
+
 const material = (color, roughness = .82, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const boulevardAsphalt = createAsphaltMaterial(THREE, { repeatX: 1.5, repeatY: 100, worldScale: .2 });
 function mesh(geometry, mat, parent, x=0, y=0, z=0) {
