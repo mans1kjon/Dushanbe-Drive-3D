@@ -18,13 +18,24 @@ export function createNationalMuseum(footprint) {
   group.name='National Museum of Tajikistan — OSM way 1375031751';
   group.position.set(centerX,0,centerZ);
 
-  const wallMat=new THREE.MeshStandardMaterial({color:0xe7e0d2,roughness:.78});
+  const wallMat=new THREE.MeshStandardMaterial({color:0xe7e0d2,roughness:.78,side:THREE.DoubleSide});
   const stoneMat=new THREE.MeshStandardMaterial({color:0xf0e9dc,roughness:.68});
   const trimMat=new THREE.MeshStandardMaterial({color:0xbba77e,roughness:.5,metalness:.12});
   const roofMat=new THREE.MeshStandardMaterial({color:0x777b7b,roughness:.84});
   const glassMat=new THREE.MeshPhysicalMaterial({color:0x294453,roughness:.25,metalness:.12});
   const goldMat=new THREE.MeshStandardMaterial({color:0xc59b4e,roughness:.36,metalness:.48});
   const height=17.5, baseHeight=.8;
+
+  // A thin stone slab fills the exact OSM outline beneath the custom facade.
+  const floorContour=local.map(([x,z])=>new THREE.Vector2(x,-z));
+  const floorTriangles=THREE.ShapeUtils.triangulateShape(floorContour,[]);
+  const floorPositions=[];
+  for(const face of floorTriangles)for(const index of face)floorPositions.push(local[index][0],.28,local[index][1]);
+  const floorGeometry=new THREE.BufferGeometry();
+  floorGeometry.setAttribute('position',new THREE.Float32BufferAttribute(floorPositions,3));
+  floorGeometry.computeVertexNormals();
+  const floorMesh=new THREE.Mesh(floorGeometry,stoneMat);
+  floorMesh.receiveShadow=true;group.add(floorMesh);
 
   // Exact footprint plinth and main building volume.
   const wall=[],roof=[];
