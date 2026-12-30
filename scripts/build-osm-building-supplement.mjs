@@ -5,6 +5,7 @@ import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const raw = JSON.parse(readFileSync(new URL('../src/buildings/osm-playable-buildings.json', import.meta.url), 'utf8'));
 const roadSupplement = JSON.parse(readFileSync(new URL('../src/roads/osm-road-supplement.json', import.meta.url), 'utf8'));
+// Keep the generated footprint layer separate until its collision audit passes.
 const outputPath = new URL('../src/buildings/osm-building-supplement.json', import.meta.url);
 const roads = [...mappedRoads, ...(roadSupplement.roads || [])];
 const landmarks = Object.values(OSM_LANDMARKS).map(item => item.geometry.map(([lat,lon]) => {
