@@ -54,6 +54,14 @@ jobs:
           path: src/roads/osm-playable-city.json
           if-no-files-found: error
           retention-days: 14
+      - name: Upload unmatched road candidates for review
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: osm-playable-road-candidates
+          path: src/roads/osm-playable-road-candidates.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Somoni corridor road-data artifact
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_corridor == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-corridor]')) }}
         uses: actions/upload-artifact@v4
