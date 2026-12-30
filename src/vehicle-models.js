@@ -91,23 +91,20 @@ function makePlateMesh(vehicle, routeId) {
   ctx.fill();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#131b23';
-  const letters = 'АВЕКМНОРСТУХ';
-  const serial = (routeId * 421 + 285) % 999 + 1;
-  const region = [777, 77, 750, 50, 197, 97, 790][routeId % 7];
-  const plateText = letters[(routeId + 3) % letters.length] +
-    String(serial).padStart(3, '0') +
-    letters[(routeId * 5 + 2) % letters.length] +
-    letters[(routeId * 7 + 1) % letters.length];
-  ctx.font = '600 48px Arial';
-  ctx.fillText(plateText, 145, 58, 245);
-  ctx.fillRect(282, 5, 3, 70);
-  ctx.font = '600 41px Arial';
-  ctx.fillText(String(region), 330, 43, 75);
-  ctx.font = 'bold 17px Arial';
-  ctx.fillText('RUS', 310, 64, 75);
-  ['#fff', '#426ec2', '#bf1c29'].forEach((color, index) => {
+  // Dushanbe/Tajikistan-style in-game registration: regional prefix,
+  // four-digit serial and Latin suffix; avoid the unrelated Russian RUS badge.
+  const region = String(routeId % 5 + 1).padStart(2, '0');
+  const serial = String((routeId * 421 + 285) % 9999 + 1).padStart(4, '0');
+  const suffixes = ['AB', 'AK', 'BM', 'DA', 'TJ', 'SM', 'RT'];
+  const suffix = suffixes[(routeId * 3) % suffixes.length];
+  ctx.font = '600 43px Arial';
+  ctx.fillText(`${region} ${serial} ${suffix}`, 150, 57, 280);
+  ctx.fillRect(286, 5, 3, 70);
+  ctx.font = 'bold 27px Arial';
+  ctx.fillText('TJ', 332, 36, 70);
+  ['#ffffff', '#d71920', '#ffffff', '#168443'].forEach((color, index) => {
     ctx.fillStyle = color;
-    ctx.fillRect(332, 50 + index * 5, 29, 5);
+    ctx.fillRect(309, 42 + index * 7, 45, 7);
   });
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -454,6 +451,21 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
 
   const plate = makePlateMesh(vehicle, routeId);
   group.add(plate);
+  // The original helper coordinates the front plate; mirror its position to
+  // the opposite end so traffic vehicles carry both front and rear plates.
+  const rearGeometry = plate.geometry.clone();
+  const rearPosition = rearGeometry.getAttribute('position');
+  const rearOffset = -2 * vehicle.plate[1];
+  for (let i = 0; i < rearPosition.count; i++) {
+    rearPosition.setZ(i, rearPosition.getZ(i) + rearOffset);
+  }
+  rearPosition.needsUpdate = true;
+  rearGeometry.computeBoundingSphere();
+  const rearPlate = new THREE.Mesh(rearGeometry, plate.material);
+  rearPlate.name = `${vehicle.name}-rear-registration-plate`;
+  rearPlate.castShadow = false;
+  rearPlate.receiveShadow = true;
+  group.add(rearPlate);
   group.userData.paintColor = PAINT_PALETTE[paintIndex];
   group.userData.routeId = routeId;
   group.userData.vehicleType = vehicle.name;
