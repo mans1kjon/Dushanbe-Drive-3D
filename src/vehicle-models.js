@@ -332,12 +332,21 @@ export function decodeOriginalVehicleFleet(arrayBuffer) {
   return fleet;
 }
 
-export async function loadOriginalVehicleFleet(url = '/assets/traffic.bin') {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Не удалось загрузить оригинальные модели машин: HTTP ${response.status}`);
-  return decodeOriginalVehicleFleet(await response.arrayBuffer());
+const fleetLoadPromises = new Map();
+export function loadOriginalVehicleFleet(url = '/assets/traffic.bin') {
+  if (!fleetLoadPromises.has(url)) {
+    const promise = (async () => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Не удалось загрузить оригинальные модели машин: HTTP ${response.status}`);
+      return decodeOriginalVehicleFleet(await response.arrayBuffer());
+    })().catch(error => {
+      fleetLoadPromises.delete(url);
+      throw error;
+    });
+    fleetLoadPromises.set(url, promise);
+  }
+  return fleetLoadPromises.get(url);
 }
-
 
 /**
  * Create an independently animated Three.js instance from the decoded source.
