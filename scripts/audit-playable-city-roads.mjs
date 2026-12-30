@@ -93,6 +93,7 @@ const componentDistribution = [...componentSizes.values()].sort((a, b) => b - a)
 const waysWithoutSourceNodeIds = topologySourceWays.filter(entry => !entry.hasAlignedNodeIds).length;
 const waysWithoutPlayableNodeIds = topologySourceWays.filter(entry => entry.hasAlignedNodeIds && entry.nodeIds.length === 0).length;
 const sharedPlayableNodeIds = [...nodeWayCounts.values()].filter(count => count > 1).length;
+const sourceWayById = new Map(source.ways.map(way => [way.osm_id, way]));
 const candidateWays = [];
 for (const way of source.ways) {
   if (!includedClasses.has(way.highway)) continue;
@@ -160,6 +161,42 @@ for (const candidate of candidateWays) {
     ids.indexOf(nodeId) === index && (osmNodeWayIds.get(nodeId)?.size ?? 0) > 1
   ).length;
   candidate.connectedOsmWayIds = [...connectedWayIds].sort((a,b)=>a-b);
+  // Keep exact shared-node coordinates and neighbouring way tags in the review artifact.
+  // Include service ways here even though they are excluded from the drivable topology graph.
+  const sharedNodeDetails = [];
+  const allConnectedWayDetails = new Map();
+  for (const nodeId of new Set(candidateNodeIds)) {
+    const owners = source.ways.filter(way =>
+      Array.isArray(way.node_ids) && way.node_ids.includes(nodeId) &&
+      way.node_ids.length === way.geometry.length
+    );
+    if (owners.length < 2) continue;
+    const nodeIndex = sourceWay.node_ids.indexOf(nodeId);
+    const projectedNode = projectWgs84(
+      sourceWay.geometry[nodeIndex].lat,
+      sourceWay.geometry[nodeIndex].lon
+    );
+    const connectedWays = owners
+      .filter(way => way.osm_id !== candidate.osmId)
+      .map(way => ({
+        osmId:way.osm_id,name:way.name??null,highway:way.highway??null,
+        oneway:way.oneway??null,access:way.access??null,
+        vehicle:way.vehicle??null,motorVehicle:way.motor_vehicle??null,
+        service:way.service??null,bridge:way.bridge??null,
+        tunnel:way.tunnel??null,layer:way.layer??null,
+        junction:way.junction??null,area:way.area??null,
+        construction:way.construction??null
+      }));
+    for (const connectedWay of connectedWays) allConnectedWayDetails.set(connectedWay.osmId, connectedWay);
+    sharedNodeDetails.push({
+      nodeId,
+      pointM:[Number(projectedNode.x.toFixed(1)),Number(projectedNode.z.toFixed(1))],
+      connectedWays
+    });
+  }
+  candidate.sharedOsmNodeDetails = sharedNodeDetails;
+  candidate.connectedOsmWayDetails = [...allConnectedWayDetails.values()]
+    .sort((a,b)=>a.osmId-b.osmId);
   candidate.endpointNearestGameRoadDistanceM = endpointChecks.map(item=>Number(item.distance.toFixed(1)));
   candidate.endpointNearestGameRoadNames = endpointChecks.map(item=>item.name);
   candidate.endpointAttachmentDetails = endpoints.map(([x,z], index) => {
