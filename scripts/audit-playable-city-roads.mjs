@@ -159,6 +159,12 @@ for (const candidate of candidateWays) {
   candidate.connectedOsmWayIds = [...connectedWayIds].sort((a,b)=>a-b);
   candidate.endpointNearestGameRoadDistanceM = endpointChecks.map(item=>Number(item.distance.toFixed(1)));
   candidate.endpointNearestGameRoadNames = endpointChecks.map(item=>item.name);
+  const nearEndpointCount = endpointChecks.filter(item => item.distance <= 25).length;
+  candidate.endpointReviewClass = candidate.sharedOsmNodeCount >= 2 && nearEndpointCount === endpointChecks.length
+    ? 'both endpoints near; inspect junction geometry'
+    : candidate.sharedOsmNodeCount >= 2 && nearEndpointCount > 0
+      ? 'one endpoint near; inspect continuity'
+      : 'manual geometry review';
 }
 const tierRank = tier => tier.startsWith('A') ? 0 : tier.startsWith('B') ? 1 : 2;
 candidateWays.sort((a,b)=>tierRank(a.reviewTier)-tierRank(b.reviewTier) || a.averageDistanceToCurrentRoadsM-b.averageDistanceToCurrentRoadsM);
@@ -168,6 +174,11 @@ const candidateOutput={
   note:'Unmatched major and residential OSM road candidates, clipped to current player bounds. Review tiers are triage hints based on sample count, mapped length and distance; all candidates still require geometry and topology review before integration.',
   candidateCount:candidateWays.length,
   reviewTierCounts:Object.fromEntries(['A: inspect first','B: inspect next','C: low confidence / distant'].map(tier=>[tier,candidateWays.filter(candidate=>candidate.reviewTier===tier).length])),
+  endpointReviewCounts:{
+    bothEndpointsNear:candidateWays.filter(candidate=>candidate.endpointReviewClass.startsWith('both endpoints')).length,
+    oneEndpointNear:candidateWays.filter(candidate=>candidate.endpointReviewClass.startsWith('one endpoint')).length,
+    manualReview:candidateWays.filter(candidate=>candidate.endpointReviewClass.startsWith('manual')).length
+  },
   candidates:candidateWays
 };
 const roadsDirectory=new URL('../src/roads/',import.meta.url);
