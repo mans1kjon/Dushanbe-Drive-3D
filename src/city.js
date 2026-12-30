@@ -2082,6 +2082,9 @@ export function initCity({ scene, car, camera, sun, toast }) {
             };
             c.road = next.road; c.dir = next.dir;
             c.i = next.dir === 1 ? 0 : next.road.p.length - 1;
+          } else if (c.road.oneway === 'yes' || c.road.oneway === '1' || c.road.oneway === '-1') {
+            if (!spawn(c)) c.mesh.visible = false;
+            continue;
           } else c.dir = -c.dir;
         }
       }
