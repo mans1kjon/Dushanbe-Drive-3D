@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { roads, buildings } from './city-data.js';
 import { createNationalLibrary } from './landmarks/national-library.js';
+import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
+import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import './city.css';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
@@ -1064,13 +1066,56 @@ export function initCity({ scene, car, camera, sun, toast }) {
     rpBox(3.2,.55,.16,rpDark,x,1.15,z-.25);
   }
 
-  // National Library of Tajikistan: positioned from its OSM location relative to the Dusti Square anchor.
-  // The local map uses +X east and +Z north; the main entrance faces south toward Tehran Street.
+  // Project verified OSM building outlines into the local scene coordinate system.
+  // Dusti Square anchor is tied to the mapped road point (-76.6, 179.9).
+  // OSM coordinates are WGS84; X points east and +Z points north.
+  const projectOsmRing = feature => {
+    const projected = feature.geometry.map(([lat, lon]) => ({
+      x: -76.6 + (lon - 68.78528) * 111320 * Math.cos(38.57389 * Math.PI / 180),
+      z: 179.9 + (lat - 38.57389) * 111320
+    }));
+    let twiceArea = 0, cx = 0, cz = 0;
+    for (let i = 0; i < projected.length - 1; i++) {
+      const a = projected[i], b = projected[i + 1], cross = a.x * b.z - b.x * a.z;
+      twiceArea += cross; cx += (a.x + b.x) * cross; cz += (a.z + b.z) * cross;
+    }
+    const center = { x: cx / (3 * twiceArea), z: cz / (3 * twiceArea) };
+    const shape = new THREE.Shape();
+    projected.forEach((p, i) => {
+      const x = p.x - center.x, y = -(p.z - center.z);
+      if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    });
+    shape.closePath();
+    const footprint = new THREE.Mesh(
+      new THREE.ShapeGeometry(shape),
+      new THREE.MeshStandardMaterial({ color: 0xb8b1a2, roughness: .92, side: THREE.DoubleSide })
+    );
+    footprint.rotation.x = -Math.PI / 2;
+    footprint.position.set(center.x, .025, center.z);
+    footprint.receiveShadow = true;
+    city.add(footprint);
+    return center;
+  };
+
+  // National Library: the plinth follows the 43-node OSM outline (way 528417503).
+  // The model is scaled to the mapped 155 x 77 m envelope; entrance faces south.
+  const libraryCenter = projectOsmRing(OSM_LANDMARKS.library);
   const nationalLibrary = createNationalLibrary();
-  nationalLibrary.name = 'National Library of Tajikistan — mapped landmark';
-  nationalLibrary.position.set(-218.1, 0, 95.4);
+  nationalLibrary.name = 'National Library of Tajikistan — OSM way 528417503';
+  nationalLibrary.position.set(libraryCenter.x, 0, libraryCenter.z);
   nationalLibrary.rotation.y = Math.PI;
+  nationalLibrary.scale.set(.93, 1, 1.6);
   city.add(nationalLibrary);
+
+  // Palace of Nations: the plinth follows the 69-node OSM outline (way 520892164).
+  // Its long axis is north–south; the ceremonial entrance faces east toward Rudaki Park.
+  const palaceCenter = projectOsmRing(OSM_LANDMARKS.palace);
+  const palace = createPalaceOfNations();
+  palace.name = 'Palace of Nations — OSM way 520892164';
+  palace.position.set(palaceCenter.x, 0, palaceCenter.z);
+  palace.rotation.y = Math.PI / 2;
+  palace.scale.set(1.5, 1, 1.05);
+  city.add(palace);
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
   const key = q => Math.round(q[0]) + ':' + Math.round(q[1]);
