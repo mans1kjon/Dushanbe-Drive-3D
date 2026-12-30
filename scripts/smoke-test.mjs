@@ -87,7 +87,7 @@ try {
   await page.waitForFunction(() => {
     const canvas = document.querySelector('.country-map-canvas');
     return canvas && canvas.width > 0 && canvas.height > 0;
-  }, { timeout: 15000 });
+  }, null, { timeout: 15000 });
   await page.screenshot({ path: 'artifacts/tajikistan-country-map.png' });
   const mapCanvas = page.locator('.country-map-canvas');
   const initialMapPixels = await mapCanvas.evaluate(canvas => {
