@@ -24,7 +24,7 @@ const nearestRoadDistance = point => {
     const distance=distanceToSegment(point,segment.a,segment.b);
     if(distance<best){best=distance;name=segment.name;}
   }
-  return {distance,name};
+  return {distance:best,name};
 };
 const allPoints = source.ways.flatMap(way => way.geometry.map(point => ({
   ...projectWgs84(point.lat,point.lon), wayId:way.osm_id, name:way.name, highway:way.highway
