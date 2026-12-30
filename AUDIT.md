@@ -231,3 +231,11 @@ Workflow `.github/workflows/validate-city.yml` изменён: обычный pu
 - The route identifiers are illustrative corridor signage, not a claim that every generated shelter serves all three routes or that the game simulates a verified timetable. Generated stop positions remain visual placeholders, not surveyed coordinates of actual stops.
 - Vehicle spawning, route geometry, traffic-signal priority, road width and collision logic are unchanged.
 - Pending browser/Android visual inspection.
+
+## 21. Bus 8 eastern terminal waiting forecourt
+- Added a compact covered passenger waiting area beside the mapped endpoint of the Ismoili Somoni Avenue corridor.
+- The Asian Development Bank's Dushanbe Eco-Mobility ESMP identifies the corridor's eastern endpoint as the Bus 8 terminal in Sino District; the terminal is represented as a visual landmark, not a surveyed depot footprint.
+- Added a route-8 terminal sign, sheltered seating, passenger figures and a simple information display.
+- The structure is placed outside the mapped 11 m road width; it does not add a vehicle turnaround, alter road geometry, change bus routes, or modify collision logic.
+- The exact terminal building boundary and surveyed entrance position are not established by the schematic source. Placement and visual fit require in-game inspection.
+- Source: ADB Dushanbe Eco-Mobility ESMP, corridor endpoints and schematic terminal layout (Figure 7–8, page 85).
