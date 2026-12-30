@@ -5,6 +5,7 @@
  * © OpenStreetMap contributors, ODbL 1.0.
  */
 import { readFileSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { roads } from '../src/city-data.js';
 import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
@@ -42,6 +43,48 @@ const nearestExamples = [...distances].sort((a,b)=>a.distance-b.distance).slice(
   osmWayId:item.wayId,osmName:item.osmName,nearestGameRoad:item.nearestGameRoad,
   distanceM:Number(item.distance.toFixed(1))
 }));
+
+const includedClasses = new Set(['trunk','trunk_link','primary','primary_link','secondary','secondary_link','tertiary','tertiary_link','unclassified','residential','living_street','road']);
+const widthByClass = { motorway:20, trunk:18, primary:16, secondary:13, tertiary:10, unclassified:8, residential:7, living_street:6, road:7 };
+const candidateWays = [];
+for (const way of source.ways) {
+  if (!includedClasses.has(way.highway)) continue;
+  const projected = way.geometry.map(point => projectWgs84(point.lat,point.lon));
+  const inBounds = projected.map(point => point.x>=bounds.minX&&point.x<=bounds.maxX&&point.z>=bounds.minZ&&point.z<=bounds.maxZ);
+  const samples = projected.filter((point,index)=>inBounds[index]).map(point=>nearestRoadDistance(point).distance);
+  if (samples.length < 2) continue;
+  const average = samples.reduce((sum,value)=>sum+value,0)/samples.length;
+  const farCount = samples.filter(value=>value>35).length;
+  if (average < 45 || farCount/samples.length < .5) continue;
+  const paths=[]; let current=[];
+  projected.forEach((point,index)=>{
+    if(inBounds[index]) current.push([Number(point.x.toFixed(1)),Number(point.z.toFixed(1))]);
+    else if(current.length>=2){paths.push(current);current=[];}
+    else current=[];
+  });
+  if(current.length>=2) paths.push(current);
+  if(!paths.length) continue;
+  candidateWays.push({
+    osmId:way.osm_id,name:way.name,highway:way.highway,
+    widthM:widthByClass[way.highway]??7,oneway:way.oneway??null,
+    lanes:way.lanes??null,lengthM:way.length_m??null,
+    averageDistanceToCurrentRoadsM:Number(average.toFixed(1)),
+    verticesBeyond35M:samples.filter(value=>value>35).length,
+    sampledVertices:samples.length,paths
+  });
+}
+candidateWays.sort((a,b)=>b.averageDistanceToCurrentRoadsM-a.averageDistanceToCurrentRoadsM);
+const candidateOutput={
+  source:'© OpenStreetMap contributors, ODbL 1.0',
+  sourceTimestamp:source.overpass_timestamp,
+  note:'Unmatched major and residential OSM road candidates, clipped to current player bounds. Review geometry and topology before integration.',
+  candidateCount:candidateWays.length,
+  candidates:candidateWays.slice(0,120)
+};
+const roadsDirectory=new URL('../src/roads/',import.meta.url);
+await mkdir(roadsDirectory,{recursive:true});
+await writeFile(new URL('osm-playable-road-candidates.json',roadsDirectory),JSON.stringify(candidateOutput,null,2)+'\\n');
+
 const result = {
   audit:'Fresh OSM playable-area road network vs current game graph',
   sourceTimestamp:source.overpass_timestamp,
@@ -68,6 +111,7 @@ const result = {
       maxZ:Number(Math.max(...somoniPoints.map(p=>p.z)).toFixed(1))
     }:null
   },
+  unmatchedMajorRoadCandidates:candidateWays.length,
   nearestExamples:nearestExamples.map(item=>({
     osmWayId:item.osmWayId,osmName:item.osmName,
     nearestGameRoad:item.nearestGameRoad,distanceM:item.distanceM
