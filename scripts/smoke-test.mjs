@@ -62,9 +62,11 @@ try {
   const atlasCounts = await page.locator('#tajikistanMapOverlay').evaluate(node => ({
     roads: Number(node.dataset.roadCount),
     places: Number(node.dataset.placeCount),
-    boundaryRings: Number(node.dataset.boundaryRings)
+    boundaryRings: Number(node.dataset.boundaryRings),
+    adminAreas: Number(node.dataset.adminAreaCount)
   }));
-  if (atlasCounts.roads < 8000 || atlasCounts.places < 2000 || atlasCounts.boundaryRings < 1) {
+  if (atlasCounts.roads < 8000 || atlasCounts.places < 2000 ||
+      atlasCounts.boundaryRings < 1 || atlasCounts.adminAreas < 5) {
     throw new Error('Tajikistan atlas data is incomplete: ' + JSON.stringify(atlasCounts));
   }
   await page.waitForFunction(() => {
