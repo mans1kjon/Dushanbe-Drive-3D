@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Fetch OSM road geometry across the current playable Dushanbe map bounds.
- * Output is geographic audit data only; it is not integrated into the scene.
+ * Output is geographic audit data only; it is not integrated into the scene.\n * Road access and grade-separation tags are retained for candidate review.
  * Player bounds in local metres: X [-1100, 1100], Z [-2550, 1150].
  * © OpenStreetMap contributors, ODbL 1.0.
  */
