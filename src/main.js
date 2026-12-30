@@ -243,7 +243,7 @@ const keyMap={w:'gas',arrowup:'gas',s:'brake',arrowdown:'brake',a:'left',arrowle
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='c')document.querySelector('#cameraBtn').click();if(e.key.toLowerCase()==='l')document.querySelector('#lightsBtn').click();if(e.key.toLowerCase()==='r'&&!e.repeat)toggleReverse();if(e.key==='Escape')document.querySelector('#pauseBtn').click();});
 addEventListener('keydown',e=>{const a=keyMap[e.key.toLowerCase()];if(a==='gas')gas=1;if(a==='brake')brake=1;if(a==='left')steer=-1;if(a==='right')steer=1;});
 addEventListener('keyup',e=>{const a=keyMap[e.key.toLowerCase()];if(a==='gas')gas=0;if(a==='brake')brake=0;if((a==='left'&&steer===-1)||(a==='right'&&steer===1))steer=0;});
-function hold(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>fn(false)));}
+function hold(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch{}fn(true)});const release=e=>{try{if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);}catch{}fn(false)};el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);}
 hold('gas',v=>gas=v?1:0); hold('brake',v=>brake=v?1:0); hold('left',v=>{if(v)steer=-1;else if(steer===-1)steer=0;}); hold('right',v=>{if(v)steer=1;else if(steer===1)steer=0;});
 document.querySelector('#reset').onclick=()=>{car.position.set(0,0,8);speed=0;heading=0;distance=0;score=0;car.rotation.y=0;dash.setGear('D');dash.reset();camera.position.set(2.2,5.7,20);toast('Автомобиль возвращён на дорогу');};
 
