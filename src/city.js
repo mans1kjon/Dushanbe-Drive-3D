@@ -1174,14 +1174,26 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
 
   // Custom landmarks are excluded from the generic building mesh, but remain
   // solid collision footprints so the player cannot drive through them.
+  // The library OSM outline contains a small southern forecourt overlap
+  // with Tehran Street; use the actual scaled model envelope for collision
+  // while retaining the full mapped outline for its shallow visual plinth.
+  const libraryCollisionPolygon = [
+    [libraryCenter.x-78,libraryCenter.z-18],
+    [libraryCenter.x+78,libraryCenter.z-18],
+    [libraryCenter.x+78,libraryCenter.z+18],
+    [libraryCenter.x-78,libraryCenter.z+18]
+  ];
   const customLandmarkPolygons = [
     nationalMuseumFootprint?.p,
     amphitheaterFootprint?.p,
     hyattFootprint?.p,
-    ...Object.values(OSM_LANDMARKS).map(landmark => landmark.geometry.map(([lat,lon]) => {
-      const point = projectWgs84(lat,lon);
-      return [point.x,point.z];
-    }))
+    libraryCollisionPolygon,
+    ...Object.entries(OSM_LANDMARKS).filter(([key]) => key !== 'library').map(([,landmark]) =>
+      landmark.geometry.map(([lat,lon]) => {
+        const point = projectWgs84(lat,lon);
+        return [point.x,point.z];
+      })
+    )
   ].filter(p => Array.isArray(p) && p.length >= 3);
   const customLandmarkSolids = customLandmarkPolygons.map(p => ({
     p,
