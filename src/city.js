@@ -7,6 +7,7 @@ import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
 import { createKokhiNavruz } from './landmarks/kokhi-navruz.js';
 import { createNationalMuseum } from './landmarks/national-museum.js';
 import { createAmphitheater } from './landmarks/amphitheater.js';
+import { createHyattRegency } from './landmarks/hyatt-regency.js';
 import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
@@ -19,8 +20,9 @@ const baseCityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
 // Merge up to 3,600 collision-audited OSM building footprints with the mapped core.
 const nationalMuseumFootprint = (osmBuildingSupplement.buildings || []).find(building => building.osmId === 1375031751);
 const amphitheaterFootprint = (osmBuildingSupplement.buildings || []).find(building => building.osmId === 520877990);
+const hyattFootprint = (osmBuildingSupplement.buildings || []).find(building => building.osmId === 538492475);
 const cityBuildings = [...mappedBuildings, ...(osmBuildingSupplement.buildings || []).filter(building =>
-  building.osmId !== 1375031751 && building.osmId !== 520877990
+  building.osmId !== 1375031751 && building.osmId !== 520877990 && building.osmId !== 538492475
 )];
 // Prefer node-split OSM segments for junction routing; keep the render paths intact.
 const baseTrafficRoads = [...mappedRoads, ...(osmRoadSupplement.trafficRoads || osmRoadSupplement.roads || [])];
@@ -1732,6 +1734,9 @@ export function initCity({ scene, car, camera, sun, toast }) {
   }
   if (amphitheaterFootprint) {
     city.add(createAmphitheater(amphitheaterFootprint));
+  }
+  if (hyattFootprint) {
+    city.add(createHyattRegency(hyattFootprint));
   }
 
   // Traffic drives along the streets, keeps to the right and turns at road ends
