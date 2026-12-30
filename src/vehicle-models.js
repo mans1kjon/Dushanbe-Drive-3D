@@ -97,27 +97,45 @@ function makePlateMesh(vehicle, routeId) {
   canvas.width = 384;
   canvas.height = 80;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#e3e3da';
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.roundRect(3, 4, 378, 72, 5);
   ctx.fill();
+  ctx.strokeStyle = '#1b2026';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Tajikistan's current civilian plate: flag and TJ at left, then
+  // four digits, two letters and the two-digit regional code.
+  ctx.fillStyle = '#d71920'; ctx.fillRect(10, 10, 42, 15);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(10, 25, 42, 15);
+  ctx.fillStyle = '#168443'; ctx.fillRect(10, 40, 42, 15);
+  ctx.fillStyle = '#d6ad45';
+  ctx.beginPath();
+  ctx.moveTo(24, 37); ctx.lineTo(28, 29); ctx.lineTo(32, 36);
+  ctx.lineTo(36, 29); ctx.lineTo(40, 37); ctx.lineTo(39, 40);
+  ctx.lineTo(25, 40); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#d6ad45';
+  for (let star = 0; star < 7; star++) {
+    ctx.beginPath();
+    ctx.arc(25 + star * 2.3, 26 + (star % 2) * 1.2, 1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#111820';
+  ctx.font = 'bold 16px Arial';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#131b23';
-  // Dushanbe/Tajikistan-style in-game registration: regional prefix,
-  // four-digit serial and Latin suffix; avoid the unrelated Russian RUS badge.
-  const region = String(routeId % 5 + 1).padStart(2, '0');
+  ctx.fillText('TJ', 31, 69);
+  ctx.fillRect(59, 8, 2, 64);
+
   const serial = String((routeId * 421 + 285) % 9999 + 1).padStart(4, '0');
-  const suffixes = ['AB', 'AK', 'BM', 'DA', 'TJ', 'SM', 'RT'];
+  const suffixes = ['AB', 'AK', 'BM', 'DA', 'KK', 'MA', 'TO', 'HJ', 'DY', 'XZ', 'BE', 'OE', 'PA', 'TX'];
   const suffix = suffixes[(routeId * 3) % suffixes.length];
-  ctx.font = '600 43px Arial';
-  ctx.fillText(`${region} ${serial} ${suffix}`, 150, 57, 280);
-  ctx.fillRect(286, 5, 3, 70);
-  ctx.font = 'bold 27px Arial';
-  ctx.fillText('TJ', 332, 36, 70);
-  ['#ffffff', '#d71920', '#ffffff', '#168443'].forEach((color, index) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(309, 42 + index * 7, 45, 7);
-  });
+  const regions = ['01', '01', '01', '05', '02', '03', '04', '07', '08'];
+  const region = regions[(routeId * 7) % regions.length];
+  ctx.fillStyle = '#111820';
+  ctx.font = '700 34px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${serial} ${suffix} ${region}`, 222, 54, 306);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
