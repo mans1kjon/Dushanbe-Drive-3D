@@ -606,6 +606,56 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(zebra), crossingMat);
   add(geometry(stopBars), flat(0xe0d8c4));
 
+  // Small waiting pedestrians at major marked junctions.
+  // Instanced low-poly figures add human scale without a per-person draw-call cost.
+  const waitingPedestrians = [];
+  for (const { p, arms } of junctions.values()) {
+    if (arms.length < 2) continue;
+    for (const arm of arms) {
+      if (arm.width < 10) continue;
+      const { dx, dz, width } = arm, nx = -dz, nz = dx;
+      for (const side of [-1, 1]) {
+        waitingPedestrians.push({
+          x: p[0] - dx * 10.5 + nx * side * (width / 2 + 3.1),
+          z: p[1] - dz * 10.5 + nz * side * (width / 2 + 3.1),
+          yaw: Math.atan2(dx, dz)
+        });
+      }
+    }
+  }
+  const pedestrianBodyMat = flat(0x344b5c);
+  const pedestrianLegMat = flat(0x252b32);
+  const pedestrianHeadMat = flat(0xc99470);
+  const pedestrianBodies = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(.22, .3, 1.05, 7), pedestrianBodyMat, waitingPedestrians.length
+  );
+  const pedestrianHeads = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(.19, 8, 6), pedestrianHeadMat, waitingPedestrians.length
+  );
+  const pedestrianLegs = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(.13, .55, .16), pedestrianLegMat, waitingPedestrians.length * 2
+  );
+  const pedestrianDummy = new THREE.Object3D();
+  waitingPedestrians.forEach(({ x, z, yaw }, i) => {
+    pedestrianDummy.position.set(x, 1.08, z);
+    pedestrianDummy.rotation.set(0, yaw, 0);
+    pedestrianDummy.updateMatrix();
+    pedestrianBodies.setMatrixAt(i, pedestrianDummy.matrix);
+    pedestrianDummy.position.set(x, 1.76, z);
+    pedestrianDummy.updateMatrix();
+    pedestrianHeads.setMatrixAt(i, pedestrianDummy.matrix);
+    for (let side = -1; side <= 1; side += 2) {
+      pedestrianDummy.position.set(x + Math.cos(yaw) * .13 * side, .31, z - Math.sin(yaw) * .13 * side);
+      pedestrianDummy.rotation.set(0, yaw, 0);
+      pedestrianDummy.updateMatrix();
+      pedestrianLegs.setMatrixAt(i * 2 + (side > 0 ? 1 : 0), pedestrianDummy.matrix);
+    }
+  });
+  pedestrianBodies.instanceMatrix.needsUpdate = true;
+  pedestrianHeads.instanceMatrix.needsUpdate = true;
+  pedestrianLegs.instanceMatrix.needsUpdate = true;
+  city.add(pedestrianBodies, pedestrianHeads, pedestrianLegs);
+
   // LED pedestrian-crossing projectors on roadside cantilever masts.
   // Dushanbe's October 2026 transport update describes illuminated crossings
   // made with LED projectors mounted on dedicated roadside supports.
