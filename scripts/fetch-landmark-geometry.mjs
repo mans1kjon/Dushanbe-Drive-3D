@@ -5,6 +5,7 @@
  * Usage: npm run fetch:landmarks
  * Output: src/landmarks/osm-landmark-geometry.json
  *
+ * Candidate set includes the Ayni Opera and National Museum of Antiquities.
  * Geometry is deliberately kept in geographic coordinates (WGS84). Do not
  * project it into the game scene until the city-wide projection is verified.
  * © OpenStreetMap contributors, ODbL 1.0.
