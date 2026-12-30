@@ -1955,6 +1955,12 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, turnBlend: null, routeId: n, routeStep: 0, isBus, busLights, busWheels, busHeadlightBeams, currentSpeed: 0, stopDwell: 0, lastStop: null, originalModel: null, wheelPhase: 0 };
   });
 
+  // Live minimap markers read the actual city traffic state, including respawns.
+  const trafficMarkers = cars.map(c => ({
+    get position() { return { x: OX + c.x, z: c.z }; },
+    get visible() { return c.mesh.visible; }
+  }));
+
   // Upgrade passenger traffic to the original packed Babylon.js fleet when the
   // source asset is present. Keep the procedural fallback until it loads.
   loadOriginalVehicleFleet('/assets/traffic.bin').then(fleet => {
@@ -2373,6 +2379,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
 
   return {
     mapRoads,
+    trafficMarkers,
     // Called once a frame after the boulevard logic; returns null outside the city
     update({ dt, speed, steer, reverse, cameraMode }) {
       if (!active) return null;
