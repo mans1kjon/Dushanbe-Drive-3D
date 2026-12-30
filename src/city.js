@@ -1172,12 +1172,33 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   roofUnitMesh.receiveShadow = roofVentMesh.receiveShadow = true;
   city.add(roofUnitMesh, roofVentMesh);
 
+  // Custom landmarks are excluded from the generic building mesh, but remain
+  // solid collision footprints so the player cannot drive through them.
+  const customLandmarkPolygons = [
+    nationalMuseumFootprint?.p,
+    amphitheaterFootprint?.p,
+    hyattFootprint?.p,
+    ...Object.values(OSM_LANDMARKS).map(landmark => landmark.geometry.map(([lat,lon]) => {
+      const point = projectWgs84(lat,lon);
+      return [point.x,point.z];
+    }))
+  ].filter(p => Array.isArray(p) && p.length >= 3);
+  const customLandmarkSolids = customLandmarkPolygons.map(p => ({
+    p,
+    box: [Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]
+  }));
+  const insideFootprint = (x,z,p) => {
+    let inside = false;
+    for (let i=0,j=p.length-1;i<p.length;j=i++)
+      if ((p[i][1]>z)!==(p[j][1]>z) && x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0]) inside=!inside;
+    return inside;
+  };
   const blocked = (x, z) => solids.some(({ p, box }) => {
     if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) return false;
-    let inside = false;
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++)
-      if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) inside = !inside;
-    return inside;
+    return insideFootprint(x,z,p);
+  }) || customLandmarkSolids.some(({p,box}) => {
+    if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) return false;
+    return insideFootprint(x,z,p);
   });
 
   // Decorative plane trees along the streets (not taken from the map)
