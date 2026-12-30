@@ -243,6 +243,7 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
   const group = new THREE.Group();
   group.name = `original-vehicle-${vehicle.name}`;
   const animated = [];
+  const lodMeshes = [];
   const instanceMaterials = vehicle.materials.map(material => material.clone());
   const paintIndex = (routeId * 7 + vehicle.name.length * 3) % PAINT_PALETTE.length;
   instanceMaterials[1].color.setHex(PAINT_PALETTE[paintIndex]);
@@ -267,6 +268,7 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
     mesh.receiveShadow = true;
     mesh.visible = lodIndex === 0;
     group.add(mesh);
+    lodMeshes.push(mesh);
 
     animated.push({
       position,
@@ -282,7 +284,7 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
 
   group.setLod = (lodIndex) => {
     const selected = lodIndex === 1 ? 1 : 0;
-    group.children.forEach((mesh, index) => {
+    lodMeshes.forEach((mesh, index) => {
       mesh.visible = index === selected;
     });
   };
