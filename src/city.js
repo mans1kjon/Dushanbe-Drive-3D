@@ -1958,7 +1958,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   // Live minimap markers read the actual city traffic state, including respawns.
   const trafficMarkers = cars.map(c => ({
     get position() { return { x: OX + c.x, z: c.z }; },
-    get visible() { return c.mesh.visible; },
+    get visible() { return active && c.mesh.visible; },
     isBus: c.isBus
   }));
 
