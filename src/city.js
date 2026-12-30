@@ -500,6 +500,60 @@ export function initCity({ scene, car, camera, sun, toast }) {
     }
   }
 
+  // Bus 8 eastern terminus: a compact passenger forecourt beside the mapped
+  // Ismoili Somoni Avenue endpoint. The ADB corridor schematic identifies this
+  // endpoint as the Bus 8 terminal in Sino District; this is a visual landmark,
+  // not a surveyed depot footprint or a new vehicle turnaround.
+  const bus8Terminal = new THREE.Group();
+  bus8Terminal.position.set(-431.5, 0, -818);
+  city.add(bus8Terminal);
+  const terminalConcrete = flat(0xb9b8ad), terminalGreen = flat(0x17623e);
+  stopBox(bus8Terminal, 12.5, .16, 9.2, terminalConcrete, 0, .08, 0);
+  // Canopy and supports form a sheltered waiting area without extending into the road.
+  for (const x of [-5.35, 5.35]) for (const z of [-3.55, 3.55]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.16, 3.05, .16), stopMetal);
+    post.position.set(x, 1.6, z); bus8Terminal.add(post);
+  }
+  stopBox(bus8Terminal, 12.1, .22, 8.5, terminalGreen, 0, 3.18, 0);
+  stopBox(bus8Terminal, 11.4, .08, .12, flat(0xe8e3ce), 0, 3.31, 4.1);
+  // Back wall and seating are kept open toward the avenue for clear passenger access.
+  stopBox(bus8Terminal, 10.8, 1.65, .16, stopGlass, 0, 1.0, -3.72);
+  stopBox(bus8Terminal, 4.2, .14, .55, stopBench, -2.5, .62, -2.65);
+  stopBox(bus8Terminal, 4.2, .14, .55, stopBench, 2.5, .62, -2.65);
+  const terminalSignCanvas = document.createElement('canvas');
+  terminalSignCanvas.width = 768; terminalSignCanvas.height = 256;
+  const terminalSignCtx = terminalSignCanvas.getContext('2d');
+  terminalSignCtx.fillStyle = '#145b3a'; terminalSignCtx.fillRect(0, 0, 768, 256);
+  terminalSignCtx.strokeStyle = '#f2f0df'; terminalSignCtx.lineWidth = 10;
+  terminalSignCtx.strokeRect(9, 9, 750, 238);
+  terminalSignCtx.fillStyle = '#ffffff'; terminalSignCtx.textAlign = 'center';
+  terminalSignCtx.font = 'bold 58px sans-serif'; terminalSignCtx.fillText('АВТОБУС № 8', 384, 94);
+  terminalSignCtx.font = 'bold 42px sans-serif'; terminalSignCtx.fillText('КОНЕЧНАЯ • СИНО', 384, 174);
+  terminalSignCtx.font = '26px sans-serif'; terminalSignCtx.fillText('ДУШАНБЕ', 384, 218);
+  const terminalSignTexture = new THREE.CanvasTexture(terminalSignCanvas);
+  terminalSignTexture.colorSpace = THREE.SRGBColorSpace;
+  const terminalSign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.8), new THREE.MeshBasicMaterial({map:terminalSignTexture}));
+  terminalSign.position.set(0, 2.15, 3.82); bus8Terminal.add(terminalSign);
+  const terminalInfoCanvas = document.createElement('canvas');
+  terminalInfoCanvas.width = 384; terminalInfoCanvas.height = 256;
+  const terminalInfoCtx = terminalInfoCanvas.getContext('2d');
+  terminalInfoCtx.fillStyle = '#10251d'; terminalInfoCtx.fillRect(0, 0, 384, 256);
+  terminalInfoCtx.fillStyle = '#79d69a'; terminalInfoCtx.font = 'bold 30px sans-serif';
+  terminalInfoCtx.fillText('КОНЕЧНАЯ', 22, 52);
+  terminalInfoCtx.fillStyle = '#ffffff'; terminalInfoCtx.font = 'bold 42px sans-serif';
+  terminalInfoCtx.fillText('МАРШРУТ № 8', 22, 122);
+  terminalInfoCtx.fillStyle = '#a9c7b5'; terminalInfoCtx.font = '24px sans-serif';
+  terminalInfoCtx.fillText('ПО РАСПИСАНИЮ', 22, 188);
+  const terminalInfoTexture = new THREE.CanvasTexture(terminalInfoCanvas);
+  terminalInfoTexture.colorSpace = THREE.SRGBColorSpace;
+  const terminalInfo = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.1), new THREE.MeshBasicMaterial({map:terminalInfoTexture}));
+  terminalInfo.position.set(5.02, 1.95, 1.15); terminalInfo.rotation.y = -Math.PI/2; bus8Terminal.add(terminalInfo);
+  // A small waste bin and passenger silhouettes complete the waiting forecourt.
+  const terminalBin = new THREE.Mesh(new THREE.BoxGeometry(.42, .72, .42), stopMetal);
+  terminalBin.position.set(4.8, .36, -2.9); bus8Terminal.add(terminalBin);
+  addPassenger(bus8Terminal, -4.1, 1.45, 1);
+  addPassenger(bus8Terminal, 3.6, 1.4, 2);
+
   // Zebra crossings and stop bars at mapped major-road junctions.
   // Geometry is batched into two meshes to keep draw calls low on mobile.
   const keyPoint = p => Math.round(p[0]) + ':' + Math.round(p[1]);
