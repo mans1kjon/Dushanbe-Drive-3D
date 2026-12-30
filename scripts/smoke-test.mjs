@@ -63,7 +63,7 @@ try {
   const selectedModels = [];
   const garageButton = page.locator('#garageBtn');
   for (let index = 0; index < 5; index++) {
-    await garageButton.click();
+    await garageButton.evaluate(button => button.click());
     await page.waitForFunction(expected => {
       const button = document.querySelector('#garageBtn');
       return Number(button?.dataset.selectionCount || 0) === expected;
