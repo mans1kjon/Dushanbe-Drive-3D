@@ -17,7 +17,7 @@ const HIGHWAY_CLASSES = [
 const pattern = HIGHWAY_CLASSES.join('|');
 const QUERY = `[out:json][timeout:180];
 way["highway"~"^(${pattern})$"](${BBOX.south},${BBOX.west},${BBOX.north},${BBOX.east});
-out geom;`;
+out body geom;`;
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
@@ -55,6 +55,7 @@ const ways = (payload.elements ?? [])
     }
     return {
       osm_type: 'way', osm_id: way.id, version: way.version,
+      node_ids: Array.isArray(way.nodes) ? way.nodes : [],
       name: way.tags?.name ?? way.tags?.['name:ru'] ?? way.tags?.['name:tg'] ?? null,
       highway: way.tags?.highway ?? null, oneway: way.tags?.oneway ?? null,
       lanes: way.tags?.lanes ?? null, maxspeed: way.tags?.maxspeed ?? null,
