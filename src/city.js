@@ -219,6 +219,41 @@ export function initCity({ scene, car, camera, sun, toast }) {
     for(const side of [-1,1]){
       const walk=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,span),bridgeWalk);
       walk.position.set(side*(w/2+1.4),.11,0); walk.receiveShadow=true; bridge.add(walk);
+      // Vehicle-containment parapet separates the carriageway from the footway.
+      // Its position is outside the mapped road width; no traffic lanes are narrowed.
+      const vehicleParapet=new THREE.Mesh(
+        new THREE.BoxGeometry(.34,.82,span),
+        bridgeConcrete
+      );
+      vehicleParapet.position.set(side*(w/2+.30),.52,0);
+      vehicleParapet.castShadow=true;
+      vehicleParapet.receiveShadow=true;
+      bridge.add(vehicleParapet);
+      const parapetCap=new THREE.Mesh(
+        new THREE.BoxGeometry(.38,.12,span),
+        bridgeRail
+      );
+      parapetCap.position.set(side*(w/2+.30),.99,0);
+      bridge.add(parapetCap);
+      // Reflective road-facing markers improve bridge-edge visibility at night.
+      const markerCount=Math.max(2,Math.ceil(span/10)+1);
+      const markerMat=new THREE.MeshStandardMaterial({
+        color:0xffd27a,emissive:0x8a4c12,emissiveIntensity:.35,
+        roughness:.42,metalness:.05
+      });
+      const markers=new THREE.InstancedMesh(
+        new THREE.BoxGeometry(.07,.22,.48),markerMat,markerCount
+      );
+      const markerDummy=new THREE.Object3D();
+      for(let mi=0;mi<markerCount;mi++){
+        markerDummy.position.set(
+          side*(w/2+.115),.66,-span/2+mi*(span/(markerCount-1))
+        );
+        markerDummy.updateMatrix();
+        markers.setMatrixAt(mi,markerDummy.matrix);
+      }
+      markers.instanceMatrix.needsUpdate=true;
+      bridge.add(markers);
       const railX=side*(w/2+2.35);
       for(const y of [.72,1.22]){
         const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,span),bridgeRail);
