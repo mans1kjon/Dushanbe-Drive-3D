@@ -82,12 +82,12 @@ const allPoints = [
 if (!roads.length || !places.length || !boundaryRelation?.members.length) {
   throw new Error(`Incomplete Tajikistan extract: roads=${roads.length}, places=${places.length}, boundaryRings=${boundaryRelation?.members.length ?? 0}`);
 }
-const bounds = {
-  south: Math.min(...allPoints.map(point => point[0])),
-  west: Math.min(...allPoints.map(point => point[1])),
-  north: Math.max(...allPoints.map(point => point[0])),
-  east: Math.max(...allPoints.map(point => point[1]))
-};
+const bounds = allPoints.reduce((box, point) => ({
+  south: Math.min(box.south, point[0]),
+  west: Math.min(box.west, point[1]),
+  north: Math.max(box.north, point[0]),
+  east: Math.max(box.east, point[1])
+}), { south: Infinity, west: Infinity, north: -Infinity, east: -Infinity });
 const output = {
   source: '© OpenStreetMap contributors, ODbL 1.0',
   sourceUrl: 'https://www.openstreetmap.org/copyright',
