@@ -2015,7 +2015,6 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   function drive(dt) {
     trafficBlinkClock += dt;
     for (const c of cars) {
-      if (c.originalModel) c.originalModel.setIndicators(false, false, false);
       if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) {
         if (!spawn(c)) continue;
       }
