@@ -92,6 +92,7 @@ function makePlateMesh(vehicle, routeId) {
   ctx.fillStyle = '#131b23';
   const letters = 'АВЕКМНОРСТУХ';
   const serial = (routeId * 421 + 285) % 999 + 1;
+  const region = [777, 77, 750, 50, 197, 97, 790][routeId % 7];
   const plateText = letters[(routeId + 3) % letters.length] +
     String(serial).padStart(3, '0') +
     letters[(routeId * 5 + 2) % letters.length] +
@@ -99,10 +100,14 @@ function makePlateMesh(vehicle, routeId) {
   ctx.font = '600 48px Arial';
   ctx.fillText(plateText, 145, 58, 245);
   ctx.fillRect(282, 5, 3, 70);
-  ctx.font = '600 29px Arial';
-  ctx.fillText('TJ', 330, 43, 75);
-  ctx.font = 'bold 10px Arial';
-  ctx.fillText('TJ', 330, 64, 75);
+  ctx.font = '600 41px Arial';
+  ctx.fillText(String(region), 330, 43, 75);
+  ctx.font = 'bold 17px Arial';
+  ctx.fillText('RUS', 310, 64, 75);
+  ['#fff', '#426ec2', '#bf1c29'].forEach((color, index) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(332, 50 + index * 5, 29, 5);
+  });
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -242,10 +247,13 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
 
   const group = new THREE.Group();
   group.name = `original-vehicle-${vehicle.name}`;
+  // Match the original fleet's minimum traffic-car width scaling.
+  group.scale.x = Math.max(1.94, vehicle.width) / vehicle.width;
   const animated = [];
   const lodMeshes = [];
   const instanceMaterials = vehicle.materials.map(material => material.clone());
-  const paintIndex = (routeId * 7 + vehicle.name.length * 3) % PAINT_PALETTE.length;
+  const fleetTypeIndex = routeId % VEHICLE_TYPES.length;
+  const paintIndex = (routeId * 7 + fleetTypeIndex * 3) % PAINT_PALETTE.length;
   instanceMaterials[1].color.setHex(PAINT_PALETTE[paintIndex]);
 
   for (let lodIndex = 0; lodIndex < vehicle.lods.length; lodIndex++) {
@@ -281,6 +289,12 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
       rearAxleZ: source.rearAxleZ
     });
   }
+
+  group.setBrake = (amount) => {
+    const pressure = THREE.MathUtils.clamp(Number(amount) || 0, 0, 1);
+    instanceMaterials[6].emissiveIntensity = 0.18 + pressure * 1.15;
+    instanceMaterials[7].emissiveIntensity = 0.12 + pressure * 0.62;
+  };
 
   group.setLod = (lodIndex) => {
     const selected = lodIndex === 1 ? 1 : 0;
