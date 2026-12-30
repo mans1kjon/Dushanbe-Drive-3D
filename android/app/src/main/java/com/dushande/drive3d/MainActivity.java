@@ -1,4 +1,4 @@
-package com.dushande.drive3d;
+package com.dushanbe.drive3d;
 
 import android.app.Activity;
 import android.os.Bundle;
