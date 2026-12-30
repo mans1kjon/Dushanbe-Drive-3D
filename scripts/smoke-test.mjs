@@ -82,9 +82,13 @@ try {
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
     let roadPixels = 0, trafficPixels = 0;
     for (let i = 0; i < pixels.length; i += 4) {
+      const pixel = i / 4;
+      const px = pixel % canvas.width, py = Math.floor(pixel / canvas.width);
       const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
       if (r > 55 && g > 60 && b > 65 && Math.abs(r - g) < 45) roadPixels++;
-      if (r > 150 && g > 85 && b < 145 || b > 145 && g > 95 && r < 135) trafficPixels++;
+      // Ignore the fixed green player arrow at the exact map centre.
+      if (Math.hypot(px - canvas.width / 2, py - canvas.height / 2) > 14 &&
+          (r > 150 && g > 85 && b < 145 || b > 145 && g > 95 && r < 135)) trafficPixels++;
     }
     return { roadPixels, trafficPixels };
   });
