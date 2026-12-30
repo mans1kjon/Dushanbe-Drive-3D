@@ -1787,6 +1787,25 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     civicBox(1.5,.35,1.5,civicMat(0xb99860,.4,.45),px,8.1,0);
   }
 
+  // The full park lawn follows its verified OpenStreetMap outer boundary.
+  const rudakiParkPoints = OSM_LANDMARKS.rudakiPark.geometry.map(([lat, lon]) => {
+    const point = projectWgs84(lat, lon);
+    return [point.x, -point.z];
+  });
+  const rudakiParkShape = new THREE.Shape();
+  rudakiParkShape.moveTo(rudakiParkPoints[0][0], rudakiParkPoints[0][1]);
+  for (const [x, y] of rudakiParkPoints.slice(1)) rudakiParkShape.lineTo(x, y);
+  rudakiParkShape.closePath();
+  const rudakiParkGroundGeometry = new THREE.ShapeGeometry(rudakiParkShape, 2);
+  rudakiParkGroundGeometry.rotateX(-Math.PI / 2);
+  const rudakiParkGround = new THREE.Mesh(
+    rudakiParkGroundGeometry,
+    new THREE.MeshStandardMaterial({ color: 0x527a4c, roughness: .96, side: THREE.DoubleSide })
+  );
+  rudakiParkGround.position.y = -.025;
+  rudakiParkGround.receiveShadow = true;
+  city.add(rudakiParkGround);
+
   // Rudaki Park landmark court: positioned at the mapped Rudaki monument coordinate.
   // The real park's signature composition is the poet's statue, ornamental mosaic arch and fountain.
   // Keep this feature group light and separate from the road/building meshes for mobile performance.
