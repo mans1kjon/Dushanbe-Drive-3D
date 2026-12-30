@@ -218,3 +218,16 @@ Workflow `.github/workflows/validate-city.yml` изменён: обычный pu
   - https://www.adb.org/projects/58427-002/main
 - These shelters remain generated visual placeholders along the mapped Somoni corridor; they are not a verified reconstruction of the 26 existing stop locations. Final placement, sidewalk clearance, ramp gradients and tactile layout require visual and site-specific review.
 - Pending browser/Android visual inspection and mobile performance check.
+
+
+## 20. Bus route identifiers and stop signage (30.12.2026)
+
+- Replaced the placeholder stop display's invented live arrival countdown with a non-live timetable label and route numbers 8, 18 and 51.
+- Added a physical green bus-stop pole sign carrying the same route identifiers.
+- Updated the generated bus destination display to show route 51 and an east–west direction label. Route 51's published Dushanbe itinerary includes Ismoil Somoni Avenue and connects the city's eastern and western terminals.
+- Route references: Ministry of Transport city-route directory and published route 51 itinerary:
+  - https://www.mintrans.tj/index.php/surface-transport-city-routes-details/2
+  - https://en.avesta.tj/2026/06/16/a-new-electric-bus-route-no-51-has-begun-operating-in-dushanbe/
+- The route identifiers are illustrative corridor signage, not a claim that every generated shelter serves all three routes or that the game simulates a verified timetable. Generated stop positions remain visual placeholders, not surveyed coordinates of actual stops.
+- Vehicle spawning, route geometry, traffic-signal priority, road width and collision logic are unchanged.
+- Pending browser/Android visual inspection.
