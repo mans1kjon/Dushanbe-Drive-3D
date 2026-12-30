@@ -11,6 +11,50 @@ import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const source = JSON.parse(readFileSync(new URL('../src/roads/osm-playable-city.json', import.meta.url), 'utf8'));
 const bounds = { minX: -1700, maxX: 1700, minZ: -2600, maxZ: 1400 };
+
+// Clip every OSM polyline segment to the playable rectangle. Keeping the
+// exact boundary intersections prevents roads that cross the map edge between
+// two outside vertices from disappearing from the review graph.
+const clipSegment = (a, b) => {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  let t0 = 0, t1 = 1;
+  const tests = [
+    [-dx, a.x - bounds.minX], [dx, bounds.maxX - a.x],
+    [-dz, a.z - bounds.minZ], [dz, bounds.maxZ - a.z]
+  ];
+  for (const [p, q] of tests) {
+    if (Math.abs(p) < 1e-9) { if (q < 0) return null; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return null; if (t > t0) t0 = t; }
+    else { if (t < t0) return null; if (t < t1) t1 = t; }
+  }
+  return [
+    { x: a.x + t0 * dx, z: a.z + t0 * dz },
+    { x: a.x + t1 * dx, z: a.z + t1 * dz }
+  ];
+};
+const clipPolyline = points => {
+  const paths = [];
+  let current = [];
+  const push = point => {
+    const rounded = [Number(point.x.toFixed(1)), Number(point.z.toFixed(1))];
+    const last = current.at(-1);
+    if (!last || Math.hypot(last[0] - rounded[0], last[1] - rounded[1]) > .05) current.push(rounded);
+  };
+  const flush = () => { if (current.length >= 2) paths.push(current); current = []; };
+  for (let i = 1; i < points.length; i++) {
+    const clipped = clipSegment(points[i - 1], points[i]);
+    if (!clipped) { flush(); continue; }
+    const [a, b] = clipped;
+    if (current.length && Math.hypot(current.at(-1)[0] - a.x, current.at(-1)[1] - a.z) > .15) flush();
+    push(a); push(b);
+    const endpointInside = points[i].x >= bounds.minX && points[i].x <= bounds.maxX &&
+      points[i].z >= bounds.minZ && points[i].z <= bounds.maxZ;
+    if (!endpointInside) flush();
+  }
+  flush();
+  return paths;
+};
 const segments = roads.flatMap(road => road.p.slice(1).map((point, index) => ({
   a: road.p[index], b: point, name: road.n || '(unnamed)'
 })));
@@ -50,14 +94,9 @@ const topologyPaths = [];
 for (const way of source.ways) {
   if (!topologyClasses.has(way.highway)) continue;
   const projected = way.geometry.map(point => projectWgs84(point.lat, point.lon));
-  let path = [];
-  projected.forEach(point => {
-    const inside = point.x >= bounds.minX && point.x <= bounds.maxX && point.z >= bounds.minZ && point.z <= bounds.maxZ;
-    if (inside) path.push(point);
-    else if (path.length >= 2) { topologyPaths.push({ wayId: way.osm_id, highway: way.highway, path }); path = []; }
-    else path = [];
-  });
-  if (path.length >= 2) topologyPaths.push({ wayId: way.osm_id, highway: way.highway, path });
+  for (const path of clipPolyline(projected)) {
+    topologyPaths.push({ wayId: way.osm_id, highway: way.highway, path });
+  }
 }
 const topologySourceWays = source.ways.filter(way => topologyClasses.has(way.highway)).map(way => {
   const hasAlignedNodeIds = Array.isArray(way.node_ids) && way.node_ids.length === way.geometry.length && way.node_ids.length > 0;
@@ -98,19 +137,12 @@ const candidateWays = [];
 for (const way of source.ways) {
   if (!includedClasses.has(way.highway)) continue;
   const projected = way.geometry.map(point => projectWgs84(point.lat,point.lon));
-  const inBounds = projected.map(point => point.x>=bounds.minX&&point.x<=bounds.maxX&&point.z>=bounds.minZ&&point.z<=bounds.maxZ);
-  const samples = projected.filter((point,index)=>inBounds[index]).map(point=>nearestRoadDistance(point).distance);
+  const paths = clipPolyline(projected);
+  const samples = paths.flatMap(path => path.map(([x,z]) => nearestRoadDistance({x,z}).distance));
   if (samples.length < 2) continue;
   const average = samples.reduce((sum,value)=>sum+value,0)/samples.length;
   const farCount = samples.filter(value=>value>35).length;
   if (average < 45 || farCount/samples.length < .5) continue;
-  const paths=[]; let current=[];
-  projected.forEach((point,index)=>{
-    if(inBounds[index]) current.push([Number(point.x.toFixed(1)),Number(point.z.toFixed(1))]);
-    else if(current.length>=2){paths.push(current);current=[];}
-    else current=[];
-  });
-  if(current.length>=2) paths.push(current);
   if(!paths.length) continue;
   const averageDistanceToCurrentRoadsM = Number(average.toFixed(1));
   const reviewTier = samples.length >= 5 && (way.length_m ?? 0) >= 100 && averageDistanceToCurrentRoadsM <= 100
