@@ -1080,6 +1080,13 @@ export function initCity({ scene, car, camera, sun, toast }) {
       twiceArea += cross; cx += (a.x + b.x) * cross; cz += (a.z + b.z) * cross;
     }
     const center = { x: cx / (3 * twiceArea), z: cz / (3 * twiceArea) };
+    // Register the real building perimeter as a driving obstacle, not just a visual mesh.
+    const collisionRing = projected.slice(0, -1).map(p => [p.x, p.z]);
+    const xs = collisionRing.map(p => p[0]), zs = collisionRing.map(p => p[1]);
+    solids.push({
+      p: collisionRing,
+      box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+    });
     const shape = new THREE.Shape();
     projected.forEach((p, i) => {
       const x = p.x - center.x, y = -(p.z - center.z);
