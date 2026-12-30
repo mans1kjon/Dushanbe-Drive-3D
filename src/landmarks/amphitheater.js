@@ -37,7 +37,7 @@ export function createAmphitheater(footprint) {
       const t=thetaStart+thetaLength*i/segments;
       const x0=Math.cos(t)*inner,z0=Math.sin(t)*inner;
       const x1=Math.cos(t)*outer,z1=Math.sin(t)*outer;
-      positions.push(x0,y0,z0,x1,y0,z1,x0,y1,z0,x1,y1,z1);
+      positions.push(x0,y1,z0,x1,y1,z1,x0,y0,z0,x1,y0,z1);
       if(i<segments){
         const k=i*4;
         indices.push(k,k+1,k+5,k,k+5,k+4);
