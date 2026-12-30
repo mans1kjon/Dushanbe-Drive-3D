@@ -1395,7 +1395,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   trees.instanceMatrix.needsUpdate = true;
   trees.castShadow = false; trees.receiveShadow = false;
   trees.computeBoundingSphere();
-  trees.frustumCulled = false; city.add(trees);
+  city.add(trees);
 
   // Street lamps: poles all day, glowing heads at night
   const posts = [];
