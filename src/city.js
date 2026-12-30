@@ -13,28 +13,41 @@ import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehic
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 // Merge the mapped base network with collision-audited OSM additions.
 const baseCityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
+const baseTrafficRoads = [...mappedRoads, ...(osmRoadSupplement.trafficRoads || osmRoadSupplement.roads || [])];
 
 export function initCity({ scene, car, camera, sun, toast }) {
-  // Keep per-scene road edits local so reinitializing the city cannot duplicate access roads.
+  // Keep rendered and traffic graphs separate: OSM paths are rendered whole,
+  // while traffic paths are split at shared OSM junction nodes.
   const cityRoads = [...baseCityRoads];
-  // Split the eastbound Somoni carriageway at the Kokhi Navruz access junction.
-  const somoniAccessIndex = cityRoads.findIndex(road => road.osmId === 23350911);
-  if (somoniAccessIndex >= 0) {
-    const somoni = cityRoads[somoniAccessIndex];
-    const splitIndex = somoni.p.findIndex(point =>
-      Math.hypot(point[0] + 1576.1, point[1] - 1265.9) < 1.5
-    );
-    if (splitIndex > 0 && splitIndex < somoni.p.length - 1) {
-      cityRoads.splice(somoniAccessIndex, 1,
-        { ...somoni, p: somoni.p.slice(0, splitIndex + 1) },
-        { ...somoni, p: somoni.p.slice(splitIndex) }
+  const trafficRoads = [...baseTrafficRoads];
+  const configureRoadNetwork = roadList => {
+    // Split the eastbound Somoni carriageway at the Kokhi Navruz access junction.
+    const somoniAccessIndex = roadList.findIndex(road => road.osmId === 23350911);
+    if (somoniAccessIndex >= 0) {
+      const somoni = roadList[somoniAccessIndex];
+      const splitIndex = somoni.p.findIndex(point =>
+        Math.hypot(point[0] + 1576.1, point[1] - 1265.9) < 1.5
       );
+      if (splitIndex > 0 && splitIndex < somoni.p.length - 1) {
+        roadList.splice(somoniAccessIndex, 1,
+          { ...somoni, p: somoni.p.slice(0, splitIndex + 1) },
+          { ...somoni, p: somoni.p.slice(splitIndex) }
+        );
+      }
     }
-  }
-  cityRoads.push({
-    n: '', w: 7, highway: 'service', oneway: null, osmId: 'kokhi-navruz-access',
-    p: [[-1576.1, 1265.9], [-1556, 1250], [-1536, 1235], [-1516, 1226]]
-  });
+    roadList.push({
+      n: '', w: 7, highway: 'service', oneway: null, osmId: 'kokhi-navruz-access',
+      p: [[-1576.1, 1265.9], [-1556, 1250], [-1536, 1235], [-1516, 1228]]
+    });
+    // A short, footprint-clear link joins the audited OSM Rudaki endpoint to
+    // the mapped Istaravshan endpoint, connecting the western and central grids.
+    roadList.push({
+      n: '', w: 8, highway: 'residential', oneway: null, osmId: 'rudaki-istaravshan-link',
+      p: [[40, 843.4], [43, 834], [46.1, 824.6]]
+    });
+  };
+  configureRoadNetwork(cityRoads);
+  configureRoadNetwork(trafficRoads);
   // Lightweight equirectangular environment from the original archive's
   // Poly Haven sky panorama. It supplies reflections without replacing the
   // game's own sky background or adding another draw call.
