@@ -63,11 +63,12 @@ try {
   const vehicleMessages = [];
   for (let index = 0; index < 5; index++) {
     await page.locator('#garageBtn').click();
-    await page.waitForTimeout(250);
+    await page.locator('#toast').waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Автомобиль:'), { timeout: 5000 });
     vehicleMessages.push(await page.locator('#toast').textContent());
   }
   if (vehicleMessages.some(message => !message?.includes('Автомобиль:'))) {
-    throw new Error('Garage did not cycle through the original vehicle models');
+    throw new Error('Garage did not cycle through the original vehicle models: ' + JSON.stringify(vehicleMessages));
   }
 
   await page.locator('#countryMapBtn').click();
