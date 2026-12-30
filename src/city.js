@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { roads as mappedRoads, buildings } from './city-data.js';
+import { roads as mappedRoads, buildings as mappedBuildings } from './city-data.js';
 import osmRoadSupplement from './roads/osm-road-supplement.json';
+import osmBuildingSupplement from './buildings/osm-building-supplement.json';
 import { createNationalLibrary } from './landmarks/national-library.js';
 import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
 import { createKokhiNavruz } from './landmarks/kokhi-navruz.js';
@@ -13,6 +14,8 @@ import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehic
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 // Merge the mapped base network with collision-audited OSM additions.
 const baseCityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
+// Merge the collision-audited OSM building footprints with the mapped core.
+const cityBuildings = [...mappedBuildings, ...(osmBuildingSupplement.buildings || [])];
 // Prefer node-split OSM segments for junction routing; keep the render paths intact.
 const baseTrafficRoads = [...mappedRoads, ...(osmRoadSupplement.trafficRoads || osmRoadSupplement.roads || [])];
 
@@ -1068,7 +1071,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   });
   const palette = [0xd9c7a8, 0xd8b7a0, 0xe4dccb, 0xc4cccc, 0xd2bd8f].map(c => new THREE.Color(c));
   const wall = [], uv = [], colors = [], roof = [];
-  const solids = buildings.map(({ h, p }, n) => {
+  const solids = cityBuildings.map(({ h, p }, n) => {
     const c = palette[n % palette.length];
     p.forEach(([x, z], i) => {
       const [a, b] = p[(i + 1) % p.length], u = Math.hypot(a - x, b - z) / 12.8, v = h / 12.8;
@@ -1085,7 +1088,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
   add(geometry(wall, uv, colors), walls);
   // Shop fronts on the ground floor and a cornice under each roof
   const shops = [], cornice = [];
-  for (const { h, p } of buildings) p.forEach(([x, z], i) => {
+  for (const { h, p } of cityBuildings) p.forEach(([x, z], i) => {
     const [a, b] = p[(i + 1) % p.length];
     shops.push(x, 0, z, a, 0, b, a, 2.8, b, x, 0, z, a, 2.8, b, x, 2.8, z);
     cornice.push(x, h - .5, z, a, h - .5, b, a, h + .25, b, x, h - .5, z, a, h + .25, b, x, h + .25, z);
