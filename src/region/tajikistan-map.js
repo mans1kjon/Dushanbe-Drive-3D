@@ -1,4 +1,4 @@
-export function openTajikistanMap(data) {
+export function openTajikistanMap(data, onClose = () => {}) {
   const previous = document.querySelector('#tajikistanMapOverlay');
   if (previous) previous.remove();
   const overlay = document.createElement('section');
@@ -22,6 +22,7 @@ export function openTajikistanMap(data) {
   const close = () => {
     window.removeEventListener('resize', draw);
     overlay.remove();
+    onClose();
   };
   overlay.querySelector('.country-map-close').addEventListener('click', close);
   overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
