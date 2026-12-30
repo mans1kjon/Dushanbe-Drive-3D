@@ -239,3 +239,10 @@ Workflow `.github/workflows/validate-city.yml` изменён: обычный pu
 - The structure is placed outside the mapped 11 m road width; it does not add a vehicle turnaround, alter road geometry, change bus routes, or modify collision logic.
 - The exact terminal building boundary and surveyed entrance position are not established by the schematic source. Placement and visual fit require in-game inspection.
 - Source: ADB Dushanbe Eco-Mobility ESMP, corridor endpoints and schematic terminal layout (Figure 7–8, page 85).
+
+## 22. Step-free access link at Bus 8 terminal
+- Added a short paved pedestrian connection from the terminal waiting platform toward the existing sidewalk on the west side of Ismoili Somoni Avenue.
+- Added a tactile guidance strip and low-level path lighting.
+- The connection remains outside the mapped 11 m carriageway and does not introduce a new road crossing, widen the road, or change vehicle routing.
+- This is a simplified game-world accessibility treatment; gradients, clear widths and tactile layout are not a certified construction design.
+- Exact surveyed terminal entrance and sidewalk levels remain unverified; inspect alignment in the running game.
