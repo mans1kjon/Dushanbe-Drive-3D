@@ -19,9 +19,9 @@ export function createNationalMuseum(footprint) {
   group.position.set(centerX,0,centerZ);
 
   const wallMat=new THREE.MeshStandardMaterial({color:0xe7e0d2,roughness:.78,side:THREE.DoubleSide});
-  const stoneMat=new THREE.MeshStandardMaterial({color:0xf0e9dc,roughness:.68});
+  const stoneMat=new THREE.MeshStandardMaterial({color:0xf0e9dc,roughness:.68,side:THREE.DoubleSide});
   const trimMat=new THREE.MeshStandardMaterial({color:0xbba77e,roughness:.5,metalness:.12});
-  const roofMat=new THREE.MeshStandardMaterial({color:0x777b7b,roughness:.84});
+  const roofMat=new THREE.MeshStandardMaterial({color:0x777b7b,roughness:.84,side:THREE.DoubleSide});
   const glassMat=new THREE.MeshPhysicalMaterial({color:0x294453,roughness:.25,metalness:.12});
   const goldMat=new THREE.MeshStandardMaterial({color:0xc59b4e,roughness:.36,metalness:.48});
   const height=17.5, baseHeight=.28;
