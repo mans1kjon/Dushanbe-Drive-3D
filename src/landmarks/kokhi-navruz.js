@@ -30,6 +30,9 @@ export function createKokhiNavruz(points) {
   const architecture = new THREE.Group();
   architecture.name = 'Kokhi Navruz architectural volume';
   architecture.scale.z = 1.35;
+  // The mapped access road approaches from the north; turn the ceremonial
+  // entrance toward that road while preserving the exact OSM plinth outline.
+  architecture.rotation.y = Math.PI;
   group.add(architecture);
 
   const stone = new THREE.MeshStandardMaterial({ color: 0xd8c7a5, roughness: .82 });
