@@ -1,6 +1,6 @@
 import { roads, buildings } from '../src/city-data.js';
 import { OSM_LANDMARKS } from '../src/landmarks/osm-landmark-geometry.js';
-import osmRoadSupplement from '../src/roads/osm-road-supplement.json';
+import osmRoadSupplement from '../src/roads/osm-road-supplement.json' with { type: 'json' };
 import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const completeRoads = [...roads, ...osmRoadSupplement.roads];
