@@ -1962,6 +1962,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
       c.currentSpeed = c.isBus ? Math.min(cruiseSpeed, (c.currentSpeed || 0) + acceleration) : cruiseSpeed;
       if (c.originalModel) c.originalModel.setBrake(c.wait > 0 || c.stopDwell > 0 || c.signalStopped || (c.isBus && c.currentSpeed < cruiseSpeed * .72) ? 1 : 0);
       if (c.originalModel) c.originalModel.setHeadlights(night);
+      if (c.originalModel) c.originalModel.setHeadlightBeam(night && Math.hypot(c.x - x, c.z - z) < 88);
       if (c.originalModel) c.originalModel.setRearLights(night);
       if (c.busLights) {
         c.busLights.head.emissiveIntensity = night ? 1.85 : .22;
