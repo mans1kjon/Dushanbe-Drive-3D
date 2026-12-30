@@ -63,9 +63,9 @@ export function openTajikistanMap(data, onClose = () => {}) {
     const geoWidth = (bounds.east - bounds.west) * longitudeScale;
     const geoHeight = bounds.north - bounds.south;
     const scale = Math.min((width - pad * 2) / geoWidth, (height - pad * 2) / geoHeight);
-    const drawnWidth = geoWidth * scale, drawnHeight = geoHeight * scale;
-    const left = (width - drawnWidth) * .5 + offsetX, top = (height - drawnHeight) * .5 + offsetY;
     const viewScale = scale * zoom;
+    const drawnWidth = geoWidth * viewScale, drawnHeight = geoHeight * viewScale;
+    const left = (width - drawnWidth) * .5 + offsetX, top = (height - drawnHeight) * .5 + offsetY;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     for (const ring of data.boundary) {
