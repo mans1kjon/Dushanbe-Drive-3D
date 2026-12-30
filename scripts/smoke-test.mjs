@@ -53,6 +53,14 @@ try {
 
   await page.locator('#countryMapBtn').click();
   await page.locator('#tajikistanMapOverlay').waitFor({ timeout: 30000 });
+  const atlasCounts = await page.locator('#tajikistanMapOverlay').evaluate(node => ({
+    roads: Number(node.dataset.roadCount),
+    places: Number(node.dataset.placeCount),
+    boundaryRings: Number(node.dataset.boundaryRings)
+  }));
+  if (atlasCounts.roads < 8000 || atlasCounts.places < 2000 || atlasCounts.boundaryRings < 1) {
+    throw new Error('Tajikistan atlas data is incomplete: ' + JSON.stringify(atlasCounts));
+  }
   await page.waitForFunction(() => {
     const canvas = document.querySelector('.country-map-canvas');
     return canvas && canvas.width > 0 && canvas.height > 0;
