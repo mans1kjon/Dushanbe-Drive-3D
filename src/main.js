@@ -427,6 +427,11 @@ let playerWheelAngle = 0;
 let playerWheelRadius = .34;
 loadOriginalVehicleFleet('/assets/traffic.bin').then(fleet => {
   playerFleet = fleet;
+  // Expose an explicit ready state so automated and assistive controls can
+  // distinguish a loaded garage from the initial loading placeholder.
+  const garageButton = document.querySelector('#garageBtn');
+  garageButton.dataset.ready = 'true';
+  garageButton.dataset.vehicleTypes = fleet.map(vehicle => vehicle.name).join(',');
   const sedanIndex = Math.max(0, fleet.findIndex(vehicle => vehicle.name === 'sedan'));
   playerVehicleIndex = sedanIndex;
   const sedan = fleet[sedanIndex] || fleet[4];
