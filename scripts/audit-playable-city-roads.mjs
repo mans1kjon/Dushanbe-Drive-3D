@@ -118,4 +118,5 @@ const result = {
   })),
   interpretation:'Compare only OSM vertices inside the current player movement bounds. Distances are diagnostic; do not warp OSM data or replace game roads until topology and alignment are reviewed.'
 };
+await writeFile(new URL('osm-playable-road-audit.json',roadsDirectory),JSON.stringify(result,null,2)+'\n');
 console.log(JSON.stringify(result,null,2));
