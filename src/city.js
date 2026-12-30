@@ -2248,7 +2248,6 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   const reset = () => { x = start.x; z = start.z; heading = start.h; };
 
   const app = document.querySelector('#app');
-  app.insertAdjacentHTML('beforeend', '<div class="osm">© OpenStreetMap contributors</div>');
   document.querySelector('.utility').insertAdjacentHTML('beforeend', '<button id="cityBtn">ГОРОД</button>');
   const button = document.querySelector('#cityBtn'), mission = document.querySelector('.mission'), title = mission.innerHTML;
   button.textContent = 'БУЛЬВАР';
