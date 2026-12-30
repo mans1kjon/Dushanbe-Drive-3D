@@ -120,6 +120,9 @@ export function decodeOriginalVehicleFleet(arrayBuffer) {
     }
 
     const decoded = decodeLod(view, offset, vertexCount, indexCount, type, lod);
+    decoded.wheelRadius = header[lod * 6 + 2];
+    decoded.frontAxleZ = header[lod * 6 + 3];
+    decoded.rearAxleZ = -header[lod * 6 + 5];
     offset = decoded.nextOffset;
     const entryIndex = Math.floor(lod / 5);
     if (!fleet[lod % 5]) {
@@ -145,4 +148,106 @@ export async function loadOriginalVehicleFleet(url = '/assets/traffic.bin') {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Не удалось загрузить оригинальные модели машин: HTTP ${response.status}`);
   return decodeOriginalVehicleFleet(await response.arrayBuffer());
+}
+
+
+/**
+ * Create an independently animated Three.js instance from the decoded source.
+ * Geometry is cloned per instance because the original packed mesh stores
+ * wheel vertices in the same buffer as the body. Only vertices marked with
+ * axle codes 32..63 (front) and 64+ (rear) are rotated.
+ */
+export function createOriginalVehicleInstance(vehicle) {
+  if (!vehicle || !Array.isArray(vehicle.lods) || vehicle.lods.length !== 2) {
+    throw new TypeError('Ожидается оригинальная модель машины с двумя LOD');
+  }
+
+  const group = new THREE.Group();
+  group.name = `original-vehicle-${vehicle.name}`;
+  const animated = [];
+
+  for (let lodIndex = 0; lodIndex < vehicle.lods.length; lodIndex++) {
+    const source = vehicle.lods[lodIndex];
+    if (!source || !source.geometry) {
+      throw new Error(`Не найден LOD ${lodIndex} для ${vehicle.name}`);
+    }
+
+    const geometry = source.geometry.clone();
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const axle = geometry.getAttribute('sourceAxleCode');
+    const basePositions = new Float32Array(position.array);
+    const baseNormals = new Float32Array(normal.array);
+    const mesh = new THREE.Mesh(geometry, vehicle.materials);
+    mesh.name = `${vehicle.name}-lod-${lodIndex}`;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.visible = lodIndex === 0;
+    group.add(mesh);
+
+    animated.push({
+      position,
+      normal,
+      axle,
+      basePositions,
+      baseNormals,
+      wheelRadius: source.wheelRadius,
+      frontAxleZ: source.frontAxleZ,
+      rearAxleZ: source.rearAxleZ
+    });
+  }
+
+  group.setLod = (lodIndex) => {
+    const selected = lodIndex === 1 ? 1 : 0;
+    group.children.forEach((mesh, index) => {
+      mesh.visible = index === selected;
+    });
+  };
+
+  group.updateWheelSpin = (angle) => {
+    if (!Number.isFinite(angle)) return;
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+
+    for (const data of animated) {
+      const { position, normal, axle, basePositions, baseNormals } = data;
+      for (let i = 0; i < axle.count; i++) {
+        const code = axle.getX(i);
+        const start = i * 3;
+        if (code < 32) {
+          position.array[start] = basePositions[start];
+          position.array[start + 1] = basePositions[start + 1];
+          position.array[start + 2] = basePositions[start + 2];
+          normal.array[start] = baseNormals[start];
+          normal.array[start + 1] = baseNormals[start + 1];
+          normal.array[start + 2] = baseNormals[start + 2];
+          continue;
+        }
+
+        const axleZ = code >= 64 ? data.rearAxleZ : data.frontAxleZ;
+        const dy = basePositions[start + 1] - data.wheelRadius;
+        const dz = basePositions[start + 2] - axleZ;
+        position.array[start + 1] = data.wheelRadius + dy * cos - dz * sin;
+        position.array[start + 2] = axleZ + dy * sin + dz * cos;
+
+        const ny = baseNormals[start + 1];
+        const nz = baseNormals[start + 2];
+        normal.array[start + 1] = ny * cos - nz * sin;
+        normal.array[start + 2] = ny * sin + nz * cos;
+      }
+      position.needsUpdate = true;
+      normal.needsUpdate = true;
+      data.position.array && data.position.setUsage(THREE.DynamicDrawUsage);
+      data.normal.array && data.normal.setUsage(THREE.DynamicDrawUsage);
+    }
+  };
+
+  group.userData.vehicleType = vehicle.name;
+  group.userData.dimensions = {
+    width: vehicle.width,
+    length: vehicle.length,
+    halfTrack: vehicle.halfTrack
+  };
+  group.userData.wheelRadius = vehicle.wheelRadius;
+  return group;
 }
