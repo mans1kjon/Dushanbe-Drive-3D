@@ -1710,8 +1710,11 @@ export function initCity({ scene, car, camera, sun, toast }) {
     bus.isBus && bus.mesh.visible && bus.road?.n.includes('Исмоили Сомонӣ') &&
     ahead(bus, point[0], point[1], 58)
   );
+  let trafficBlinkClock = 0;
   function drive(dt) {
+    trafficBlinkClock += dt;
     for (const c of cars) {
+      if (c.originalModel) c.originalModel.setIndicators(false, false, false);
       if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) {
         if (!spawn(c)) continue;
       }
@@ -1737,6 +1740,14 @@ export function initCity({ scene, car, camera, sun, toast }) {
         c.originalModel.setLod(Math.hypot(c.x - x, c.z - z) > 115 ? 1 : 0);
       }
       const segmentLength = place_(c);
+      if (c.originalModel && c.turnBlend) {
+        const a = c.road.p[c.i], b = c.road.p[c.i + c.dir];
+        const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const dx = (b[0] - a[0]) / length, dz = (b[1] - a[1]) / length;
+        const cross = c.turnBlend.dx * dz - c.turnBlend.dz * dx;
+        const blinkOn = Math.floor(trafficBlinkClock / 28) % 2 === 0;
+        c.originalModel.setIndicators(cross < -.08, cross > .08, blinkOn);
+      }
       // Approach mapped bus stops with progressive braking, then dwell briefly.
       // A stop is considered served once, preventing the bus from repeatedly
       // braking at the same platform after it pulls away.
