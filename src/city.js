@@ -1587,14 +1587,20 @@ export function initCity({ scene, car, camera, sun, toast }) {
         box(.4, .18, .06, head, side * .65, .88, -2.02, mesh);
       }
     }
-    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null };
+    return { mesh, road: null, i: 0, t: 0, dir: 1, x: 9999, z: 9999, h: 0, visualH: null, isBus, currentSpeed: 0, stopDwell: 0, lastStop: null };
   });
   function place_(c) {
     const a = c.road.p[c.i], b = c.road.p[c.i + c.dir], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01;
     const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
     const lane = c.isBus && c.road.n.includes('Исмоили Сомонӣ') ? c.road.w / 2 - 1.45 : c.road.w / 4;
     c.x = a[0] + dx * c.t - dz * lane; c.z = a[1] + dz * c.t + dx * lane; c.h = Math.atan2(dx, -dz);
-    c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = -c.h;
+    // Blend the rendered heading across connected road segments instead of snapping the body at a turn.
+    if (c.visualH == null) c.visualH = c.h;
+    else {
+      const headingDelta = Math.atan2(Math.sin(c.h - c.visualH), Math.cos(c.h - c.visualH));
+      c.visualH += headingDelta * .2;
+    }
+    c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = -c.visualH;
     return len;
   }
   // Cache the designated bus corridor once instead of rebuilding it on every respawn.
