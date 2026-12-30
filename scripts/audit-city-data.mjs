@@ -1,6 +1,7 @@
 import { roads, buildings } from '../src/city-data.js';
 import { OSM_LANDMARKS } from '../src/landmarks/osm-landmark-geometry.js';
 import osmRoadSupplement from '../src/roads/osm-road-supplement.json';
+import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const completeRoads = [...roads, ...osmRoadSupplement.roads];
 
@@ -90,12 +91,22 @@ for (const [index, building] of buildings.entries()) {
 }
 
 // Cross-check the existing game road centerlines against building footprints.
-const footprints = buildings.map((building, index) => {
-  const xs = building.p.map(point => point[0]);
-  const zs = building.p.map(point => point[1]);
+const buildingFootprints = buildings.map((building, index) => ({
+  index: `building:${index}`,
+  polygon: building.p
+}));
+const landmarkFootprints = Object.entries(OSM_LANDMARKS).map(([name, landmark]) => ({
+  index: `landmark:${name}`,
+  polygon: landmark.geometry.map(([lat, lon]) => {
+    const point = projectWgs84(lat, lon);
+    return [point.x, point.z];
+  })
+}));
+const footprints = [...buildingFootprints, ...landmarkFootprints].map(footprint => {
+  const xs = footprint.polygon.map(point => point[0]);
+  const zs = footprint.polygon.map(point => point[1]);
   return {
-    index,
-    polygon: building.p,
+    ...footprint,
     box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
   };
 });
@@ -129,7 +140,7 @@ for (const [roadIndex, road] of completeRoads.entries()) {
   if (hits.size) roadBuildingConflicts.push({
     roadIndex,
     name: road.n || '(unnamed)',
-    buildingFootprintCount: hits.size
+    mappedFootprintCount: hits.size
   });
 }
 
@@ -147,8 +158,8 @@ console.log(JSON.stringify({
   OSMlandmarkNodes: landmarkNodes,
   buildingFootprintArea: Math.round(buildingArea),
   buildingHeightRange: [minHeight, maxHeight],
-  existingRoadsIntersectingBuildingFootprints: roadBuildingConflicts.length,
-  existingRoadBuildingConflictDetails: roadBuildingConflicts.slice(0, 20)
+  completeRoadsIntersectingMappedFootprints: roadBuildingConflicts.length,
+  roadMappedFootprintConflictDetails: roadBuildingConflicts.slice(0, 20)
 }, null, 2));
 
 if (errors.length) {
