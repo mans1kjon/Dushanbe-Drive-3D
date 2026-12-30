@@ -2053,6 +2053,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     night = !night; nightButton.textContent = night ? 'ДЕНЬ' : 'НОЧЬ';
     const sky = night ? 0x0b1426 : day.sky;
     scene.background.setHex(sky); scene.fog.color.setHex(sky);
+    scene.environmentIntensity = night ? .16 : .38;
     sun.intensity = night ? .55 : day.sun; hemi.intensity = night ? 1 : day.hemi;
     walls.emissive.setHex(night ? 0xffffff : 0x000000);
     bulb.color.setHex(night ? 0xffd98c : 0x9a9890);
