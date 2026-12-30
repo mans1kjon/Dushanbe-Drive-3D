@@ -67,6 +67,22 @@ for (const [idText, name] of Object.entries(expected)) {
   if (first.lat !== last.lat || first.lon !== last.lon) {
     throw new Error(`OSM way ${id} is not a closed polygon; refusing to export it as a building outline.`);
   }
+  // Approximate local metric area helps detect grossly oversized mapped areas.
+  const lat0 = points.reduce((sum, p) => sum + p.lat, 0) / points.length;
+  const xy = points.map(p => ({
+    x: p.lon * 111320 * Math.cos(lat0 * Math.PI / 180),
+    y: p.lat * 111320
+  }));
+  let twiceArea = 0;
+  for (let i = 0; i < xy.length - 1; i++) {
+    twiceArea += xy[i].x * xy[i + 1].y - xy[i + 1].x * xy[i].y;
+  }
+  const areaM2 = Math.abs(twiceArea / 2);
+  if (id === 520892162 && areaM2 > 120000) {
+    console.warn('WARNING: Rudaki Park OSM way ' + id + ' covers approximately ' +
+      Math.round(areaM2) + ' m²; this is far above the ~80,000 m² published park area. ' +
+      'Keep it as audit data; do not use it as the park footprint.');
+  }
   features.push({
     osm_type: 'way',
     osm_id: id,
@@ -74,6 +90,7 @@ for (const [idText, name] of Object.entries(expected)) {
     version: way.version,
     tags: way.tags ?? {},
     node_count: points.length,
+    approximate_area_m2: Math.round(areaM2),
     geometry: points
   });
 }
@@ -89,5 +106,5 @@ const path = new URL('../src/landmarks/osm-landmark-geometry.json', import.meta.
 await writeFile(path, JSON.stringify(output, null, 2) + '\n');
 console.log(`Saved ${features.length} verified landmark and park polygons:`);
 for (const feature of features) {
-  console.log(`- ${feature.name}: way/${feature.osm_id}, ${feature.node_count} vertices`);
+  console.log('- ' + feature.name + ': way/' + feature.osm_id + ', ' + feature.node_count + ' vertices, ~' + feature.approximate_area_m2.toLocaleString() + ' m²');
 }
