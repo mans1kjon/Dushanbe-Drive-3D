@@ -6,7 +6,19 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "fetch:landmarks": "node scripts/fetch-landmark-geometry.mjs",
+    "audit:corridor": "node scripts/audit-somoni-corridor.mjs",
+    "fetch:corridor": "node scripts/fetch-somoni-corridor.mjs",
+    "fetch:playable-roads": "node scripts/fetch-playable-city-roads.mjs",
+    "audit:playable-roads": "node scripts/audit-playable-city-roads.mjs",
+    "audit:vehicles": "node scripts/audit-vehicle-fleet.mjs",
+    "audit:city": "node scripts/audit-city-data.mjs",
+    "audit:road-network": "node scripts/audit-road-network.mjs",
+    "build:osm-road-supplement": "node scripts/build-osm-road-supplement.mjs",
+    "fetch:playable-buildings": "node scripts/fetch-playable-city-buildings.mjs",
+    "build:osm-building-supplement": "node scripts/build-osm-building-supplement.mjs",
+    "audit:osm-buildings": "node scripts/audit-osm-building-supplement.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",

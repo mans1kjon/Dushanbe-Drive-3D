@@ -1,0 +1,39 @@
+name: Dushanbe Drive browser smoke test
+on:
+  push:
+    branches:
+      - feature/dushanbe-landmarks-and-city-detail
+    paths:
+      - 'scripts/smoke-test.mjs'
+      - '.github/workflows/smoke-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install game dependencies
+        run: npm install
+      - name: Install Playwright
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Build the game
+        run: npm run build
+      - name: Run desktop and mobile browser checks
+        run: node scripts/smoke-test.mjs
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dushanbe-drive-browser-smoke
+          path: artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 14
