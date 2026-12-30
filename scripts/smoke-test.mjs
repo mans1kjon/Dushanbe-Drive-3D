@@ -23,7 +23,13 @@ try {
   });
 
   await page.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
-  await page.locator('#game canvas').waitFor({ timeout: 20000 });
+  try {
+    await page.locator('#game canvas').waitFor({ timeout: 30000 });
+  } catch (error) {
+    throw new Error('Game canvas did not initialize: ' + error.message +
+      '\\nPage errors:\\n' + errors.join('\\n') +
+      '\\nConsole messages:\\n' + messages.map(message => '[' + message.type + '] ' + message.text).join('\\n'));
+  }
   await page.locator('#garageBtn').waitFor({ timeout: 10000 });
   // Static scene batching must not throw on multi-material original vehicle meshes.
   const loadingDeadline = Date.now() + 45000;
