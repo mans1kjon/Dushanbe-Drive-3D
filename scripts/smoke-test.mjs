@@ -167,7 +167,7 @@ try {
     throw new Error('One or more game UI components are missing: ' + JSON.stringify(state));
   }
   if (errors.length) throw new Error('Browser runtime errors:\n' + errors.join('\n'));
-  console.log(JSON.stringify({ status: 'passed', state, minimapStats, vehicleMessages, cityBuildings: buildingSupplement.buildings.length, nationalAtlas: { roads: nationalAtlas.roads.length, places: nationalAtlas.places.length, adminAreas: nationalAtlas.adminAreas.length }, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ status: 'passed', state, minimapStats, selectedModels, cityBuildings: buildingSupplement.buildings.length, nationalAtlas: { roads: nationalAtlas.roads.length, places: nationalAtlas.places.length, adminAreas: nationalAtlas.adminAreas.length }, consoleErrors: errors }, null, 2));
 } finally {
   if (browser) await browser.close();
   await server.close();
