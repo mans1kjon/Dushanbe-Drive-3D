@@ -11,3 +11,8 @@
 
 - [Kloppenheim 06 Pure Sky](https://polyhaven.com/a/kloppenheim_06_puresky), Poly Haven, CC0.
 - The original archive panorama is downsampled to a 512×256 WebP equirectangular reflection map and embedded in `src/city.js`. It affects material reflections only; the game's sky background remains unchanged.
+
+## Traffic vehicle models
+
+- Five original traffic vehicle models by [Tevy](https://tevy.dev/models), licensed CC0 1.0: [delivery van](https://tevy.dev/models/delivery-van), [SUV](https://tevy.dev/models/suv), [hatchback](https://tevy.dev/models/hatchback), [estate car](https://tevy.dev/models/estate-car), and [family sedan](https://tevy.dev/models/family-sedan).
+- The source `traffic.bin` contains two LOD levels per vehicle type. The Three.js port retains the packed geometry and wheel-animation metadata.
