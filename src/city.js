@@ -1248,6 +1248,22 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
 
   // Custom landmarks are excluded from the generic building mesh, but remain
   // solid collision footprints so the player cannot drive through them.
+  // Compute the National Library centroid before building collision polygons.
+  // The same OSM area-centroid formula is used later by projectOsmRing().
+  const libraryProjectedForCollision = OSM_LANDMARKS.library.geometry.map(([lat, lon]) => projectWgs84(lat, lon));
+  let libraryTwiceArea = 0, libraryCx = 0, libraryCz = 0;
+  for (let i = 0; i < libraryProjectedForCollision.length - 1; i++) {
+    const a = libraryProjectedForCollision[i], b = libraryProjectedForCollision[i + 1];
+    const cross = a.x * b.z - b.x * a.z;
+    libraryTwiceArea += cross;
+    libraryCx += (a.x + b.x) * cross;
+    libraryCz += (a.z + b.z) * cross;
+  }
+  const libraryCenter = {
+    x: libraryCx / (3 * libraryTwiceArea),
+    z: libraryCz / (3 * libraryTwiceArea)
+  };
+
   // The library OSM outline contains a small southern forecourt overlap
   // with Tehran Street; use the actual scaled model envelope for collision
   // while retaining the full mapped outline for its shallow visual plinth.
@@ -1807,7 +1823,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
 
   // National Library: the plinth follows the 43-node OSM outline (way 528417503).
   // The model is scaled to the mapped 155 x 77 m envelope; entrance faces south.
-  const libraryCenter = projectOsmRing(OSM_LANDMARKS.library);
+  projectOsmRing(OSM_LANDMARKS.library);
   const nationalLibrary = createNationalLibrary();
   nationalLibrary.name = 'National Library of Tajikistan — OSM way 528417503';
   nationalLibrary.position.set(libraryCenter.x, 0, libraryCenter.z);
