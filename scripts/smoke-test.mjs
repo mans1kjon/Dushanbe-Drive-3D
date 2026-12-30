@@ -48,6 +48,16 @@ try {
     throw new Error('Garage did not cycle through the original vehicle models');
   }
 
+  await page.locator('#countryMapBtn').click();
+  await page.locator('#tajikistanMapOverlay').waitFor({ timeout: 30000 });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.country-map-canvas');
+    return canvas && canvas.width > 0 && canvas.height > 0;
+  }, { timeout: 15000 });
+  await page.screenshot({ path: 'artifacts/tajikistan-country-map.png' });
+  await page.locator('.country-map-close').click();
+  await page.locator('#tajikistanMapOverlay').waitFor({ state: 'detached' });
+
   await page.locator('#lightsBtn').click();
   await page.locator('#nightButton').click();
   await page.waitForTimeout(500);
