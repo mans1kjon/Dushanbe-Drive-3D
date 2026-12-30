@@ -411,9 +411,16 @@ export function initCity({ scene, car, camera, sun, toast }) {
   // Updated EcoMobility bus stops along the Ismoili Somoni corridor.
   // Each shelter sits beyond the curb, with a roof, glass screen, bench and route marker.
   const stopMetal = flat(0x34434a), stopGlass = new THREE.MeshStandardMaterial({color:0x8fb7bd,roughness:.28,metalness:.12,transparent:true,opacity:.48});
-  const stopRoof = flat(0x28794b), stopBench = flat(0x806b50), busStopPoints = [];
+  const stopRoof = flat(0x28794b), stopBench = flat(0x806b50), stopPlatform = flat(0xb8b8ad), busStopPoints = [];
   const stopBox = (parent,w,h,d,mat,x,y,z) => { const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);parent.add(o);return o; };
   const stopPole = new THREE.CylinderGeometry(.055,.07,2.5,6);
+  // Shared tactile-paving texture for the accessible boarding edge.
+  const tactileCanvas=document.createElement('canvas');tactileCanvas.width=128;tactileCanvas.height=128;
+  const tactileCtx=tactileCanvas.getContext('2d');tactileCtx.fillStyle='#d4b34e';tactileCtx.fillRect(0,0,128,128);
+  tactileCtx.fillStyle='#f2d36c';
+  for(let ty=12;ty<128;ty+=28)for(let tx=12;tx<128;tx+=28){tactileCtx.beginPath();tactileCtx.arc(tx,ty,5,0,Math.PI*2);tactileCtx.fill();}
+  const tactileTexture=new THREE.CanvasTexture(tactileCanvas);tactileTexture.colorSpace=THREE.SRGBColorSpace;
+  const tactileMaterial=new THREE.MeshBasicMaterial({map:tactileTexture});
   // Shared electronic timetable screen: route numbers and estimated arrival in minutes.
   const timetableCanvas=document.createElement('canvas');timetableCanvas.width=384;timetableCanvas.height=256;
   const timetableCtx=timetableCanvas.getContext('2d');
@@ -448,6 +455,18 @@ export function initCity({ scene, car, camera, sun, toast }) {
         for(const side of [-1,1]) {
           const x=px+nx*side*(road.w/2+3.0), z=pz+nz*side*(road.w/2+3.0);
           const shelter=new THREE.Group(); shelter.position.set(x,0,z); shelter.rotation.y=Math.atan2(dx,-dz); city.add(shelter);
+          // Raised boarding island remains on the sidewalk side of the existing curb.
+          // It adds no carriageway width and does not alter vehicle lanes or collision paths.
+          stopBox(shelter,5.7,.16,3.7,stopPlatform,0,.08,-.08);
+          const tactile=stopBox(shelter,5.25,.025,.34,tactileMaterial,0,.175,1.42);
+          tactile.material=tactileMaterial;
+          // Shallow access ramps connect both ends of the raised platform to sidewalk level.
+          for(const end of [-1,1]){
+            const ramp=stopBox(shelter,1.25,.10,1.55,stopPlatform,end*3.42,.035,-.08);
+            ramp.rotation.z=end*.055;
+          }
+          // Small raised boarding-edge marker, kept flush with the platform surface.
+          stopBox(shelter,5.25,.025,.07,flat(0xe5c65e),0,.18,1.18);
           for(const sx of [-1.8,1.8]) {
             const post=new THREE.Mesh(stopPole,stopMetal);post.position.set(sx,1.25,0);shelter.add(post);
           }
