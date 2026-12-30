@@ -509,45 +509,29 @@ function animate(now){
  requestAnimationFrame(animate);
  const dt=THREE.MathUtils.clamp((now-last)/16.67,0,2); last=now;
  if(!paused&&!media.isOpen()){
-  const direction=reverse?-1:1;
   const driveInput=(gear==='D'||gear==='R')?gas:0;
   speed=gear==='P'?0:THREE.MathUtils.clamp(speed+driveInput*.010*dt-brake*.026*dt-speed*.004*dt,0,1.25);
-  heading+=steer*speed*.018*dt*direction;
-  car.rotation.y=-heading;
-  car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(heading)*speed*1.55*dt*direction,-6.1,6.1);
-  car.position.z-=Math.cos(heading)*speed*1.55*dt*direction;
-  distance+=speed*1.55*dt*.001;
-  sun.position.z = car.position.z + 22; sun.target.position.z = car.position.z - 8; sun.target.updateMatrixWorld();
-  if(!originalPlayerModel) wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*direction;});
+  if(!originalPlayerModel) wheels.forEach(w=>{w.rotation.x-=speed*.11*dt*(reverse?-1:1);});
   cabin.visible=cameraMode!==3;
   if(cameraMode===3){
    interior.setVisible(true);
    windshield.material.opacity=.2;
-   camera.position.copy(car.localToWorld(new THREE.Vector3(0,1.78,.7)));
-   camera.lookAt(car.localToWorld(new THREE.Vector3(0,.7,-8)));
   } else {
    interior.setVisible(false);
    windshield.material.opacity=.94;
-   const offsets=[
-    new THREE.Vector3(car.position.x+Math.sin(heading)*2.2,5.7,car.position.z+12+Math.cos(heading)*2),
-    new THREE.Vector3(car.position.x,2.25,car.position.z-1.1),
-    new THREE.Vector3(car.position.x+Math.sin(heading)*5,10,car.position.z+19+Math.cos(heading)*4),
-    new THREE.Vector3(car.position.x+4.8,2.8,car.position.z+5.5)
-   ];
-   const offset=offsets[cameraMode===4?3:cameraMode];
-   camera.position.lerp(offset,.12);
-   camera.position.z=offset.z;
-   camera.lookAt(car.position.x,cameraMode===1?1.15:1.25,car.position.z-(cameraMode===1?12:6));
   }
   score+=speed*dt*.4;
  }
  document.querySelector('#speed').textContent=String(Math.round(speed*190)).padStart(3,'0');
  document.querySelector('#gear').textContent=gear;
  dash.update(now);
- miniMap.update();
  const effectiveDt=paused||media.isOpen()?0:dt;
  const drive=city.update({dt:effectiveDt,speed,steer,reverse,cameraMode});
- if(drive)({speed,heading}=drive);
+ if(drive){
+  ({speed,heading}=drive);
+  distance+=Math.abs(speed*.88*effectiveDt)*.001;
+ }
+ miniMap.update();
  if(originalPlayerModel){
   const wheelDirection=reverse?-1:1;
   const wheelDistance=speed*(drive ? .88 : 1.55)*effectiveDt*wheelDirection;
