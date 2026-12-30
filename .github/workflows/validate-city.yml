@@ -20,6 +20,11 @@ on:
         required: false
         default: false
         type: boolean
+      refresh_buildings:
+        description: 'Fetch and filter OSM building footprints across the playable city area'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: write
 jobs:
@@ -58,6 +63,36 @@ jobs:
       - name: Audit junction-split OSM traffic network
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_playable_roads == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-playable-roads]')) }}
         run: npm run audit:road-network
+      - name: Fetch OSM building outlines across playable city bounds
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_buildings == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-buildings]')) }}
+        run: npm run fetch:playable-buildings
+      - name: Build collision-filtered OSM building supplement
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_buildings == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-buildings]')) }}
+        run: npm run build:osm-building-supplement
+      - name: Commit OSM building supplement to feature branch
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-buildings]') }}
+        run: |
+          git add src/buildings/osm-building-supplement.json
+          if git diff --cached --quiet; then
+            echo "No OSM building supplement changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Add collision-filtered OSM building supplement"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+      - name: Upload OSM building data and supplement
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_buildings == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-buildings]')) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: osm-playable-building-supplement
+          path: |
+            src/buildings/osm-playable-buildings.json
+            src/buildings/osm-building-supplement.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Commit OSM road supplement to feature branch
         if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-osm-roads]') }}
         run: |
