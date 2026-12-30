@@ -12,6 +12,7 @@ import { OSM_LANDMARKS } from './landmarks/osm-landmark-geometry.js';
 import { projectWgs84 } from './geo/dushanbe-projection.js';
 import './city.css';
 import { createAsphaltMaterial } from './asphalt.js';
+import { CITY_SKY_DATA } from './sky-texture.js';
 import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehicle-models.js';
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
@@ -92,6 +93,22 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     environment.colorSpace = THREE.SRGBColorSpace;
   }
   const city = new THREE.Group(); city.position.x = OX; city.visible = false; scene.add(city);
+  // CC0 cloud panorama from the original source archive, rendered as a
+  // camera-following sky dome so the horizon remains stable across the map.
+  const skyTexture = new THREE.TextureLoader().load(CITY_SKY_DATA);
+  skyTexture.colorSpace = THREE.SRGBColorSpace;
+  skyTexture.wrapS = THREE.RepeatWrapping;
+  skyTexture.wrapT = THREE.ClampToEdgeWrapping;
+  skyTexture.anisotropy = 4;
+  const skyMaterial = new THREE.MeshBasicMaterial({
+    map: skyTexture, color: 0xffffff, side: THREE.BackSide,
+    depthWrite: false, fog: false
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1200,48,24),skyMaterial);
+  skyDome.name = 'Original archive cloud panorama sky dome';
+  skyDome.renderOrder = -1000;
+  skyDome.frustumCulled = false;
+  city.add(skyDome);
   const flat = color => new THREE.MeshStandardMaterial({ color, roughness: .9, side: THREE.DoubleSide });
   const asphalt = createAsphaltMaterial(THREE, { worldScale: .2 });
   const geometry = (pos, uv, col) => {
@@ -2071,6 +2088,8 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
 
   function drive(dt) {
     trafficBlinkClock += dt;
+    skyDome.position.set(x,0,z);
+    skyDome.rotation.y += dt * .00035;
     for (const c of cars) {
       if (!c.road || Math.hypot(c.x - x, c.z - z) > 320) {
         if (!spawn(c)) continue;
@@ -2275,6 +2294,7 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
     night = !night; nightButton.textContent = night ? 'ДЕНЬ' : 'НОЧЬ';
     const sky = night ? 0x0b1426 : day.sky;
     scene.background.setHex(sky); scene.fog.color.setHex(sky);
+    skyMaterial.color.setHex(night ? 0x35445e : 0xffffff);
     if (setEnvironmentNight) setEnvironmentNight(night);
     else scene.environmentIntensity = night ? .52 : day.environmentIntensity;
     sun.intensity = night ? .55 : day.sun; hemi.intensity = night ? 1 : day.hemi;
