@@ -494,7 +494,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     if (arm.width >= 10) {
       const gantry = new THREE.Group();
       gantry.position.set(p[0] - arm.dx * 5.8, 0, p[1] - arm.dz * 5.8);
-      gantry.rotation.y = Math.atan2(arm.dx, -arm.dz);
+      gantry.rotation.y = Math.atan2(-arm.dx, -arm.dz);
       city.add(gantry);
       const gantryMat = flat(0x465057);
       const postX = arm.width / 2 + 2.0;
