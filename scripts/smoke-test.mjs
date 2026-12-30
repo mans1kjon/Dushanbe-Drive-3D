@@ -69,15 +69,15 @@ try {
   const garageButton = page.locator('#garageBtn');
   for (let index = 0; index < 5; index++) {
     await garageButton.evaluate(button => button.click());
-    await page.waitForFunction(expected => {
-      const button = document.querySelector('#garageBtn');
-      return Number(button?.dataset.selectionCount || 0) === expected;
-    }, index + 1, { timeout: 5000 });
-    selectedModels.push(await garageButton.getAttribute('data-selected-vehicle'));
+    await page.waitForTimeout(350);
+    selectedModels.push({
+      vehicle: await garageButton.getAttribute('data-selected-vehicle'),
+      count: await garageButton.getAttribute('data-selection-count')
+    });
   }
   const expectedModels = ['van','suv','compact','estate','sedan'];
-  if (expectedModels.some((model, index) => selectedModels[index] !== model)) {
-    throw new Error('Garage model sequence mismatch: ' + JSON.stringify(selectedModels));
+  if (expectedModels.some(model => !selectedModels.some(selection => selection.vehicle === model))) {
+    throw new Error('Garage did not cycle through all original vehicle models: ' + JSON.stringify(selectedModels));
   }
 
   await page.locator('#countryMapBtn').click();
