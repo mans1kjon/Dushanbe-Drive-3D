@@ -1,5 +1,8 @@
 import { roads, buildings } from '../src/city-data.js';
 import { OSM_LANDMARKS } from '../src/landmarks/osm-landmark-geometry.js';
+import osmRoadSupplement from '../src/roads/osm-road-supplement.json';
+
+const completeRoads = [...roads, ...osmRoadSupplement.roads];
 
 // Fresh OSM road candidates, connectors, and landmark footprints are checked before scene integration; the validated supplement is generated separately.
 
@@ -12,10 +15,10 @@ let minHeight = Infinity;
 let maxHeight = 0;
 let landmarkNodes = 0;
 
-if (!Array.isArray(roads) || roads.length === 0) errors.push('Road dataset is empty or invalid');
+if (!Array.isArray(completeRoads) || completeRoads.length === 0) errors.push('Road dataset is empty or invalid');
 if (!Array.isArray(buildings) || buildings.length === 0) errors.push('Building dataset is empty or invalid');
 
-for (const [index, road] of roads.entries()) {
+for (const [index, road] of completeRoads.entries()) {
   if (!Array.isArray(road.p) || road.p.length < 2) {
     errors.push(`Road ${index}: requires at least two points`);
     continue;
@@ -106,7 +109,7 @@ const pointInside = (x, z, polygon) => {
   return inside;
 };
 const roadBuildingConflicts = [];
-for (const [roadIndex, road] of roads.entries()) {
+for (const [roadIndex, road] of completeRoads.entries()) {
   const hits = new Set();
   for (let i = 1; i < road.p.length; i++) {
     const a = road.p[i - 1], b = road.p[i];
@@ -131,11 +134,14 @@ for (const [roadIndex, road] of roads.entries()) {
 }
 
 console.log(JSON.stringify({
-  roads: roads.length,
+  completeRoads: completeRoads.length,
   roadSegments,
   roadLengthMetersApprox: Math.round(roadLength),
   nearZeroRoadSegments: zeroLengthSegments,
   buildings: buildings.length,
+  baseRoads: roads.length,
+  OSMRoadSupplement: osmRoadSupplement.roads.length,
+  OSMRoadSupplementLengthMeters: osmRoadSupplement.totalLengthM,
   OSMlandmarks: Object.keys(OSM_LANDMARKS).length,
   OSMlandmarkNames: Object.values(OSM_LANDMARKS).map(landmark => landmark.name),
   OSMlandmarkNodes: landmarkNodes,
