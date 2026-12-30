@@ -986,7 +986,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const points = p.map(([x, z]) => new THREE.Vector2(x, z));
     for (const face of THREE.ShapeUtils.triangulateShape(points, [])) for (const i of face) roof.push(p[i][0], h, p[i][1]);
     const xs = p.map(q => q[0]), zs = p.map(q => q[1]);
-    return { p, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] };
+    return { p, h, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] };
   });
   const walls = new THREE.MeshStandardMaterial({ map: windows, emissiveMap: lit, emissive: 0x000000, vertexColors: true, side: THREE.DoubleSide });
   add(geometry(wall, uv, colors), walls);
@@ -1001,6 +1001,51 @@ export function initCity({ scene, car, camera, sun, toast }) {
   for (const m of [shopMat, corniceMat]) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
   add(geometry(shops), shopMat); add(geometry(cornice), corniceMat);
   add(geometry(roof), flat(0x8d8478));
+
+  // Low-profile rooftop HVAC units and ventilation caps add depth to the
+  // mapped mid-rise blocks while remaining a pair of instanced mobile meshes.
+  const roofUnits = [], roofVents = [];
+  const footprintContains = (p, x, z) => {
+    let inside = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const a = p[i], b = p[j];
+      if ((a[1] > z) !== (b[1] > z) &&
+          x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+    }
+    return inside;
+  };
+  for (const { p, h, box } of solids) {
+    const width = box[1] - box[0], depth = box[3] - box[2];
+    if (width < 18 || depth < 13 || h < 8) continue;
+    const cx = (box[0] + box[1]) / 2, cz = (box[2] + box[3]) / 2;
+    if (!footprintContains(p, cx, cz)) continue;
+    roofUnits.push([cx, h + .55, cz]);
+    if (width > 30 && depth > 20) {
+      roofVents.push([cx + Math.min(5, width * .16), h + .75, cz - Math.min(4, depth * .14)]);
+    }
+  }
+  const roofUnitMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(2.8, 1.1, 2.0), flat(0x747b80), roofUnits.length
+  );
+  const roofVentMesh = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(.38, .48, 1.5, 8), flat(0x62696d), roofVents.length
+  );
+  const roofDummy = new THREE.Object3D();
+  roofUnits.forEach(([x, y, z], i) => {
+    roofDummy.position.set(x, y, z);
+    roofDummy.rotation.y = (i % 4) * Math.PI / 8;
+    roofDummy.updateMatrix();
+    roofUnitMesh.setMatrixAt(i, roofDummy.matrix);
+  });
+  roofVents.forEach(([x, y, z], i) => {
+    roofDummy.position.set(x, y, z);
+    roofDummy.rotation.set(0, (i % 3) * .4, 0);
+    roofDummy.updateMatrix();
+    roofVentMesh.setMatrixAt(i, roofDummy.matrix);
+  });
+  roofUnitMesh.instanceMatrix.needsUpdate = true;
+  roofVentMesh.instanceMatrix.needsUpdate = true;
+  city.add(roofUnitMesh, roofVentMesh);
 
   const blocked = (x, z) => solids.some(({ p, box }) => {
     if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) return false;
