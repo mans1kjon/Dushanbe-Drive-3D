@@ -120,7 +120,7 @@ for (const way of source.ways) {
   candidateWays.push({
     osmId:way.osm_id,name:way.name,highway:way.highway,
     widthM:widthByClass[way.highway]??7,oneway:way.oneway??null,
-    lanes:way.lanes??null,lengthM:way.length_m??null,
+    lanes:way.lanes??null,maxspeed:way.maxspeed??null,surface:way.surface??null,\n    bridge:way.bridge??null,tunnel:way.tunnel??null,layer:way.layer??null,\n    access:way.access??null,vehicle:way.vehicle??null,motorVehicle:way.motor_vehicle??null,\n    service:way.service??null,junction:way.junction??null,area:way.area??null,\n    construction:way.construction??null,lengthM:way.length_m??null,
     averageDistanceToCurrentRoadsM,
     verticesBeyond35M:samples.filter(value=>value>35).length,
     sampledVertices:samples.length,reviewTier,paths
