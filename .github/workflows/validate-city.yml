@@ -72,6 +72,11 @@ jobs:
       - name: Audit OSM building supplement
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_buildings == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-buildings]')) }}
         run: npm run audit:osm-buildings
+      - name: Re-audit complete city with refreshed OSM buildings
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.refresh_buildings == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fetch-buildings]')) }}
+        run: |
+          npm run audit:city
+          npm run build
       - name: Commit OSM building supplement to feature branch
         if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[commit-buildings]') }}
         run: |
