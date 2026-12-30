@@ -18,6 +18,9 @@ export function openTajikistanMap(data, onClose = () => {}) {
         <small>© OpenStreetMap contributors · ODbL 1.0</small>
       </footer>
     </div>`;
+  overlay.dataset.roadCount = String(data.roadCount);
+  overlay.dataset.placeCount = String(data.placeCount);
+  overlay.dataset.boundaryRings = String(data.boundary.length);
   document.body.append(overlay);
   const close = () => {
     window.removeEventListener('resize', draw);
