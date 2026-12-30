@@ -246,3 +246,13 @@ Workflow `.github/workflows/validate-city.yml` изменён: обычный pu
 - The connection remains outside the mapped 11 m carriageway and does not introduce a new road crossing, widen the road, or change vehicle routing.
 - This is a simplified game-world accessibility treatment; gradients, clear widths and tactile layout are not a certified construction design.
 - Exact surveyed terminal entrance and sidewalk levels remain unverified; inspect alignment in the running game.
+
+## 23. Geospatial QA: Bus 8 terminal placement is provisional (30.12.2026)
+
+- A coordinate comparison found a material mismatch between the local game road data and the ADB corridor schematic. The ADB Figure 8 places the eastern Bus 8 terminal at approximately 68.7865°E, 38.5829°N (schematic, not to scale).
+- Projecting that approximate point with the game's Dusti Square anchor places it around local scene coordinates (x ≈ 30 m, z ≈ 1,183 m). The current terminal model is at (-431.5 m, -818 m), beside the end of a local road segment labelled Ismoili Somoni Avenue.
+- The nearest road point in the current `src/city-data.js` dataset is approximately 261 m from the ADB schematic point; therefore the current local road segment cannot be assumed to represent the real corridor endpoint.
+- No terminal relocation was made: moving the model to the schematic point would leave it detached from the currently modelled road network. The terminal forecourt and step-free link remain visual placeholders, not geographically verified infrastructure.
+- Updated the code comment to state this limitation explicitly. The mismatch must be resolved by checking the source OSM road geometry, coordinate projection and corridor alignment before extending the terminal or claiming accurate Bus 8 route geography.
+- Reference: ADB Dushanbe Eco-Mobility ESMP, Figures 7–8 (page 85); Figure 8 is explicitly schematic and not to scale: https://www.adb.org/sites/default/files/project-documents/58427/58427-002-esamd-1179696-en.pdf
+- No vehicle routes, road widths, collision geometry, terminal mesh placement, or gameplay behavior were changed.
