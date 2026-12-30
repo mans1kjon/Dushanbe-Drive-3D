@@ -8,36 +8,114 @@ const VEHICLE_TYPES = [
   { name: 'sedan', width: 1.84, length: 4.88, halfTrack: 0.795, plate: [0.596, -2.451] }
 ];
 
-// Material IDs are retained from the packed source mesh. The final source
-// shader can be layered on later without having to decode traffic.bin again.
+// Source material IDs follow the original Babylon.js traffic shader:
+// 1 paint, 2 glazing, 3 cabin/trim, 4 tyres, 5 headlamps,
+// 6 brake lamps, 7 rear lamps, 8 indicators, 9-14 metal/interior trim.
 const MATERIALS = {
-  1: [0x263c50, 0.32, 0.48],  // painted body
-  2: [0x17394b, 0.18, 0.28],  // glazing
-  3: [0x25292d, 0.58, 0.12],  // trim / interior
-  4: [0x111315, 0.86, 0.02],  // rubber
-  5: [0xfff0c9, 0.24, 0.08],  // front lamps
-  6: [0x9f171b, 0.28, 0.06],  // brake lamps
-  7: [0x641116, 0.3, 0.04],   // rear lamps
-  8: [0xffa52b, 0.28, 0.04],  // indicators
-  9: [0x33383b, 0.5, 0.2],
-  10: [0x24282b, 0.65, 0.08],
-  11: [0x171a1d, 0.7, 0.04],
-  12: [0x777d80, 0.38, 0.55],
-  13: [0x777d80, 0.38, 0.55],
-  14: [0x1d2429, 0.62, 0.08],
-  15: [0xe9e9e2, 0.5, 0.02]
+  0: [0x252a30, 0.72, 0.08],
+  1: [0xd4d7d8, 0.27, 0.58],
+  2: [0x142334, 0.16, 0.22],
+  3: [0x30343a, 0.56, 0.12],
+  4: [0x090b0e, 0.91, 0.01],
+  5: [0xfff2d5, 0.2, 0.05],
+  6: [0xff2818, 0.24, 0.03],
+  7: [0xa90d18, 0.27, 0.04],
+  8: [0xff9b20, 0.25, 0.03],
+  9: [0x555d66, 0.31, 0.72],
+  10: [0x252b33, 0.55, 0.2],
+  11: [0x11151a, 0.67, 0.08],
+  12: [0x92999e, 0.3, 0.76],
+  13: [0x777f85, 0.36, 0.68],
+  14: [0x1a2027, 0.48, 0.28],
+  15: [0xe5e5dc, 0.42, 0.12]
 };
+const PAINT_PALETTE = [
+  0xd4d7d8, 0x353d4c, 0x174166, 0xa2a3a2,
+  0x761927, 0xe5e1d8, 0x2e353c, 0x7d8b94,
+  0x203c42, 0xb8a595, 0x181e25, 0xc4c6cf
+];
 
 function makeMaterials() {
   const materials = [];
   for (let id = 0; id <= 15; id++) {
     const [color, roughness, metalness] = MATERIALS[id] || [0x34383b, 0.7, 0.05];
-    materials.push(new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshStandardMaterial({
       color, roughness, metalness,
       side: THREE.DoubleSide
-    }));
+    });
+    if (id === 1) {
+      material.metalness = 0.58;
+      material.roughness = 0.27;
+      material.envMapIntensity = 1.25;
+    } else if (id === 2) {
+      material.color.setHex(0x172b40);
+      material.roughness = 0.14;
+      material.metalness = 0.18;
+    } else if (id === 5) {
+      material.emissive.setHex(0xffe5ae);
+      material.emissiveIntensity = 0.32;
+    } else if (id === 6 || id === 7) {
+      material.emissive.setHex(id === 6 ? 0x8e0804 : 0x420006);
+      material.emissiveIntensity = id === 6 ? 0.28 : 0.18;
+    } else if (id === 8) {
+      material.emissive.setHex(0x8d3d00);
+      material.emissiveIntensity = 0.2;
+    }
+    materials.push(material);
   }
   return materials;
+}
+
+function makePlateMesh(vehicle, routeId) {
+  const [centerY, frontZ] = vehicle.plate;
+  const geometry = new THREE.BufferGeometry();
+  const halfWidth = 0.2665, halfHeight = 0.056;
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+    -halfWidth, centerY + halfHeight, frontZ - 0.006,
+     halfWidth, centerY + halfHeight, frontZ - 0.006,
+     halfWidth, centerY - halfHeight, frontZ - 0.006,
+    -halfWidth, centerY - halfHeight, frontZ - 0.006
+  ], 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  geometry.computeVertexNormals();
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 384;
+  canvas.height = 80;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#e3e3da';
+  ctx.beginPath();
+  ctx.roundRect(3, 4, 378, 72, 5);
+  ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#131b23';
+  const letters = 'АВЕКМНОРСТУХ';
+  const serial = (routeId * 421 + 285) % 999 + 1;
+  const plateText = letters[(routeId + 3) % letters.length] +
+    String(serial).padStart(3, '0') +
+    letters[(routeId * 5 + 2) % letters.length] +
+    letters[(routeId * 7 + 1) % letters.length];
+  ctx.font = '600 48px Arial';
+  ctx.fillText(plateText, 145, 58, 245);
+  ctx.fillRect(282, 5, 3, 70);
+  ctx.font = '600 29px Arial';
+  ctx.fillText('TJ', 330, 43, 75);
+  ctx.font = 'bold 10px Arial';
+  ctx.fillText('TJ', 330, 64, 75);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const material = new THREE.MeshStandardMaterial({
+    map: texture, roughness: 0.48, metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+  const plate = new THREE.Mesh(geometry, material);
+  plate.name = `${vehicle.name}-registration-plate`;
+  plate.castShadow = false;
+  plate.receiveShadow = true;
+  plate.userData.dispose = () => { geometry.dispose(); material.dispose(); texture.dispose(); };
+  return plate;
 }
 
 function decodeLod(view, offset, vertexCount, indexCount, type, lod) {
@@ -157,7 +235,7 @@ export async function loadOriginalVehicleFleet(url = '/assets/traffic.bin') {
  * wheel vertices in the same buffer as the body. Only vertices marked with
  * axle codes 32..63 (front) and 64+ (rear) are rotated.
  */
-export function createOriginalVehicleInstance(vehicle) {
+export function createOriginalVehicleInstance(vehicle, routeId = 0) {
   if (!vehicle || !Array.isArray(vehicle.lods) || vehicle.lods.length !== 2) {
     throw new TypeError('Ожидается оригинальная модель машины с двумя LOD');
   }
@@ -165,6 +243,9 @@ export function createOriginalVehicleInstance(vehicle) {
   const group = new THREE.Group();
   group.name = `original-vehicle-${vehicle.name}`;
   const animated = [];
+  const instanceMaterials = vehicle.materials.map(material => material.clone());
+  const paintIndex = (routeId * 7 + vehicle.name.length * 3) % PAINT_PALETTE.length;
+  instanceMaterials[1].color.setHex(PAINT_PALETTE[paintIndex]);
 
   for (let lodIndex = 0; lodIndex < vehicle.lods.length; lodIndex++) {
     const source = vehicle.lods[lodIndex];
@@ -178,7 +259,9 @@ export function createOriginalVehicleInstance(vehicle) {
     const axle = geometry.getAttribute('sourceAxleCode');
     const basePositions = new Float32Array(position.array);
     const baseNormals = new Float32Array(normal.array);
-    const mesh = new THREE.Mesh(geometry, vehicle.materials);
+    position.setUsage(THREE.DynamicDrawUsage);
+    normal.setUsage(THREE.DynamicDrawUsage);
+    const mesh = new THREE.Mesh(geometry, instanceMaterials);
     mesh.name = `${vehicle.name}-lod-${lodIndex}`;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -237,11 +320,13 @@ export function createOriginalVehicleInstance(vehicle) {
       }
       position.needsUpdate = true;
       normal.needsUpdate = true;
-      data.position.array && data.position.setUsage(THREE.DynamicDrawUsage);
-      data.normal.array && data.normal.setUsage(THREE.DynamicDrawUsage);
     }
   };
 
+  const plate = makePlateMesh(vehicle, routeId);
+  group.add(plate);
+  group.userData.paintColor = PAINT_PALETTE[paintIndex];
+  group.userData.routeId = routeId;
   group.userData.vehicleType = vehicle.name;
   group.userData.dimensions = {
     width: vehicle.width,
@@ -249,5 +334,12 @@ export function createOriginalVehicleInstance(vehicle) {
     halfTrack: vehicle.halfTrack
   };
   group.userData.wheelRadius = vehicle.wheelRadius;
+  group.userData.dispose = () => {
+    group.traverse(object => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.userData.dispose) object.userData.dispose();
+    });
+    instanceMaterials.forEach(material => material.dispose());
+  };
   return group;
 }
