@@ -156,6 +156,9 @@ const output={
   sourceWayCount:raw.way_count,
   acceptedBuildingCount:outputBuildings.length,
   totalFootprintAreaM2:totalArea,
+  taggedFacadeCount:outputBuildings.filter(item=>item.facadeColor||item.facadeMaterial).length,
+  taggedRoofCount:outputBuildings.filter(item=>item.roofColor||item.roofMaterial||item.roofShape).length,
+  gabledRoofCount:outputBuildings.filter(item=>item.roofShape==='gabled').length,
   filtered:{invalid,tooSmall,roadConflicts,baseDuplicates,overlaps,excludedType},
   buildings:outputBuildings
 };
