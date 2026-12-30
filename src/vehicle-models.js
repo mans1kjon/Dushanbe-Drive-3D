@@ -123,6 +123,61 @@ function makePlateMesh(vehicle, routeId) {
   return plate;
 }
 
+// Restore small supplemental panels omitted from the packed source shells.
+// The source fleet adds these per LOD to close rear glazing, mirror seams,
+// and sedan rear-light details. Geometry remains part of the same draw mesh.
+function supplementalPanels(lod) {
+  const panels = [];
+  const panel = (id, a, b, c, d, normal = [0, 0, -1]) =>
+    panels.push({ id, points: [a, b, c, d], normal });
+
+  if (lod >= 6) {
+    const [outside, cy, cz] = [
+      [1.02, 1.16, .52], [.966, 1.05, .48], [.99, 1.04, .47], [1, 1.04, .745]
+    ][lod - 6];
+    for (const side of [-1, 1]) {
+      const x = side * outside;
+      panel(3, [side * .72, cy - .077, cz], [x, cy - .014, cz],
+        [x, cy + .022, cz], [side * .72, cy - .032, cz]);
+    }
+    const [a, b, y, z, t, u] = [
+      [.695, .611, 1.179, .783, 1.534, .235],
+      [.651, .588, 1.09, .711, 1.345, .261],
+      [.672, .615, 1.08, .717, 1.365, .174],
+      [.621, .555, 1.054, .866, 1.322, .297]
+    ][lod - 6];
+    panel(2, [-a, y, z], [a, y, z], [b, t, u], [-b, t, u], [0, (z - u) / (t - y), 1]);
+  }
+
+  if (lod === 5) {
+    for (const x of [-.008, -.81, .81]) {
+      panel(14, [x, .77, -2.935], [x + .013, .77, -2.935],
+        [x + .013, 2.38, -2.932], [x, 2.38, -2.932]);
+    }
+    panel(14, [-.39, 1.26, -2.944], [-.15, 1.26, -2.944],
+      [-.15, 1.323, -2.944], [-.39, 1.323, -2.944]);
+  }
+
+  if (lod === 6 || lod === 8 || lod === 9) {
+    const [a, b, y, z, t, u, slope] = lod === 6
+      ? [.619, .553, 1.238, -2.246, 1.5, -2.124, .45]
+      : lod === 8
+        ? [.577, .532, 1.055, -2.30, 1.336, -2.251, .15]
+        : [.582, .523, 1.116, -1.714, 1.348, -1.053, 2.85];
+    panel(2, [-a, y, z], [a, y, z], [b, t, u], [-b, t, u], [0, slope, -1]);
+  }
+
+  if (lod === 9) {
+    for (const side of [-1, 1]) {
+      for (const [x, z, r, k] of [[.46, 2.374, .708, 2.346], [.708, 2.346, .84, 2.284]]) {
+        panel(5, [side * x, .735, z], [side * r, .735, k],
+          [side * r, .759, k], [side * x, .759, z], [0, 0, 1]);
+      }
+    }
+  }
+  return panels;
+}
+
 function decodeLod(view, offset, vertexCount, indexCount, type, lod) {
   const vertexBytes = vertexCount * 12;
   if (offset + vertexBytes + indexCount * 2 > view.byteLength) {
@@ -153,7 +208,32 @@ function decodeLod(view, offset, vertexCount, indexCount, type, lod) {
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('sourceMaterialId', new THREE.BufferAttribute(materialIds, 1));
   geometry.setAttribute('sourceAxleCode', new THREE.BufferAttribute(axleCodes, 1));
-  geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(indices), 1));
+  const panels = supplementalPanels(lod);
+  const baseIndexCount = indices.length;
+  if (panels.length) {
+    const extraPositions = new Float32Array(panels.length * 12);
+    const extraNormals = new Float32Array(panels.length * 12);
+    const extraIndices = new Uint16Array(panels.length * 6);
+    panels.forEach(({ points, normal }, panelIndex) => {
+      for (let corner = 0; corner < 4; corner++) {
+        extraPositions.set(points[corner], panelIndex * 12 + corner * 3);
+        extraNormals.set(normal, panelIndex * 12 + corner * 3);
+      }
+      const vertex = vertexCount + panelIndex * 4;
+      extraIndices.set([vertex, vertex + 1, vertex + 2, vertex, vertex + 2, vertex + 3], panelIndex * 6);
+    });
+    const mergedPositions = new Float32Array(positions.length + extraPositions.length);
+    mergedPositions.set(positions); mergedPositions.set(extraPositions, positions.length);
+    const mergedNormals = new Float32Array(normals.length + extraNormals.length);
+    mergedNormals.set(normals); mergedNormals.set(extraNormals, normals.length);
+    geometry.setAttribute('position', new THREE.BufferAttribute(mergedPositions, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(mergedNormals, 3));
+    const mergedIndices = new Uint16Array(indices.length + extraIndices.length);
+    mergedIndices.set(indices); mergedIndices.set(extraIndices, indices.length);
+    geometry.setIndex(new THREE.BufferAttribute(mergedIndices, 1));
+  } else {
+    geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(indices), 1));
+  }
 
   // Every source triangle uses one material ID. Group consecutive triangles
   // by that ID while retaining the original indexed vertex data.
@@ -168,6 +248,7 @@ function decodeLod(view, offset, vertexCount, indexCount, type, lod) {
     }
   }
   if (indexCount) geometry.addGroup(groupStart, indexCount - groupStart, activeId);
+  panels.forEach((entry, panelIndex) => geometry.addGroup(baseIndexCount + panelIndex * 6, 6, entry.id));
 
   geometry.computeBoundingSphere();
   return {
