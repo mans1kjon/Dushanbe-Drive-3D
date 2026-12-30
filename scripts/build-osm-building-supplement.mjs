@@ -8,6 +8,7 @@ const roadSupplement = JSON.parse(readFileSync(new URL('../src/roads/osm-road-su
 // Keep the generated footprint layer separate until its collision audit passes.
 // Duplicate detection uses the same vertex-average centroid as the audit script.
 // Include the newly surveyed Rudaki Park perimeter in protected landmark exclusions.
+// Preserve the complete park outline as a no-building zone in the refreshed city layer.
 const outputPath = new URL('../src/buildings/osm-building-supplement.json', import.meta.url);
 const roads = [...mappedRoads, ...(roadSupplement.roads || [])];
 const landmarks = Object.values(OSM_LANDMARKS).map(item => item.geometry.map(([lat,lon]) => {
