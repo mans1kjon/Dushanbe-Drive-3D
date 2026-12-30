@@ -4,6 +4,12 @@ on:
     branches:
       - feature/dushanbe-landmarks-and-city-detail
   workflow_dispatch:
+    inputs:
+      refresh_osm:
+        description: 'Fetch fresh OSM landmark and park geometry (requires Overpass availability)'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -16,9 +22,11 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
-      - name: Fetch verified OSM landmark outlines
+      - name: Refresh OSM landmark outlines (manual opt-in)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true }}
         run: npm run fetch:landmarks
       - name: Upload landmark geometry artifact
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_osm == true }}
         uses: actions/upload-artifact@v4
         with:
           name: dushanbe-landmark-osm-geometry
