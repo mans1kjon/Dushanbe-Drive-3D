@@ -6,8 +6,10 @@
  * approximate QA anchors only; they must not be used to invent road geometry.
  * © OpenStreetMap contributors, ODbL 1.0.
  */
+import { readFileSync } from 'node:fs';
 import { roads } from '../src/city-data.js';
 import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
+const osmCorridor = JSON.parse(readFileSync(new URL('../src/roads/osm-somoni-avenue.json', import.meta.url), 'utf8'));
 const corridor = {
   west: { lat: 38.5829, lon: 68.7060 },
   east: { lat: 38.5829, lon: 68.7865 }
@@ -38,6 +40,30 @@ const nearest = target => {
     nearestRoadDistanceM: Number(best.distance.toFixed(1)), nearestRoad: best.road };
 };
 const namedSomoni = roads.filter(road => /Исмоили Сомонӣ|Ismoil.*Somoni/i.test(road.n));
+
+const osmPoints = (osmCorridor.ways ?? []).flatMap(way =>
+  (way.geometry ?? []).map(point => projectWgs84(point.lat, point.lon))
+);
+const osmBounds = osmPoints.length ? {
+  minX: Math.min(...osmPoints.map(point => point.x)),
+  maxX: Math.max(...osmPoints.map(point => point.x)),
+  minZ: Math.min(...osmPoints.map(point => point.z)),
+  maxZ: Math.max(...osmPoints.map(point => point.z))
+} : null;
+const osmVertexDistances = osmPoints.map(point => nearest(point).nearestRoadDistanceM);
+const osmNearest = osmPoints.length ? Math.min(...osmVertexDistances) : null;
+const osmCoverage = {
+  sourceWayCount: osmCorridor.ways?.length ?? 0,
+  sourceMappedLengthM: osmCorridor.summary?.total_mapped_length_m ?? null,
+  projectedVertexCount: osmPoints.length,
+  projectedBoundsMeters: osmBounds && Object.fromEntries(
+    Object.entries(osmBounds).map(([key, value]) => [key, Number(value.toFixed(1))])
+  ),
+  nearestExistingCityRoadDistanceM: osmNearest == null ? null : Number(osmNearest.toFixed(1)),
+  verticesWithin100MOfCityRoadNetwork: osmVertexDistances.filter(distance => distance <= 100).length,
+  verticesOutside100MOfCityRoadNetwork: osmVertexDistances.filter(distance => distance > 100).length,
+  interpretation: 'OSM vertices are projected with the shared WGS84 transform and compared with the current playable city-road graph; diagnostic only, no geometry is relocated or integrated.'
+};
 // Build a topology-only graph for named Somoni road segments. Endpoints within
 // 3 m are treated as connected for QA; this does not modify or invent road geometry.
 const endpointToleranceM = 3;
@@ -103,6 +129,7 @@ const result = {
       : 'outside-local-road-network',
     anchors: anchorCoverage
   },
+  osmToCityNetwork: osmCoverage,
   source: 'ADB ESMP Figure 8, schematic/not to scale; endpoint coordinates are approximate',
   roadSegments: roads.length,
   localRoadBoundsMeters: Object.fromEntries(Object.entries(bounds).map(([k,v]) => [k, Number(v.toFixed(1))])),
