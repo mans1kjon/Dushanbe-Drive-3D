@@ -127,6 +127,39 @@ for (const way of source.ways) {
     sampledVertices:samples.length,reviewTier,paths
   });
 }
+// Enrich each review candidate with shared OSM-node connectivity and endpoint
+// proximity. These remain diagnostics; shared nodes do not prove an at-grade junction.
+const osmNodeWayIds = new Map();
+for (const entry of topologySourceWays) {
+  for (const nodeId of new Set(entry.nodeIds)) {
+    if (!osmNodeWayIds.has(nodeId)) osmNodeWayIds.set(nodeId, new Set());
+    osmNodeWayIds.get(nodeId).add(entry.wayId);
+  }
+}
+for (const candidate of candidateWays) {
+  const sourceWay = source.ways.find(way => way.osm_id === candidate.osmId);
+  const candidateNodeIds = sourceWay && Array.isArray(sourceWay.node_ids) && sourceWay.node_ids.length === sourceWay.geometry.length
+    ? sourceWay.geometry.flatMap((point, index) => {
+        const projected = projectWgs84(point.lat, point.lon);
+        return projected.x >= bounds.minX && projected.x <= bounds.maxX && projected.z >= bounds.minZ && projected.z <= bounds.maxZ
+          ? [sourceWay.node_ids[index]] : [];
+      })
+    : [];
+  const connectedWayIds = new Set();
+  for (const nodeId of new Set(candidateNodeIds)) {
+    for (const wayId of osmNodeWayIds.get(nodeId) ?? []) {
+      if (wayId !== candidate.osmId) connectedWayIds.add(wayId);
+    }
+  }
+  const endpoints = candidate.paths.flatMap(path => [path[0], path.at(-1)]);
+  const endpointChecks = endpoints.map(([x,z]) => nearestRoadDistance({x,z}));
+  candidate.sharedOsmNodeCount = candidateNodeIds.filter((nodeId, index, ids) =>
+    ids.indexOf(nodeId) === index && (osmNodeWayIds.get(nodeId)?.size ?? 0) > 1
+  ).length;
+  candidate.connectedOsmWayIds = [...connectedWayIds].sort((a,b)=>a-b);
+  candidate.endpointNearestGameRoadDistanceM = endpointChecks.map(item=>Number(item.distance.toFixed(1)));
+  candidate.endpointNearestGameRoadNames = endpointChecks.map(item=>item.name);
+}
 const tierRank = tier => tier.startsWith('A') ? 0 : tier.startsWith('B') ? 1 : 2;
 candidateWays.sort((a,b)=>tierRank(a.reviewTier)-tierRank(b.reviewTier) || a.averageDistanceToCurrentRoadsM-b.averageDistanceToCurrentRoadsM);
 const candidateOutput={
