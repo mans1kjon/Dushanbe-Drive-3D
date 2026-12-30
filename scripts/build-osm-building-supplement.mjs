@@ -25,15 +25,10 @@ const areaOf = p => {
   for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];area+=a[0]*b[1]-b[0]*a[1];}
   return Math.abs(area)*.5;
 };
-const centroidOf = p => {
-  let twice=0,x=0,z=0;
-  for(let i=0;i<p.length;i++){
-    const a=p[i],b=p[(i+1)%p.length],cross=a[0]*b[1]-b[0]*a[1];
-    twice+=cross;x+=(a[0]+b[0])*cross;z+=(a[1]+b[1])*cross;
-  }
-  if(Math.abs(twice)<1e-6) return [p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];
-  return [x/(3*twice),z/(3*twice)];
-};
+const centroidOf = p => [
+  p.reduce((sum,point)=>sum+point[0],0)/p.length,
+  p.reduce((sum,point)=>sum+point[1],0)/p.length
+];
 const boundsOf = p => {
   const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);
   return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)];
