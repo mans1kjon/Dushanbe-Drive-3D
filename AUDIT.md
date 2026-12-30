@@ -264,3 +264,5 @@ Workflow `.github/workflows/validate-city.yml` изменён: обычный pu
 - ADB Figure 8 is explicitly schematic and not to scale. Its coordinates are QA anchors only; the script does not generate road geometry or move the terminal based on the schematic.
 - This is a diagnostic guardrail, not a claim that the 7 km corridor is mapped. The current road dataset needs a verified OSM corridor extract before the bus-priority corridor and terminal can be accurately integrated.
 - No game geometry, vehicle routing, road widths, collisions or terminal placement changed.
+
+<!-- fetch-corridor -->
