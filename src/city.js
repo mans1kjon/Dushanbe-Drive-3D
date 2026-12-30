@@ -1636,8 +1636,27 @@ export function initCity({ scene, car, camera, sun, toast }) {
         c.t = 0; c.i += c.dir;
         if (c.i + c.dir < 0 || c.i + c.dir >= c.road.p.length) {
           const options = ends.get(key(c.road.p[c.i])).filter(o => o.road !== c.road);
-          if (options.length) { const next = options[Math.floor(Math.random() * options.length)]; c.road = next.road; c.dir = next.dir; c.i = next.dir === 1 ? 0 : next.road.p.length - 1; }
-          else c.dir = -c.dir;
+          if (options.length) {
+            // Continue through the junction along the most natural direction.
+            // This avoids random sharp turns and keeps traffic on connected streets.
+            const end = c.road.p[c.i];
+            const previous = c.road.p[c.i - c.dir];
+            const inX = end[0] - previous[0], inZ = end[1] - previous[1];
+            const inLen = Math.hypot(inX, inZ) || 1;
+            let next = options[0], bestScore = -Infinity;
+            for (const option of options) {
+              const nextIndex = option.dir === 1 ? 1 : option.road.p.length - 2;
+              const target = option.road.p[nextIndex];
+              const outX = target[0] - end[0], outZ = target[1] - end[1];
+              const outLen = Math.hypot(outX, outZ) || 1;
+              let score = (inX * outX + inZ * outZ) / (inLen * outLen);
+              // Buses should remain on the designated Somoni corridor when it connects.
+              if (c.isBus && option.road.n.includes('Исмоили Сомонӣ')) score += .12;
+              if (score > bestScore) { bestScore = score; next = option; }
+            }
+            c.road = next.road; c.dir = next.dir;
+            c.i = next.dir === 1 ? 0 : next.road.p.length - 1;
+          } else c.dir = -c.dir;
         }
       }
     }
