@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { roads } from '../src/city-data.js';
+import { roads, buildings } from '../src/city-data.js';
 import { projectWgs84 } from '../src/geo/dushanbe-projection.js';
 
 const source = JSON.parse(readFileSync(new URL('../src/roads/osm-playable-city.json', import.meta.url), 'utf8'));
@@ -216,6 +216,54 @@ for (const candidate of candidateWays) {
       ? 'one endpoint near; inspect continuity'
       : 'manual geometry review';
 }
+// Flag candidate alignments that pass through existing building footprints.
+const buildingFootprints = buildings.map((building, index) => {
+  const xs = building.p.map(point => point[0]);
+  const zs = building.p.map(point => point[1]);
+  return {
+    index,
+    polygon: building.p,
+    box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+  };
+});
+const insideFootprint = (x, z, polygon) => {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i], b = polygon[j];
+    if ((a[1] > z) !== (b[1] > z) &&
+        x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+};
+for (const candidate of candidateWays) {
+  const conflicts = new Set();
+  let testedSamples = 0;
+  for (const path of candidate.paths) {
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const steps = Math.max(1, Math.ceil(length / 3));
+      for (let step = 0; step <= steps; step++) {
+        const t = step / steps;
+        const x = a[0] + (b[0] - a[0]) * t;
+        const z = a[1] + (b[1] - a[1]) * t;
+        testedSamples++;
+        for (const building of buildingFootprints) {
+          const [minX, maxX, minZ, maxZ] = building.box;
+          if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+          if (insideFootprint(x, z, building.polygon)) conflicts.add(building.index);
+        }
+      }
+    }
+  }
+  candidate.buildingConflictIndices = [...conflicts].sort((a, b) => a - b);
+  candidate.buildingFootprintConflicts = conflicts.size;
+  candidate.buildingConflictSamples = testedSamples;
+  candidate.geometryReviewClass = conflicts.size
+    ? 'intersects mapped building footprint; do not integrate without correction'
+    : 'no sampled building-footprint overlap; still requires topology review';
+}
+
 const tierRank = tier => tier.startsWith('A') ? 0 : tier.startsWith('B') ? 1 : 2;
 candidateWays.sort((a,b)=>tierRank(a.reviewTier)-tierRank(b.reviewTier) || a.averageDistanceToCurrentRoadsM-b.averageDistanceToCurrentRoadsM);
 const candidateOutput={
@@ -273,6 +321,8 @@ const result = {
     connectivityMethod: 'shared OSM node IDs within playable bounds; ways without in-bounds nodes excluded'
   },
   unmatchedMajorRoadCandidates:candidateWays.length,
+  buildingFootprintConflictCandidates:candidateWays.filter(candidate=>candidate.buildingFootprintConflicts > 0).length,
+  buildingFootprintConflictCount:candidateWays.reduce((sum,candidate)=>sum+candidate.buildingFootprintConflicts,0),
   nearestExamples:nearestExamples.map(item=>({
     osmWayId:item.osmWayId,osmName:item.osmName,
     nearestGameRoad:item.nearestGameRoad,distanceM:item.distanceM
