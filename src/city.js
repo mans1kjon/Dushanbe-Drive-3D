@@ -12,9 +12,11 @@ import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehic
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 // Merge the mapped base network with collision-audited OSM additions.
-const cityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
+const baseCityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
 
 export function initCity({ scene, car, camera, sun, toast }) {
+  // Keep per-scene road edits local so reinitializing the city cannot duplicate access roads.
+  const cityRoads = [...baseCityRoads];
   // Split the eastbound Somoni carriageway at the Kokhi Navruz access junction.
   const somoniAccessIndex = cityRoads.findIndex(road => road.osmId === 23350911);
   if (somoniAccessIndex >= 0) {
