@@ -75,6 +75,23 @@ try {
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'artifacts/dushanbe-drive-mobile.png' });
 
+  const minimapStats = await page.evaluate(() => {
+    const canvas = document.querySelector('#miniMapCanvas');
+    if (!canvas) return { roadPixels: 0, trafficPixels: 0 };
+    const context = canvas.getContext('2d');
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let roadPixels = 0, trafficPixels = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      if (r > 55 && g > 60 && b > 65 && Math.abs(r - g) < 45) roadPixels++;
+      if (r > 150 && g > 85 && b < 145 || b > 145 && g > 95 && r < 135) trafficPixels++;
+    }
+    return { roadPixels, trafficPixels };
+  });
+  if (minimapStats.roadPixels < 10 || minimapStats.trafficPixels < 1) {
+    throw new Error('Live minimap did not render the city road network and traffic markers: ' + JSON.stringify(minimapStats));
+  }
+
   const state = await page.evaluate(() => ({
     canvas: !!document.querySelector('#game canvas'),
     minimap: !!document.querySelector('#miniMapCanvas') && document.querySelector('#miniMapCanvas').width > 0,
@@ -88,7 +105,7 @@ try {
     throw new Error('One or more game UI components are missing: ' + JSON.stringify(state));
   }
   if (errors.length) throw new Error('Browser runtime errors:\n' + errors.join('\n'));
-  console.log(JSON.stringify({ status: 'passed', state, vehicleMessages, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ status: 'passed', state, minimapStats, vehicleMessages, consoleErrors: errors }, null, 2));
 } finally {
   if (browser) await browser.close();
   await server.close();
