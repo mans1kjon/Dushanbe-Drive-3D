@@ -16,6 +16,7 @@ export function openTajikistanMap(data, onClose = () => {}) {
         <span><i class="map-line primary"></i> Основные дороги</span>
         <span><i class="map-line local"></i> Местные дороги</span>
         <span><i class="map-line admin"></i> Границы областей и районов</span>
+        <small class="country-map-stats">${Number(data.roadCount || 0).toLocaleString('ru-RU')} дорог · ${Number(data.placeCount || 0).toLocaleString('ru-RU')} населённых пунктов · ${Number(data.adminAreaCount || 0)} границ</small>
         <small>© OpenStreetMap contributors · ODbL 1.0</small>
       </footer>
     </div>`;
