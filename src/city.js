@@ -1711,6 +1711,10 @@ export function initCity({ scene, car, camera, sun, toast }) {
           if (other === c || !other.mesh.visible || !other.road) return false;
           const distance = Math.hypot(other.x - nextPoint[0], other.z - nextPoint[1]);
           if (distance >= 13) return false;
+          // A vehicle inside the 6 m core has already entered the junction.
+          // It owns the crossing until it clears, even if another car is closer
+          // to the node while waiting at its stop line.
+          if (distance < 6) return true;
           const ownDistance = Math.hypot(c.x - nextPoint[0], c.z - nextPoint[1]);
           if (distance < ownDistance - 1) return true;
           return Math.abs(distance - ownDistance) <= 1 &&
