@@ -1085,8 +1085,13 @@ export function initCity({ scene, car, camera, sun, toast }) {
   });
   const palette = [0xd9c7a8, 0xd8b7a0, 0xe4dccb, 0xc4cccc, 0xd2bd8f].map(c => new THREE.Color(c));
   const wall = [], uv = [], colors = [], roof = [];
-  const solids = cityBuildings.map(({ h, p }, n) => {
-    const c = palette[n % palette.length];
+  const solids = cityBuildings.map(({ h, p, kind }, n) => {
+    // Give OSM-tagged building classes coherent facade palettes while keeping
+    // the existing mapped core's varied neutral colors.
+    const paletteIndex = ['industrial','warehouse','garage'].includes(kind) ? 3
+      : ['commercial','office','retail','hotel'].includes(kind) ? 2
+      : kind === 'apartments' ? 0 : n % palette.length;
+    const c = palette[paletteIndex];
     p.forEach(([x, z], i) => {
       const [a, b] = p[(i + 1) % p.length], u = Math.hypot(a - x, b - z) / 12.8, v = h / 12.8;
       wall.push(x, 0, z, a, 0, b, a, h, b, x, 0, z, a, h, b, x, h, z);
@@ -1096,7 +1101,7 @@ export function initCity({ scene, car, camera, sun, toast }) {
     const points = p.map(([x, z]) => new THREE.Vector2(x, z));
     for (const face of THREE.ShapeUtils.triangulateShape(points, [])) for (const i of face) roof.push(p[i][0], h, p[i][1]);
     const xs = p.map(q => q[0]), zs = p.map(q => q[1]);
-    return { p, h, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] };
+    return { p, h, kind, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] };
   });
   const walls = new THREE.MeshStandardMaterial({ map: windows, emissiveMap: lit, emissive: 0x000000, vertexColors: true, side: THREE.DoubleSide });
   add(geometry(wall, uv, colors), walls);
