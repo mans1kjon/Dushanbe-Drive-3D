@@ -473,6 +473,10 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
     instanceMaterials[7].emissiveIntensity = enabled ? 0.72 : 0.12;
   };
 
+  group.setPaintColor = (color) => {
+    if (instanceMaterials[1]) instanceMaterials[1].color.set(color);
+  };
+
   group.setHeadlights = (enabled) => {
     const on = !!enabled;
     instanceMaterials[5].emissive.setHex(on ? 0xffe4a8 : 0xffe5ae);
