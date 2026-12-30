@@ -79,7 +79,7 @@ const candidateOutput={
   sourceTimestamp:source.overpass_timestamp,
   note:'Unmatched major and residential OSM road candidates, clipped to current player bounds. Review geometry and topology before integration.',
   candidateCount:candidateWays.length,
-  candidates:candidateWays.slice(0,120)
+  candidates:candidateWays
 };
 const roadsDirectory=new URL('../src/roads/',import.meta.url);
 await mkdir(roadsDirectory,{recursive:true});
