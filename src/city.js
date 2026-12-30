@@ -1178,10 +1178,10 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   // with Tehran Street; use the actual scaled model envelope for collision
   // while retaining the full mapped outline for its shallow visual plinth.
   const libraryCollisionPolygon = [
-    [libraryCenter.x-78,libraryCenter.z-18],
-    [libraryCenter.x+78,libraryCenter.z-18],
-    [libraryCenter.x+78,libraryCenter.z+18],
-    [libraryCenter.x-78,libraryCenter.z+18]
+    [libraryCenter.x-78,libraryCenter.z-23],
+    [libraryCenter.x+78,libraryCenter.z-23],
+    [libraryCenter.x+78,libraryCenter.z+23],
+    [libraryCenter.x-78,libraryCenter.z+23]
   ];
   const customLandmarkPolygons = [
     nationalMuseumFootprint?.p,
