@@ -381,7 +381,14 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
   group.scale.x = Math.max(1.94, vehicle.width) / vehicle.width;
   const animated = [];
   const lodMeshes = [];
-  const instanceMaterials = vehicle.materials.map(material => material.clone());
+  const dynamicMaterialIndices = [1, 5, 6, 7, 16, 17];
+  const instanceMaterials = vehicle.materials.slice();
+  for (const index of dynamicMaterialIndices) {
+    if (vehicle.materials[index]) instanceMaterials[index] = vehicle.materials[index].clone();
+  }
+  const dynamicMaterials = dynamicMaterialIndices
+    .map(index => instanceMaterials[index])
+    .filter(Boolean);
   const fleetTypeIndex = routeId % VEHICLE_TYPES.length;
   const paintIndex = (routeId * 7 + fleetTypeIndex * 3) % PAINT_PALETTE.length;
   instanceMaterials[1].color.setHex(PAINT_PALETTE[paintIndex]);
@@ -519,7 +526,7 @@ export function createOriginalVehicleInstance(vehicle, routeId = 0) {
       if (object.geometry) object.geometry.dispose();
       if (object.userData.dispose) object.userData.dispose();
     });
-    instanceMaterials.forEach(material => material.dispose());
+    dynamicMaterials.forEach(material => material.dispose());
   };
   return group;
 }
