@@ -36,6 +36,15 @@ export function createHyattRegency(footprint) {
   wallGeo.computeVertexNormals();
   const tower=new THREE.Mesh(wallGeo,glass);tower.castShadow=true;tower.receiveShadow=true;group.add(tower);
 
+  const roofContour=local.map(([x,z])=>new THREE.Vector2(x,-z));
+  const roofTriangles=THREE.ShapeUtils.triangulateShape(roofContour,[]);
+  const roofPositions=[];
+  for(const face of roofTriangles)for(const index of face)roofPositions.push(local[index][0],height,local[index][1]);
+  const roofGeo=new THREE.BufferGeometry();
+  roofGeo.setAttribute('position',new THREE.Float32BufferAttribute(roofPositions,3));
+  roofGeo.computeVertexNormals();
+  const roofMesh=new THREE.Mesh(roofGeo,pale);roofMesh.receiveShadow=true;group.add(roofMesh);
+
   const box=(w,h,d,material,x,y,z,rotation=0)=>{
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
     mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;
