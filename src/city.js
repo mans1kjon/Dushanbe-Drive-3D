@@ -2054,9 +2054,13 @@ export function initCity({ scene, car, camera, sun, toast, setEnvironmentNight }
   // Upgrade passenger traffic to the original packed Babylon.js fleet when the
   // source asset is present. Keep the procedural fallback until it loads.
   loadOriginalVehicleFleet('/assets/traffic.bin').then(fleet => {
+    // Keep every original fleet type in circulation, with a passenger-car
+    // weighted mix rather than an artificial one-fifth share for delivery vans.
+    const cityFleetMix = [4,4,4,4,4,4,4,4,4,4,2,2,2,2,2,1,1,1,3,0];
     cars.forEach(c => {
       if (c.isBus) return; // retain the dedicated city-bus model
-      const vehicle = fleet[c.routeId % fleet.length];
+      const mixIndex = Math.abs(Math.trunc(c.routeId)) % cityFleetMix.length;
+      const vehicle = fleet[cityFleetMix[mixIndex]] || fleet[0];
       const original = createOriginalVehicleInstance(vehicle, c.routeId);
       for (const child of [...c.mesh.children]) {
         c.mesh.remove(child);
