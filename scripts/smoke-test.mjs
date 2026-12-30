@@ -60,6 +60,11 @@ try {
       '\\nPage errors:\\n' + errors.join('\\n'));
   }
 
+  await page.waitForFunction(() => document.querySelector('#garageBtn')?.dataset.ready === 'true', null, { timeout: 15000 });
+  const availableModels = await page.locator('#garageBtn').getAttribute('data-vehicle-types');
+  if (availableModels !== 'van,suv,compact,estate,sedan') {
+    throw new Error('Original garage fleet is incomplete: ' + availableModels);
+  }
   const selectedModels = [];
   const garageButton = page.locator('#garageBtn');
   for (let index = 0; index < 5; index++) {
