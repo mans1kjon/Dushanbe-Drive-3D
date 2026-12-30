@@ -991,6 +991,9 @@ export function initCity({ scene, car, camera, sun, toast }) {
   const rudakiPark = new THREE.Group();
   // Source coordinate 38.5763528, 68.7836056; projected from the Dusti Square anchor.
   rudakiPark.position.set(-222.3, 0, 454.1);
+  // The park's principal axis runs east–west toward the Palace of Nations.
+  // Rotate the fountain-to-monument sequence so its approach faces west.
+  rudakiPark.rotation.y = Math.PI / 2;
   city.add(rudakiPark);
   const rpMat = color => new THREE.MeshStandardMaterial({ color, roughness: .82, side: THREE.DoubleSide });
   const rpStone = rpMat(0xc9b99d), rpPaving = rpMat(0xb5a78f), rpDark = rpMat(0x695a48);
