@@ -11,3 +11,5 @@ The tagged fetch workflow also runs `npm run audit:playable-roads` and uploads t
 The latest workflow also reports nearest-distance percentiles between OSM road vertices and the existing playable road graph.
 
 The alignment audit exports a second artifact containing OSM road sections that are likely missing from the current game road graph. It is for review only and is not automatically added to gameplay.
+
+All qualifying candidate ways are retained in the review artifact; no top-N truncation is applied.
