@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { roads as mappedRoads, buildings } from './city-data.js';
 import osmRoadSupplement from './roads/osm-road-supplement.json';
-import osmRoadSupplement from './roads/osm-road-supplement.json';
 import { createNationalLibrary } from './landmarks/national-library.js';
 import { createPalaceOfNations } from './landmarks/palace-of-nations.js';
 import { createKokhiNavruz } from './landmarks/kokhi-navruz.js';
@@ -13,25 +12,24 @@ import { loadOriginalVehicleFleet, createOriginalVehicleInstance } from './vehic
 
 const OX = 5000; // the city lives far from the boulevard, hidden by fog
 // Merge the mapped base network with collision-audited OSM additions.
-const cityRoads = [...roads, ...osmRoadSupplement.roads];
+const cityRoads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
 
 export function initCity({ scene, car, camera, sun, toast }) {
-  const roads = [...mappedRoads, ...(osmRoadSupplement.roads || [])];
   // Split the eastbound Somoni carriageway at the Kokhi Navruz access junction.
-  const somoniAccessIndex = roads.findIndex(road => road.osmId === 23350911);
+  const somoniAccessIndex = cityRoads.findIndex(road => road.osmId === 23350911);
   if (somoniAccessIndex >= 0) {
-    const somoni = roads[somoniAccessIndex];
+    const somoni = cityRoads[somoniAccessIndex];
     const splitIndex = somoni.p.findIndex(point =>
       Math.hypot(point[0] + 1576.1, point[1] - 1265.9) < 1.5
     );
     if (splitIndex > 0 && splitIndex < somoni.p.length - 1) {
-      roads.splice(somoniAccessIndex, 1,
+      cityRoads.splice(somoniAccessIndex, 1,
         { ...somoni, p: somoni.p.slice(0, splitIndex + 1) },
         { ...somoni, p: somoni.p.slice(splitIndex) }
       );
     }
   }
-  roads.push({
+  cityRoads.push({
     n: '', w: 7, highway: 'service', oneway: null, osmId: 'kokhi-navruz-access',
     p: [[-1576.1, 1265.9], [-1556, 1250], [-1536, 1235], [-1516, 1226]]
   });
