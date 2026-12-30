@@ -122,3 +122,10 @@ Way 23648841 is promoted to **manual scene inspection priority 1**, not to appro
 Other Tier A candidates also need cautious handling: way 23350657 (кӯчаи Бухоро) touches several service ways and one-way neighbours; way 671213668 is a one-way trunk-class Rudaki segment whose far endpoint remains 67.1 m from the current graph. Candidate rank and shared-node counts are not sufficient grounds for adding either path.
 
 No playable road geometry was changed in this review. The source OSM data remains a separate audit artifact, and the existing 700-segment game graph is unchanged.
+
+
+## Shared-node detail export
+
+The candidate audit now includes exact projected coordinates for every shared in-bounds OSM node, plus the connected way IDs, names, highway classes, directionality, access, service, bridge, tunnel, layer, junction, area, and construction tags. Unlike the drivable-topology component calculation, this per-candidate detail also retains connected service ways so reviewers can identify access lanes and non-through connections. These details are diagnostic and do not approve a junction or change the game road graph.
+
+Refresh the tagged workflow to regenerate the candidate artifact with the expanded node-level detail.
