@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/**
+ * Download authoritative OSM building outlines for central Dushanbe landmarks.
+ *
+ * Usage: npm run fetch:landmarks
+ * Output: src/landmarks/osm-landmark-geometry.json
+ *
+ * Geometry is deliberately kept in geographic coordinates (WGS84). Do not
+ * project it into the game scene until the city-wide projection is verified.
+ * © OpenStreetMap contributors, ODbL 1.0.
+ */
+import { writeFile } from 'node:fs/promises';
+
+const WAY_IDS = [520892164, 528417503];
+const QUERY = `[out:json][timeout:60];(\n${WAY_IDS.map(id => `  way(${id});`).join('\n')}\n);out geom;`;
+const ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.nchc.org.tw/api/interpreter'
+];
+
+let payload;
+let lastError;
+for (const endpoint of ENDPOINTS) {
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        'user-agent': 'DushanbeDrive3D/0.1 (OSM landmark geometry audit)'
+      },
+      body: new URLSearchParams({ data: QUERY }),
+      signal: AbortSignal.timeout(75000)
+    });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    payload = await response.json();
+    break;
+  } catch (error) {
+    lastError = error;
+    console.warn(`Overpass endpoint failed: ${endpoint} — ${error.message}`);
+  }
+}
+if (!payload) {
+  console.error('Could not download OSM geometry from any configured endpoint.');
+  console.error(lastError?.message ?? 'Unknown network error');
+  process.exit(1);
+}
+
+const byId = new Map((payload.elements ?? []).map(element => [element.id, element]));
+const expected = {
+  520892164: 'Palace of Nations (Қасри Миллат)',
+  528417503: 'National Library of Tajikistan'
+};
+const features = [];
+for (const [idText, name] of Object.entries(expected)) {
+  const id = Number(idText);
+  const way = byId.get(id);
+  if (!way || way.type !== 'way' || !Array.isArray(way.geometry)) {
+    throw new Error(`Missing full geometry for OSM way ${id} (${name}).`);
+  }
+  const points = way.geometry.map(({ lat, lon }) => ({ lat, lon }));
+  if (points.length < 4 || points.some(p => !Number.isFinite(p.lat) || !Number.isFinite(p.lon))) {
+    throw new Error(`Invalid coordinate list for OSM way ${id}.`);
+  }
+  const first = points[0], last = points.at(-1);
+  if (first.lat !== last.lat || first.lon !== last.lon) {
+    throw new Error(`OSM way ${id} is not a closed polygon; refusing to export it as a building outline.`);
+  }
+  features.push({
+    osm_type: 'way',
+    osm_id: id,
+    name,
+    version: way.tags?.version ? Number(way.tags.version) : undefined,
+    tags: way.tags ?? {},
+    node_count: points.length,
+    geometry: points
+  });
+}
+const output = {
+  source: '© OpenStreetMap contributors, ODbL 1.0',
+  source_url: 'https://www.openstreetmap.org/copyright',
+  generated_at: new Date().toISOString(),
+  coordinate_reference_system: 'WGS84 (EPSG:4326)',
+  note: 'Raw authoritative outlines. Scene projection and placement must be validated separately.',
+  features
+};
+const path = new URL('../src/landmarks/osm-landmark-geometry.json', import.meta.url);
+await writeFile(path, JSON.stringify(output, null, 2) + '\n');
+console.log(`Saved ${features.length} verified landmark outlines:`);
+for (const feature of features) {
+  console.log(`- ${feature.name}: way/${feature.osm_id}, ${feature.node_count} vertices`);
+}
