@@ -92,7 +92,24 @@ for(const way of raw.buildings){
   const area=areaOf(polygon);
   if(area<12||area>12000){tooSmall++;continue;}
   const center=centroidOf(polygon),box=boundsOf(polygon);
-  const candidate={osmId:way.osm_id,name:tags.name||tags['name:ru']||tags['name:tg']||'',kind,height:buildingHeight(tags),area,polygon,center,box};
+  const colorTag = value => {
+    const raw=String(value||'').trim().toLowerCase();
+    const hex=raw.startsWith('#')?raw.slice(1):raw;
+    return /^[0-9a-f]{6}$/.test(hex)?'#'+hex:null;
+  };
+  const candidate={
+    osmId:way.osm_id,
+    name:tags.name||tags['name:ru']||tags['name:tg']||'',
+    kind,
+    height:buildingHeight(tags),
+    levels:Number.parseFloat(tags['building:levels']||tags.levels||'')||null,
+    facadeColor:colorTag(tags['building:colour']||tags.colour),
+    roofColor:colorTag(tags['roof:colour']),
+    roofShape:String(tags['roof:shape']||'').toLowerCase(),
+    roofMaterial:String(tags['roof:material']||'').toLowerCase(),
+    facadeMaterial:String(tags['building:material']||'').toLowerCase(),
+    area,polygon,center,box
+  };
   candidates.push(candidate);
 }
 candidates.sort((a,b)=>b.area-a.area);
@@ -123,7 +140,13 @@ const outputBuildings=accepted.map(item=>({
   p:item.polygon.map(point=>[Number(point[0].toFixed(1)),Number(point[1].toFixed(1))]),
   osmId:item.osmId,
   kind:item.kind,
-  name:item.name
+  name:item.name,
+  levels:item.levels,
+  facadeColor:item.facadeColor,
+  roofColor:item.roofColor,
+  roofShape:item.roofShape,
+  roofMaterial:item.roofMaterial,
+  facadeMaterial:item.facadeMaterial
 }));
 const totalArea=Math.round(accepted.reduce((sum,item)=>sum+item.area,0));
 const output={
